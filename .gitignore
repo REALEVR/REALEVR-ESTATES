@@ -70,3 +70,6 @@ coverage/
 Thumbs.db
 
 
+
+# AWS deploy bundle
+deploy/aws/realevr-eb.zip
