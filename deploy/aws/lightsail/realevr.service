@@ -1,0 +1,19 @@
+# Lightsail only: install as /etc/systemd/system/realevr.service, then
+#   systemctl daemon-reload && systemctl enable --now realevr
+# start.sh reads /opt/realevr/env (written by .platform/scripts/load_env.py).
+[Unit]
+Description=REALEVR Estates web app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=realevr
+Group=realevr
+WorkingDirectory=/var/app/current
+Environment=PORT=8080
+ExecStart=/bin/bash /var/app/current/.platform/scripts/start.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

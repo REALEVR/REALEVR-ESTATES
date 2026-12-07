@@ -9,7 +9,7 @@ Data is unaffected (DynamoDB + S3 in eu-north-1). Owner chose **Lightsail, 1 GB 
 - Deploy scripts in this branch: `.platform/scripts/load_env.py` (SSM -> `/opt/realevr/env`, skips RAILWAY_*/PORT/NODE_ENV),
   `.platform/scripts/setup_host.sh` (swap, static ffmpeg, self-signed origin cert),
   `.platform/hooks/prebuild/02_build.sh` (npm ci incl. dev + `npm run build`; VITE_* come from the env file),
-  `.platform/scripts/start.sh`, `.platform/nginx/conf.d/realevr.conf` (80 + 443 -> 8080, 1 GB bodies, 1 h timeouts).
+  `.platform/scripts/start.sh`, `.platform/nginx/conf.d/realevr.conf` (443 -> 8080, 1 GB bodies, 1 h timeouts).
   They were written for Elastic Beanstalk; reuse them on Lightsail.
 - The site reads AWS keys from the env file (`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, IAM user `pr-main`).
 
@@ -31,3 +31,14 @@ Data is unaffected (DynamoDB + S3 in eu-north-1). Owner chose **Lightsail, 1 GB 
    Cloudflare Origin Certificate instead.
 7. Afterwards: delete the Railway project; update `docs/SECURITY.md`; still open: IoTec secret rotation, WhatsApp
    "Paid Message Account" error in Meta, reminder crons read a non-existent `BOOKINGS` table, sessions in memory.
+
+## Done (6-7 Dec 2026)
+- Lightsail instance `realevr-estates` (`micro_3_0`, Ubuntu 24.04, eu-north-1), static IP `realevr-estates-ip` =
+  **16.192.255.143**; SSM managed instance `mi-0c00ed48465f2cf0c` (role `realevr-lightsail-ssm`; activation deleted).
+- Node 22 (nodejs.org, checksum verified), nginx, aws-cli (snap, so run `load_env.py` with `PATH=$PATH:/snap/bin`),
+  ffmpeg, 2 GB swap. App in `/var/app/current`, run as user `realevr`; `/opt/realevr/env` is `640 root:realevr`.
+- Build on the 1 GB box works with `NODE_OPTIONS=--max-old-space-size=1536` (npm ci ~25 s, build ~50 s).
+- Server-only files are kept in `deploy/aws/lightsail/`: `realevr.service` (systemd unit) and
+  `realevr-http.conf` (port 80 server, next to `realevr.conf` for 443).
+- `SendCommand` runs `sh`, not bash: send scripts base64-encoded and run them with `bash`.
+- DNS `estates` -> A 16.192.255.143, proxied, set by GICT Africa (ticket #000188879). Live checks passed 7 Dec 2026.
