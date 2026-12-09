@@ -43,6 +43,7 @@ import PayoutNumbers from '@/components/rentrail/PayoutNumbers'
 import PropertyVideoUpload from '@/components/property/PropertyVideoUpload'
 import PromoVideoButton from '@/components/property/PromoVideoButton'
 import ListingPromoKit from '@/components/property/ListingPromoKit'
+import WhatsAppWelcome from '@/components/account/WhatsAppWelcome'
 // Reused as-is inside its own tab here instead of a separate dropdown-menu
 // page (see the "Boost" TabsContent below) - it's already a self-contained
 // component with its own fetch/state, no routing assumptions to work around.
@@ -313,6 +314,9 @@ export function AgentDashboard() {
                 </div>
 
                 {/* Listing is free with no cap, so the old free-trial banner is gone. */}
+                <div className="mb-8">
+                    <WhatsAppWelcome name={(user as any)?.fullName || (user as any)?.firstName || null} role={(user as any)?.role} dismissKey={String((user as any)?.id ?? 'me')} />
+                </div>
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

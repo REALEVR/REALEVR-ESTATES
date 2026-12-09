@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import WhatsAppWelcome from '@/components/account/WhatsAppWelcome';
 import { useLocation, useSearchParams } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -462,10 +463,11 @@ export default function ListYourPropertyPage() {
                   {payoutAmount > 0 &&
                     ` Your ${payoutAmount} UGX referral fee is pending review by our team — you'll get a WhatsApp message the moment it's approved.`}
                 </p>
+                <WhatsAppWelcome role="agent" />
                 <div className="rounded-xl border bg-muted/40 p-4 text-left text-sm space-y-1.5">
                   <p className="font-semibold text-foreground">Your free promo video is being made</p>
                   <p className="text-muted-foreground">
-                    It arrives on WhatsApp and email in a few minutes, ready to post on WhatsApp Status, TikTok,
+                    It arrives in your dashboard and by email in a few minutes, ready to post on WhatsApp Status, TikTok,
                     Instagram or Facebook with a link back to your listing. While the home is empty you get a fresh one
                     every month.
                   </p>

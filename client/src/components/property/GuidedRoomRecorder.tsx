@@ -166,7 +166,7 @@ export default function GuidedRoomRecorder({ propertyId, bedrooms, bathrooms, on
                     setBusy(false)
                     if (!d.error) {
                         setPercent(100)
-                        setStatus('Your walk-through is live. Your promo video is being made and will come to your WhatsApp and email.')
+                        setStatus('Your walk-through is live. Your promo video is being made and will come to your email and dashboard.')
                         void queryClient.invalidateQueries()
                         onDone?.()
                     }

@@ -4,14 +4,14 @@
  *  - a fresh one every month, but only while the home is empty and ready to move into,
  *  - straight away when a rented home is marked empty again.
  * Each video comes with a ready-to-paste caption built from the owner's answers (shared/listing-questions.ts).
- * Delivered by WhatsApp and email to the listing's owner account, and kept in the dashboard.
+ * Delivered by email to the listing's owner account, and kept in the dashboard.
  */
 import type { Express, Request, Response, RequestHandler } from 'express'
 import { storage } from './storage'
 import { renderPromoVideo, shareCaption, publicBaseUrl } from './promo-video'
 import { getProfile, saveProfile, PromoHistoryItem } from './listing-profile'
 import { cleanAnswers, answersComplete, answerHighlights } from '@shared/listing-questions'
-import { sendWhatsAppMessage } from './gene/whatsapp'
+import { REALEVR_WHATSAPP, displayNumber, waLink } from '../shared/whatsapp-contacts'
 import { sendEmail } from './email-service'
 import { requireStrictAdmin } from './gene/admin-guard'
 
@@ -30,12 +30,6 @@ function promotable(p: any): boolean {
     return !!p && !['auctions', 'bank_sales'].includes(String(p.category)) && occupancyOf(p).status === 'ready'
 }
 
-function whatsappNumber(phone?: string | null, countryCode?: string | null): string | null {
-    let d = String(phone || '').replace(/\D/g, '')
-    if (!d) return null
-    if (d.startsWith('0')) d = String(countryCode || '+256').replace(/\D/g, '') + d.slice(1)
-    return d.length >= 10 && d.length <= 15 ? d : null
-}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
@@ -57,8 +51,6 @@ async function notifyOwner(p: any, item: PromoHistoryItem): Promise<void> {
         `Caption to paste with it:\n\n${item.caption}`,
         `Rented it out? Mark it as rented in your dashboard and we'll pause these videos until it's empty again: ${dashboard}`,
     ]
-    const phone = whatsappNumber(owner?.phoneNumber || p.ownerContactPhone || p.landlordPhone, owner?.countryCode)
-    if (phone) await sendWhatsAppMessage(phone, lines.join('\n\n')).catch((e) => console.warn('[promo-delivery] WhatsApp failed:', e?.message))
     const email = owner?.email && /@/.test(owner.email) ? owner.email : null
     if (email) {
         const html = `<div style="font-family:Arial,sans-serif;max-width:560px;color:#0b1220">
@@ -68,6 +60,7 @@ async function notifyOwner(p: any, item: PromoHistoryItem): Promise<void> {
 <p><a href="${esc(item.url)}" style="background:#f5c469;color:#0b1220;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Download the video</a></p>
 <p style="margin-top:20px"><strong>Caption to paste:</strong></p>
 <pre style="white-space:pre-wrap;font-family:inherit;background:#f6f3ee;padding:12px;border-radius:8px">${esc(item.caption)}</pre>
+<p style="color:#555;font-size:13px">Questions? WhatsApp us: ${REALEVR_WHATSAPP.map((n) => `<a href="${waLink(n, `Hi RealEVR, about my listing "${title}"`)}">${displayNumber(n)}</a>`).join(' or ')}</p>
 <p style="color:#555;font-size:13px">Rented it out? <a href="${esc(dashboard)}">Mark it as rented</a> and we'll pause these videos until it's empty again.</p>
 </div>`
         await sendEmail({ to: email, subject: `${INTRO[item.reason]}: ${title}`, html, text: lines.join('\n\n') }).catch(() => false)

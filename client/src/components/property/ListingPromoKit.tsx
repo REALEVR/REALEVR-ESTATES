@@ -61,7 +61,7 @@ export default function ListingPromoKit({ property }: { property: { id: number; 
                     ? 'Promo videos are paused until it is empty again.'
                     : status === 'soon'
                         ? 'Your promo video comes on the day it is empty.'
-                        : r?.occupancy?.status === 'ready' ? 'A fresh promo video is on its way to your WhatsApp and email.' : '',
+                        : r?.occupancy?.status === 'ready' ? 'A fresh promo video is on its way to your email and this dashboard.' : '',
             })
         } catch (e: any) {
             toast({ title: 'Not saved', description: e.message, variant: 'destructive' })
@@ -101,7 +101,7 @@ export default function ListingPromoKit({ property }: { property: { id: number; 
                         ? 'Promo videos are paused. Mark it empty when the tenant leaves and you get a fresh one the same day.'
                         : occ === 'soon'
                             ? 'Your promo video arrives on the day it is empty, then every month until it is rented.'
-                            : 'You get a fresh promo video every month on WhatsApp and email until it is rented.'}
+                            : 'You get a fresh promo video every month by email and here in your dashboard until it is rented.'}
                 </p>
             </div>
 

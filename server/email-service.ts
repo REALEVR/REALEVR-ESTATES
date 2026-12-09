@@ -1,3 +1,4 @@
+import { REALEVR_WHATSAPP, displayNumber, waLink, welcomeChatText } from '../shared/whatsapp-contacts'
 import nodemailer from 'nodemailer'
 import type SMTPTransport from 'nodemailer/lib/smtp-transport'
 
@@ -254,6 +255,9 @@ export const generateVerificationEmailHTML = (verificationUrl: string, userName:
 
             <p><strong>This verification code will expire in 24 hours.</strong></p>
 
+            <p><strong>Say hi on WhatsApp</strong> and save our numbers. We help with listings, promo videos and tenants:</p>
+            <p>${REALEVR_WHATSAPP.map((n) => `<a href="${waLink(n, welcomeChatText(userName))}" style="display:inline-block;background:#25D366;color:#fff;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:bold;margin:0 6px 6px 0">WhatsApp ${displayNumber(n)}</a>`).join('')}</p>
+
             <p>If you didn't create an account with RealEVR Estates, please ignore this email.</p>
 
             <p>Best regards,<br>The RealEVR Estates Team</p>
@@ -281,6 +285,8 @@ Option 2: Visit the following link to verify automatically:
 ${verificationUrl}
 
 This verification code will expire in 24 hours.
+
+Say hi on WhatsApp and save our numbers: ${REALEVR_WHATSAPP.map((n) => `${displayNumber(n)} (${waLink(n, welcomeChatText(userName))})`).join(' or ')}
 
 If you didn't create an account with RealEVR Estates, please ignore this email.
 
