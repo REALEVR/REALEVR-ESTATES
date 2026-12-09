@@ -36,6 +36,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
     // Same badge, wherever this card renders: only while a real, active boost covers it.
     const { data: activeBoosts } = useActiveBoostedPropertyIds()
     const isBoosted = !!activeBoosts?.propertyIds?.includes(property.id)
+    const hasVideo = (Array.isArray((property as any).videos) && (property as any).videos.length > 0) || !!(property as any).promoVideo
     // A paid country spot (server/gene/country-spots.ts). Labelled plainly: it is a promotion, not a ranking.
     const { data: countrySpots } = useActiveCountrySpots()
     const isPromoted = !isBoosted && !!countrySpots?.spots?.some((s) => s.propertyId === property.id)
@@ -93,9 +94,13 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                                     Promoted
                                 </span>
                             )}
-                            {property.isAvailable === false && (
+                            {property.isAvailable === false ? (
                                 <span className="rounded-full bg-foreground/85 px-2.5 py-1 text-xs font-semibold text-background">
                                     Unavailable
+                                </span>
+                            ) : (
+                                <span className="rounded-full bg-[hsl(var(--gold))] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[hsl(var(--gold-foreground))] shadow-sm">
+                                    {property.category === 'for_sale' || property.category === 'bank_sales' ? 'For sale' : 'Available now'}
                                 </span>
                             )}
                         </div>
@@ -129,12 +134,20 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                             </button>
                         </div>
 
-                        {property.hasTour && (
-                            <div className="absolute bottom-3 left-3 z-10">
-                                <span className="tour-chip">
-                                    <Orbit className="h-3.5 w-3.5" aria-hidden="true" />
-                                    360° tour
-                                </span>
+                        {(property.hasTour || hasVideo) && (
+                            <div className="absolute bottom-3 left-3 z-10 flex gap-1.5">
+                                {property.hasTour && (
+                                    <span className="tour-chip">
+                                        <Orbit className="h-3.5 w-3.5" aria-hidden="true" />
+                                        360° tour
+                                    </span>
+                                )}
+                                {hasVideo && (
+                                    <span className="tour-chip">
+                                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Video
+                                    </span>
+                                )}
                             </div>
                         )}
                         {property.hasTour && (

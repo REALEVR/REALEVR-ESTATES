@@ -14,7 +14,7 @@ import { Compass, Building2, PlusCircle, Receipt, UserCircle2 } from 'lucide-rea
 const TABS = [
     { href: '/', label: 'Explore', icon: Compass, match: (p: string) => p === '/' || p.startsWith('/homes') },
     { href: '/properties', label: 'Homes', icon: Building2, match: (p: string) => p.startsWith('/properties') || p.startsWith('/property') },
-    { href: '/list-your-property', label: 'List', icon: PlusCircle, match: (p: string) => p.startsWith('/list-your-property') },
+    { href: '/list-your-property', label: 'List free', icon: PlusCircle, match: (p: string) => p.startsWith('/list-your-property') },
     { href: '/rentrail', label: 'Pay rent', icon: Receipt, match: (p: string) => p.startsWith('/rentrail') },
 ] as const
 

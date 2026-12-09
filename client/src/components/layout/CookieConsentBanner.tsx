@@ -63,7 +63,7 @@ export default function CookieConsentBanner() {
             >
                 <p className="text-sm text-muted-foreground flex-1">
                     We use a small amount of essential browser storage to keep you signed in and remember things like
-                    a paid tour-viewing pass. We don't run any third-party ad or tracking cookies.{' '}
+                    your saved homes and language. We don't run any third-party ad or tracking cookies.{' '}
                     <Link href="/cookies" className="text-accent hover:underline">
                         Read our Cookie Policy
                     </Link>

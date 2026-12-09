@@ -100,35 +100,19 @@ export default function Header() {
 
           {user && (
             <span className="hidden md:block text-foreground font-medium">
-              {user.role === "agent" && user.subscriptionStatus === "active"
-                ? `${user.membershipPlan ? user.membershipPlan.charAt(0).toUpperCase() + user.membershipPlan.slice(1) : 'Professional'} Agent`
-                : user.membershipPlan
-                  ? `${user.membershipPlan.charAt(0).toUpperCase() + user.membershipPlan.slice(1)} Plan`
-                  : user.role === "admin"
-                    ? "Admin"
-                    // An agent account with no active subscription and no
-                    // membershipPlan set yet (a freshly-created agent, or one
-                    // on the FREE_AGENT_EMAILS allowlist) used to fall all
-                    // the way through to "Basic Plan" here - the same label
-                    // a plain signed-up-but-not-an-agent user sees. That's
-                    // misleading for an account that IS an agent; show
-                    // "Agent" instead so the role-appropriate menu badge
-                    // matches what the account can actually do.
-                    : user.role === "agent"
-                      ? "Agent"
-                      : "Basic Plan"
-              }
+              {user.role === "admin" ? "Admin" : user.role === "agent" ? "Free Lister" : "Member"}
             </span>
           )}
 
           {/* RentRail — pay any landlord's momo number directly, not tied to
               a RealEVR listing. Always visible: this isn't gated by having
               an account, since paying rent shouldn't require signing up first. */}
+          {/* Listing is free for owners, agents, brokers and BnB hosts: the main call to action on every page. */}
           <Link
             href="/list-your-property"
-            className="hidden rounded-full px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary lg:block"
+            className="hidden shrink-0 items-center rounded-full bg-[hsl(var(--gold))] px-4 py-2 text-sm font-bold text-[hsl(var(--gold-foreground))] shadow-sm transition hover:brightness-105 sm:inline-flex"
           >
-            List a property
+            List free
           </Link>
           <Link href="/rentrail" className="hidden md:block">
             <Button variant="outline" className="rounded-full gap-2 border-border font-semibold text-foreground hover:bg-secondary">
@@ -238,7 +222,7 @@ export default function Header() {
               ) : (
                 <>
                   <DropdownMenuItem asChild>
-                    <Link href="/membership">Become a Member</Link>
+                    <Link href="/list-your-property">List your property free</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/agent/register">Become an Agent</Link>

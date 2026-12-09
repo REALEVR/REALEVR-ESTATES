@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import Hero from '@/components/home/Hero'
 import ListFreeHero from '@/components/home/ListFreeHero'
+import FreeListingBand from '@/components/home/FreeListingBand'
 import { usePlace } from '@/lib/place'
 import Reveal from '@/components/motion/Reveal'
 import FilterBar from '@/components/home/FilterBar'
@@ -135,6 +136,7 @@ export default function Home() {
                 HeroNewsSlide.tsx. Used to be its own section rendered here,
                 below the hero. */}
             {abroad ? <ListFreeHero /> : <Hero videoUrl={heroVideoUrl} />}
+            {!abroad && <Reveal><FreeListingBand /></Reveal>}
 
             {/* Design-review fix (round 2): the agent/broker recruitment CTA
                 used to sit here, immediately after the hero — the very next
@@ -261,11 +263,11 @@ export default function Home() {
                         <div className="max-w-2xl">
                             <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[hsl(var(--gold))]">For agents and brokers</p>
                             <h2 className="font-display text-3xl font-bold leading-tight tracking-[-0.03em] text-foreground md:text-5xl">
-                                Become a RealEVR broker today
+                                Become a RealEVR broker, free
                             </h2>
                             <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-                                Join RealEVR Estates as a professional agent/dotcom and start listing properties with virtual tours. Get access
-                                to premium features and reach more clients.
+                                List every property you manage for free, with video walk-throughs, 360° tours and a promo
+                                video for each one. Tenants pay through RealEVR to the owner's verified number.
                             </p>
                         </div>
                         <div className="flex w-full flex-col gap-3 sm:w-auto sm:shrink-0">

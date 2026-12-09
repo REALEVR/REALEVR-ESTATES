@@ -39,20 +39,21 @@
  * warning color, not just a palette-matched tone.
  */
 :root {
-  --background: 0 0% 100%;       /* White */
-  --foreground: 235 21% 21%;     /* Deep Charcoal/Onyx #2B2D42 — 30% */
-  --muted: 0 0% 96%;
-  --muted-foreground: 100 5% 37%;
+  /* 2026-12 refresh: navy ink on warm alabaster, the same navy and gold as the promo videos and embed cards. */
+  --background: 40 33% 98%;      /* warm alabaster #FBFAF7 */
+  --foreground: 222 47% 11%;     /* navy ink #0F172A-ish, matches the promo videos */
+  --muted: 40 20% 94%;
+  --muted-foreground: 220 9% 40%;
   --popover: 0 0% 100%;
-  --popover-foreground: 235 21% 21%;
-  --card: 0 0% 100%;             /* white */
-  --card-foreground: 235 21% 21%;
-  --border: 0 0% 90%;
-  --input: 0 0% 90%;
-  --primary: 235 21% 21%;        /* charcoal */
+  --popover-foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --border: 35 15% 88%;
+  --input: 35 15% 85%;
+  --primary: 222 47% 11%;        /* navy */
   --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 96%;
-  --secondary-foreground: 235 21% 21%;
+  --secondary: 40 25% 94%;
+  --secondary-foreground: 222 47% 11%;
   /* Golden hour: the one confident tone is a deep gold (#935E10), 5.1:1 on the
      alabaster page for text and 5.3:1 behind white text, so it can carry
      links, active states and buttons. --gold is its bright sibling for dark
@@ -61,11 +62,11 @@
   --accent-foreground: 0 0% 100%;
   --gold: 40 92% 62%;
   --accent-light: 40 92% 62%;    /* bright gold for dots on dark surfaces */
-  --gold-foreground: 235 28% 12%;
+  --gold-foreground: 222 47% 11%;
   --destructive: 4 66% 48%;      /* semantic-only exception, see above */
   --destructive-foreground: 0 0% 98%;
-  --ring: 235 21% 21%;
-  --radius: 0.6rem;
+  --ring: 40 92% 52%;
+  --radius: 0.9rem;
 
   /* Motion tokens (Emil Kowalski): strong curves, short durations. UI under 300ms; only transform and opacity animate. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -77,13 +78,13 @@
   --chart-4: 235 8% 70%;
   --chart-5: 235 6% 85%;
   --sidebar-background: 0 0% 100%;
-  --sidebar-foreground: 235 21% 21%;
-  --sidebar-primary: 235 21% 21%;
+  --sidebar-foreground: 222 47% 11%;
+  --sidebar-primary: 222 47% 11%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 0 0% 96%;
-  --sidebar-accent-foreground: 235 21% 21%;
+  --sidebar-accent-foreground: 222 47% 11%;
   --sidebar-border: 0 0% 90%;
-  --sidebar-ring: 235 21% 21%;
+  --sidebar-ring: 222 47% 11%;
 
   --font-display: "Space Grotesk", "Montserrat", ui-sans-serif, sans-serif;
 
@@ -290,10 +291,10 @@
  * rather than black so shadows sit naturally on the alabaster background.
  */
 :root {
-  --elev-1: 0 1px 2px hsl(235 21% 21% / 0.07), 0 2px 6px hsl(235 21% 21% / 0.05);
-  --elev-2: 0 2px 4px hsl(235 21% 21% / 0.06), 0 8px 18px hsl(235 21% 21% / 0.09);
-  --elev-3: 0 4px 8px hsl(235 21% 21% / 0.07), 0 16px 32px hsl(235 21% 21% / 0.14), 0 32px 60px -12px hsl(235 21% 21% / 0.16);
-  --elev-4: 0 8px 14px hsl(235 21% 21% / 0.08), 0 28px 52px hsl(235 21% 21% / 0.2), 0 52px 90px -16px hsl(235 21% 21% / 0.24);
+  --elev-1: 0 1px 2px hsl(222 47% 11% / 0.07), 0 2px 6px hsl(222 47% 11% / 0.05);
+  --elev-2: 0 2px 4px hsl(222 47% 11% / 0.06), 0 8px 18px hsl(222 47% 11% / 0.09);
+  --elev-3: 0 4px 8px hsl(222 47% 11% / 0.07), 0 16px 32px hsl(222 47% 11% / 0.14), 0 32px 60px -12px hsl(222 47% 11% / 0.16);
+  --elev-4: 0 8px 14px hsl(222 47% 11% / 0.08), 0 28px 52px hsl(222 47% 11% / 0.2), 0 52px 90px -16px hsl(222 47% 11% / 0.24);
 }
 .elev-1 { box-shadow: var(--elev-1); }
 .elev-2 { box-shadow: var(--elev-2); }
@@ -481,8 +482,8 @@ body {
 .chip-nav::-webkit-scrollbar { display: none; }
 
 /* Section titles share one rhythm everywhere. */
-.section-title { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; font-size: 1.375rem; line-height: 1.2; }
-@media (min-width: 768px) { .section-title { font-size: 1.75rem; } }
+.section-title { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; font-size: 1.5rem; line-height: 1.15; }
+@media (min-width: 768px) { .section-title { font-size: 2rem; } }
 
 /* A listing card is its photo plus three lines of text: no box around it, no glare over the words. */
 .property-card.tilt,
