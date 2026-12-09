@@ -253,7 +253,12 @@ export async function setupS3TourBucket(): Promise<void> {
               Effect: "Allow",
               Principal: "*",
               Action: "s3:GetObject",
-              Resource: `arn:aws:s3:::${BUCKET_NAME}/*`
+              // Everything published is public, except raw uploads: tour ZIPs waiting to be processed and the
+              // untouched originals kept behind enhanced photos.
+              NotResource: [
+                `arn:aws:s3:::${BUCKET_NAME}/staging-tours/*`,
+                `arn:aws:s3:::${BUCKET_NAME}/images/original/*`
+              ]
             }
           ]
         })

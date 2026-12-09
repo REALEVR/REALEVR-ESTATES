@@ -40,6 +40,7 @@ import BoostPurchaseCard from '@/components/boost/BoostPurchaseCard'
 import AddPhoneNumberPrompt from '@/components/rentrail/AddPhoneNumberPrompt'
 import RentRailReceiptList, { type RentRailReceiptRow } from '@/components/rentrail/RentRailReceiptList'
 import PayoutNumbers from '@/components/rentrail/PayoutNumbers'
+import PropertyVideoUpload from '@/components/property/PropertyVideoUpload'
 // Reused as-is inside its own tab here instead of a separate dropdown-menu
 // page (see the "Boost" TabsContent below) - it's already a self-contained
 // component with its own fetch/state, no routing assumptions to work around.
@@ -606,7 +607,7 @@ export function AgentDashboard() {
                         <Card>
                             <CardHeader>
                                 <CardTitle>Virtual Tour Management</CardTitle>
-                                <CardDescription>Pick a property to upload or manage its virtual tour</CardDescription>
+                                <CardDescription>Upload a phone video of each home: we steady it, brighten it and split it room by room into a walk-through. Or upload a 360° tour.</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 {properties.length === 0 ? (
@@ -647,6 +648,7 @@ export function AgentDashboard() {
                                                         <Upload className="mr-1 h-3 w-3" />
                                                         {property.hasTour ? 'Manage Tour' : 'Add Tour'}
                                                     </Button>
+                                                    <PropertyVideoUpload propertyId={property.id} />
                                                 </div>
                                             </div>
                                         ))}

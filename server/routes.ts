@@ -113,6 +113,7 @@ import { registerWebPushRoutes } from './gene/web-push'
 import { registerRentRailRoutes, getIotecCollection, getIotecAccessToken } from './gene/rentrail'
 import { readCollection, writeCollection } from './gene/store'
 import { registerPayoutPhoneRoutes } from './gene/payout-phone'
+import { registerPropertyVideoRoutes } from './property-video'
 import { requireStrictAdmin } from './gene/admin-guard'
 
 // Middleware to check if user is an admin or property manager
@@ -2736,6 +2737,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // The admin-only cross-property drafts overview gets the strict guard -
     // see listRoomCaptureDrafts' own doc comment for why.
     registerRoomCaptureRoutes(app, ownerOrAdminOfProperty, requireStrictAdmin)
+    registerPropertyVideoRoutes(app, ownerOrAdminOfProperty)
 
     // Get tour preview endpoint
     app.get('/api/tours/preview/:propertyId', async (req, res) => {

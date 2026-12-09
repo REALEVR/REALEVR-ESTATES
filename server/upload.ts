@@ -6,6 +6,7 @@ import { promisify } from 'util';
 import { nanoid } from 'nanoid';
 import { uploadFileToS3, getS3FileUrl } from './s3-util';
 import { checkCoverPhoto, PhotoRuleError } from './photo-rules';
+import { enhancePhoto } from './media-enhance';
 // @ts-ignore
 // import { uploadTourDirToFTP } from "./ftp-upload";
 // Dynamically import CommonJS tour-progress-manager for ESM compatibility
@@ -65,10 +66,28 @@ const s3UploadMiddleware = async (req: Request, res: Response, next: NextFunctio
     const uniqueId = nanoid(16);
     // The extension comes from the checked type, not from the visitor's file name.
     const extension = RASTER_TYPES[file.mimetype] ?? '.jpg';
-    const key = `images/${uniqueId}${extension}`;
+    let key = `images/${uniqueId}${extension}`;
 
-    // Upload to S3
-    await uploadFileToS3(key, file.buffer, file.mimetype);
+    // Photos are enhanced automatically (media-enhance.ts) unless the uploader turns it off; the original is kept
+    // under images/original/. Animated GIFs are left alone. If enhancement fails, the original is used as is.
+    const wantsEnhance = (req.body as any)?.enhance !== 'false' && file.mimetype !== 'image/gif';
+    let enhanced: Awaited<ReturnType<typeof enhancePhoto>> | null = null;
+    if (wantsEnhance) {
+      try {
+        enhanced = await enhancePhoto(file.buffer);
+      } catch (err) {
+        console.warn('[upload] photo enhancement skipped:', (err as Error).message);
+      }
+    }
+    if (enhanced) {
+      await uploadFileToS3(`images/original/${uniqueId}${extension}`, file.buffer, file.mimetype);
+      key = `images/${uniqueId}.jpg`;
+      await uploadFileToS3(key, enhanced.buffer, enhanced.contentType);
+      (req.file as any).enhanced = true;
+    } else {
+      // Upload to S3
+      await uploadFileToS3(key, file.buffer, file.mimetype);
+    }
 
     // Get S3 URL
     const s3Url = getS3FileUrl(key);

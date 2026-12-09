@@ -12,6 +12,7 @@ import BookingCalendarModal from './BookingCalendarModal'
 import VirtualTourModal from './VirtualTourModal'
 import AuctionPanel from '@/components/auction/AuctionPanel'
 import TourPaymentModal from './TourPaymentModal'
+import PropertyVideoWalkthrough from './PropertyVideoWalkthrough'
 import SharePropertyModal from './SharePropertyModal'
 import MessageAgentModal from './MessageAgentModal'
 import SimilarProperties from './SimilarProperties'
@@ -105,7 +106,9 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
     // gate is booking (the 20% deposit), which now covers both the tour
     // and host contact details together (see handleViewTour and
     // OwnerContactDetails). For-sale and bank-sales remain always free.
-    const requiresTourPayment = property.category === 'rental_units' && !isBnB
+    // Viewing is free for everyone: no tour fee. Rentals instead offer safe rent payment through RealEVR.
+    const isRental = property.category === 'rental_units' && !isBnB
+    const requiresTourPayment = false
 
     // Tells the floating buttons (Kevin, sound) to sit above the phone booking bar below.
     useEffect(() => {
@@ -705,7 +708,12 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                 via RentRail - a distinct, later intent signal from paying
                 to view, and the only thing that reveals the landlord/
                 manager's own contact (see RentPaymentPrompt's own comment). */}
-            {requiresTourPayment && hasValidPayment && (
+            {Array.isArray((property as any).videos) && (property as any).videos.length > 0 && (
+                <div className="mt-8 border-t border-border pt-8">
+                    <PropertyVideoWalkthrough videos={(property as any).videos} />
+                </div>
+            )}
+            {isRental && (
                 <div className="mt-8 border-t border-border pt-8">
                     <RentPaymentPrompt property={property} />
                 </div>
