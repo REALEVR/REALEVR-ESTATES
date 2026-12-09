@@ -96,8 +96,8 @@ export function registerSimilarPropertiesPassRoutes(app: Express): void {
     /** Authenticated user: is the "Similar Properties" section unlocked right now? */
     app.get('/api/gene/similar-properties/status', (req: Request, res: Response) => {
         const userId = getAuthedUserId(req)
-        if (!userId) return res.json({ active: false })
-        res.json({ active: getActivePass(userId) !== null, priceUgx: SIMILAR_PROPERTIES_PASS_PRICE_UGX })
+        // Browsing similar homes is free for everyone now: no pass needed.
+        res.json({ active: true, priceUgx: 0 })
     })
 
     /**
@@ -109,45 +109,7 @@ export function registerSimilarPropertiesPassRoutes(app: Express): void {
      * tour-view payments/passes).
      */
     app.post('/api/gene/similar-properties/confirm', async (req: Request, res: Response) => {
-        const userId = getAuthedUserId(req)
-        if (!userId) return res.status(401).json({ message: 'Sign in first.' })
-
-        try {
-            const { propertyId, transactionId, amount, currency } = req.body ?? {}
-            const propId = Number(propertyId)
-            const paidAmount = Number(amount)
-            if (!Number.isFinite(propId) || typeof transactionId !== 'string' || !transactionId) {
-                return res.status(400).json({ message: 'propertyId and transactionId are required.' })
-            }
-
-            // Still a real payment — record it the same way every other
-            // IoTec payment is recorded, so it shows up in the admin
-            // dashboard's real revenue numbers.
-            await storage.recordTourPayment({
-                transactionId,
-                propertyId: propId,
-                userId,
-                amount: Number.isFinite(paidAmount) && paidAmount > 0 ? paidAmount : SIMILAR_PROPERTIES_PASS_PRICE_UGX,
-                currency: typeof currency === 'string' && currency ? currency : 'UGX',
-                timestamp: nowIso(),
-            })
-
-            const finalAmount = Number.isFinite(paidAmount) && paidAmount > 0 ? paidAmount : SIMILAR_PROPERTIES_PASS_PRICE_UGX
-            const finalCurrency = typeof currency === 'string' && currency ? currency : 'UGX'
-            const pass = issuePass(userId, finalAmount, finalCurrency)
-
-            // Platform owner visibility — fire-and-forget, never blocks the response.
-            notifyAdminsEverywhere({
-                title: 'Similar Properties pass purchased',
-                message: `A ${finalAmount.toLocaleString()} ${finalCurrency} Similar Properties pass was purchased (property #${propId}, IoTec txn ${transactionId}).`,
-                link: '/admin',
-                data: { passId: pass.id, userId, propertyId: propId, transactionId },
-            }).catch((err) => console.error('[gene/similar-properties-pass] admin notification failed:', err))
-
-            res.status(201).json(pass)
-        } catch (err: any) {
-            console.error('[gene/similar-properties-pass] confirm failed:', err)
-            res.status(500).json({ message: 'Failed to confirm payment.' })
-        }
+        // Retired: similar homes are free, and this route used to accept any transaction id without checking it.
+        return res.status(410).json({ message: 'Similar homes are free to browse now. No payment needed.' })
     })
 }

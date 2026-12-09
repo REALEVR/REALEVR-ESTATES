@@ -45,6 +45,7 @@
  * Persistence: shared JSON-file collection store (see ./store.ts), collection
  * `gene_boost_purchases`. No DynamoDB, no new deps, no schema change.
  */
+import { verifyAndConsumeIotecPayment } from './iotec-verify'
 import type { Express, Request, Response, RequestHandler } from 'express'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
@@ -452,6 +453,10 @@ export function registerBoostPlacementRoutes(app: Express, adminMiddleware: Requ
             if (existing.status !== 'pending_manual_confirmation') {
                 return res.status(400).json({ message: `Cannot confirm a purchase in status "${existing.status}".` })
             }
+
+            // The payment must be real, big enough for this boost, and not already used for something else.
+            const check = await verifyAndConsumeIotecPayment(transactionId, existing.amountUgx)
+            if (!check.ok) return res.status(check.status).json({ message: check.message })
 
             const confirmedBy = user.username ?? user.email ?? `user-${user.id}`
             const activated = await activatePurchase(id, { confirmedBy, paymentMethod: 'iotec', transactionId })
