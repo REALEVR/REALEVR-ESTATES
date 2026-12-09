@@ -145,6 +145,8 @@ async function processVideo(propertyId: number, inputPath: string, jobId: string
         const videos: ListingVideo[] = Array.isArray(property?.videos) ? property.videos : []
         await storage.updateProperty(propertyId, { videos: [...videos, video].slice(-MAX_VIDEOS_PER_LISTING) } as any)
         sendProgress(jobId, { progress: 100, message: 'Your video walk-through is live.', done: true, video })
+        // Refresh the promo video so it uses the new footage.
+        void import('./promo-video').then((m) => m.renderPromoVideo(propertyId)).catch((e) => console.warn('[promo-video] refresh skipped:', e?.message))
     } catch (err: any) {
         console.error('[property-video] processing failed', err?.message)
         const message = typeof err?.message === 'string' && !err.message.startsWith('Command failed') ? err.message : 'We could not process that video. Try another file.'

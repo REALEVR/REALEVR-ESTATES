@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/hooks/use-auth'
 import { logPropertyShare } from '@/hooks/useRewards'
 import { Share2, Gift, MessageCircle } from 'lucide-react'
+import PromoVideoShare from './PromoVideoShare'
 
 interface SharePropertyModalProps {
     isOpen: boolean
@@ -36,7 +37,7 @@ export default function SharePropertyModal({ isOpen, onClose, propertyId, proper
     const generateTrackableLink = () => {
         const baseUrl = window.location.origin
         const randomId = Math.random().toString(36).substring(2, 15)
-        return `${baseUrl}/property/${propertyId}?ref=${randomId}&src=share&user=${encodeURIComponent(email)}`
+        return `${baseUrl}/property/${propertyId}?ref=${randomId}&src=share`
     }
 
     const trackableLink = generateTrackableLink()
@@ -162,12 +163,13 @@ export default function SharePropertyModal({ isOpen, onClose, propertyId, proper
                 <DialogHeader>
                     <DialogTitle>Share This Property</DialogTitle>
                     <DialogDescription>
-                        Share this property with friends or clients. We'll track who views the property through your
-                        unique link.
+                        Share the promo video with the link on WhatsApp, Facebook, Instagram or TikTok. Anyone who taps
+                        the link sees the home and can pay safely through RealEVR.
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="py-4">
+                <div className="py-4 max-h-[70vh] overflow-y-auto">
+                    <PromoVideoShare propertyId={propertyId} />
                     {user && (
                         <div className="mb-4 flex items-center gap-2 rounded-lg bg-secondary p-3 text-sm text-foreground">
                             <Gift className="h-4 w-4 flex-shrink-0 text-primary" />

@@ -41,6 +41,7 @@ import AddPhoneNumberPrompt from '@/components/rentrail/AddPhoneNumberPrompt'
 import RentRailReceiptList, { type RentRailReceiptRow } from '@/components/rentrail/RentRailReceiptList'
 import PayoutNumbers from '@/components/rentrail/PayoutNumbers'
 import PropertyVideoUpload from '@/components/property/PropertyVideoUpload'
+import PromoVideoButton from '@/components/property/PromoVideoButton'
 // Reused as-is inside its own tab here instead of a separate dropdown-menu
 // page (see the "Boost" TabsContent below) - it's already a self-contained
 // component with its own fetch/state, no routing assumptions to work around.
@@ -649,6 +650,7 @@ export function AgentDashboard() {
                                                         {property.hasTour ? 'Manage Tour' : 'Add Tour'}
                                                     </Button>
                                                     <PropertyVideoUpload propertyId={property.id} />
+                                                    <PromoVideoButton propertyId={property.id} title={property.title} hasPromo={!!(property as any).promoVideo} />
                                                 </div>
                                             </div>
                                         ))}

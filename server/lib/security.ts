@@ -147,7 +147,7 @@ export function canManageProperty(user: Actor | null | undefined, property: { ow
 export const ADMIN_ONLY_PROPERTY_FIELDS = ['ownerId', 'isFeatured', 'viewCount', 'reviewCount', 'rating'] as const
 
 /** Set only by the payout-number check (server/gene/payout-phone.ts) or self-serve verification; never from a form. */
-export const SYSTEM_ONLY_PROPERTY_FIELDS = ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt', 'videos'] as const
+export const SYSTEM_ONLY_PROPERTY_FIELDS = ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt', 'videos', 'promoVideo'] as const
 
 export function stripAdminOnlyFields<T extends Record<string, any>>(updates: T, user: Actor | null | undefined): T {
     const copy: Record<string, any> = { ...updates }

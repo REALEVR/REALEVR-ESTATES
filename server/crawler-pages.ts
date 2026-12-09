@@ -66,6 +66,10 @@ export interface CrawlerPage {
     body: string
     /** Tell crawlers not to index (used for empty or unknown places). */
     noindex?: boolean
+    /** A video for link previews (the listing's promo video). */
+    video?: { url: string; width: number; height: number }
+    /** oEmbed discovery link for this page. */
+    oembed?: string
 }
 
 const NAV: Array<[string, string]> = [
@@ -159,7 +163,13 @@ ${verificationTags()}
 <meta property="og:image" content="${esc(image)}" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:locale" content="en_UG" />
+${page.video ? `<meta property="og:video" content="${esc(page.video.url)}" />
+<meta property="og:video:secure_url" content="${esc(page.video.url)}" />
+<meta property="og:video:type" content="video/mp4" />
+<meta property="og:video:width" content="${page.video.width}" />
+<meta property="og:video:height" content="${page.video.height}" />
+` : ''}${page.oembed ? `<link rel="alternate" type="application/json+oembed" href="${esc(page.oembed)}" />
+` : ''}<meta property="og:locale" content="en_UG" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${t}" />
 <meta name="twitter:description" content="${d}" />
@@ -385,6 +395,8 @@ async function propertyPage(id: number, storage: typeof storageType, base: strin
         image: absolutePropertyImageUrl(base, property as any) || defaultOgImageUrl(base),
         body,
         jsonLd: [buildPropertyJsonLd(base, property as any, propertyPath)],
+        video: (property as any).promoVideo?.url ? { url: (property as any).promoVideo.url, width: 1080, height: 1920 } : undefined,
+        oembed: `${base}/api/oembed?url=${encodeURIComponent(`${base}${propertyPath}`)}`,
     }
 }
 

@@ -60,6 +60,7 @@
  *
  * Persistence: shared JSON-file collection store (see ./store.ts).
  */
+import { renderPromoVideo } from '../promo-video'
 import type { Express, Request, Response } from 'express'
 import { nanoid } from 'nanoid'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
@@ -589,6 +590,7 @@ export function registerSelfServeListingRoutes(app: Express): void {
                 // agent's number take over that agent's account.
                 dashboardUrl: !agentSendResult.sent && isNewAccount ? url : undefined,
             })
+            if (property.imageUrl) void renderPromoVideo(property.id).catch((e) => console.warn('[promo-video] auto make skipped:', e?.message))
         } catch (err) {
             console.error('[gene/self-serve] verify-otp / provisioning failed:', err)
             res.status(500).json({ message: 'Verification succeeded but we hit an error setting up your listing. Please contact support.' })

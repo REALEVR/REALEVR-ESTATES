@@ -114,6 +114,8 @@ import { registerRentRailRoutes, getIotecCollection, getIotecAccessToken } from 
 import { readCollection, writeCollection } from './gene/store'
 import { registerPayoutPhoneRoutes } from './gene/payout-phone'
 import { registerPropertyVideoRoutes } from './property-video'
+import { registerPromoVideoRoutes, renderPromoVideo } from './promo-video'
+import { registerPublicApiRoutes } from './public-api'
 import { requireStrictAdmin } from './gene/admin-guard'
 
 // Middleware to check if user is an admin or property manager
@@ -1649,12 +1651,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 return res.status(400).json({ message: 'Title and location are required' })
             }
 
-            console.log('[DEBUG] Processed property data:', JSON.stringify(propertyData))
-
-            for (const f of ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt']) delete propertyData[f]
+            for (const f of ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt', 'videos', 'promoVideo']) delete propertyData[f]
             const property = await storage.createProperty(propertyData)
-            console.log('[DEBUG] Property created successfully:', property)
             res.status(201).json(property)
+            // Every new listing gets a promo video to share, made in the background.
+            if (property.imageUrl) void renderPromoVideo(property.id).catch((e) => console.warn('[promo-video] auto make skipped:', e?.message))
 
             // Credit the uploading account for this listing (see
             // server/gene/listing-earnings.ts). This is the normal,
@@ -2738,6 +2739,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // see listRoomCaptureDrafts' own doc comment for why.
     registerRoomCaptureRoutes(app, ownerOrAdminOfProperty, requireStrictAdmin)
     registerPropertyVideoRoutes(app, ownerOrAdminOfProperty)
+    registerPromoVideoRoutes(app, ownerOrAdminOfProperty)
+    registerPublicApiRoutes(app)
 
     // Get tour preview endpoint
     app.get('/api/tours/preview/:propertyId', async (req, res) => {

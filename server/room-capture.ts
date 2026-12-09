@@ -51,7 +51,18 @@ function manifestPathFor(propertyId: string): string {
   return path.join(draftDirFor(propertyId), 'manifest.json');
 }
 
-function loadManifest(propertyId: string): DraftManifest {
+/** Absolute paths of the still photos captured room by room (first per room first), for the promo video. */
+export function roomPhotoPaths(propertyId: string, max = 8): string[] {
+  const dir = path.resolve(draftDirFor(propertyId));
+  const perRoom = loadManifest(propertyId).rooms
+    .filter((r) => r.kind === 'photo_sweep')
+    .map((r) => r.assets.map((a) => path.resolve(dir, a.relPath)).filter((f) => f.startsWith(dir + path.sep) && /[.](jpe?g|png|webp)$/i.test(f) && fs.existsSync(f)));
+  const out: string[] = [];
+  for (let i = 0; out.length < max && perRoom.some((r) => r[i]); i++) for (const r of perRoom) if (r[i] && out.length < max) out.push(r[i]);
+  return out;
+}
+
+export function loadManifest(propertyId: string): DraftManifest {
   const manifestPath = manifestPathFor(propertyId);
   if (!fs.existsSync(manifestPath)) {
     const fresh: DraftManifest = {

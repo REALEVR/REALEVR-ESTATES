@@ -40,6 +40,7 @@ const CookiePolicy = lazy(() => import('@/pages/CookiePolicy'))
 const RefundPolicy = lazy(() => import('@/pages/RefundPolicy'))
 const ComingSoonPage = lazy(() => import('@/pages/ComingSoonPage'))
 const RentRail = lazy(() => import('@/pages/RentRail'))
+const Developers = lazy(() => import('@/pages/Developers'))
 const RentRailCallback = lazy(() => import('@/pages/RentRailCallback'))
 const HostResponsibly = lazy(() => import('@/pages/HostResponsibly'))
 const PropertyManager = lazy(() => import('@/pages/PropertyManager'))
@@ -127,6 +128,7 @@ function Router() {
             {/* RentRail — pay any landlord's mobile money number directly,
                 not tied to a RealEVR listing. See server/gene/rentrail.ts. */}
             <Route path="/rentrail" component={RentRail} />
+            <Route path="/developers" component={Developers} />
             <Route path="/rentrail/callback" component={RentRailCallback} />
 
             {/* Legal and Information Pages */}
