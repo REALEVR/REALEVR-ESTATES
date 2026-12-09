@@ -512,9 +512,9 @@ export async function auditListingQuality(): Promise<ListingQualityIssue[]> {
 // ---------------------------------------------------------------------------
 
 export function registerAiWorkforceRoutes(app: Express, adminMiddleware: RequestHandler): void {
-    // GET /api/gene/workforce/roster — public. Honest "meet the AI team"
+    // GET /api/gene/workforce/roster — admin only. Honest "meet the AI team"
     // metadata: names, roles, and real current status for each of the 10.
-    app.get('/api/gene/workforce/roster', (_req, res) => {
+    app.get('/api/gene/workforce/roster', adminMiddleware, (_req, res) => {
         res.json({ roster: WORKFORCE_ROSTER })
     })
 
@@ -603,9 +603,9 @@ export function registerAiWorkforceRoutes(app: Express, adminMiddleware: Request
         }
     })
 
-    // GET /api/gene/workforce/social/status — public. Honest per-platform
+    // GET /api/gene/workforce/social/status — admin only. Honest per-platform
     // configured/not-configured status (mirrors Footer.tsx's placeholder links).
-    app.get('/api/gene/workforce/social/status', (_req, res) => {
+    app.get('/api/gene/workforce/social/status', adminMiddleware, (_req, res) => {
         res.json({ platforms: getSocialPublishingStatus() })
     })
 

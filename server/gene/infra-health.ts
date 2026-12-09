@@ -104,7 +104,7 @@ function appendHistorySnapshot(overallStatus: OverallHealthStatus): void {
 
 export function registerInfraHealthRoutes(app: Express, adminMiddleware: RequestHandler): void {
     // GET /api/gene/infra/health — public, standard practice for a health endpoint.
-    app.get('/api/gene/infra/health', async (_req: Request, res: Response) => {
+    app.get('/api/gene/infra/health', adminMiddleware, async (_req: Request, res: Response) => {
         try {
             const checks = await Promise.all([checkDynamoDb(), checkFilesystemWritable(), checkFfmpeg(), checkFfprobe()])
             const overallStatus = computeOverallStatus(checks)
