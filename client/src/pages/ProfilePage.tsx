@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Settings, User, Home, Calendar, Bell, LogOut, Phone, Edit, Save, X } from "lucide-react";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
+import ChangePasswordForm from "@/components/account/ChangePasswordForm";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export default function ProfilePage() {
@@ -403,7 +404,7 @@ export default function ProfilePage() {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    <Button variant="outline">Change Password</Button>
+                    <ChangePasswordForm />
                     <Button variant="outline">Update Email Preferences</Button>
                     <Button variant="outline">Manage Notification Settings</Button>
                   </div>

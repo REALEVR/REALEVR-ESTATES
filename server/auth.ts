@@ -430,6 +430,44 @@ export function setupAuth(app: Express) {
     });
   });
 
+  // Change (or, after a recent Google sign-in, set) the signed-in person's password.
+  const pwAttempts = new Map<number, { n: number; until: number }>()
+  app.post("/api/user/password", async (req, res) => {
+    if (!req.isAuthenticated() || !req.user) return res.status(401).json({ error: "Please sign in first." })
+    const user = req.user as SelectUser
+    const current = typeof req.body?.currentPassword === "string" ? req.body.currentPassword : ""
+    const next = typeof req.body?.newPassword === "string" ? req.body.newPassword : ""
+    if (next.length < 10 || next.length > 200) {
+      return res.status(400).json({ error: "Use at least 10 characters for your new password." })
+    }
+    const lower = next.toLowerCase()
+    if (["realevr", "password", "12345678", "qwerty"].some((w) => lower.includes(w)) || lower === String(user.username || "").toLowerCase()) {
+      return res.status(400).json({ error: "That password is too easy to guess. Avoid the site name, your username or common words." })
+    }
+    const now = Date.now()
+    const a = pwAttempts.get(user.id)
+    if (a && a.n >= 5 && a.until > now) {
+      return res.status(429).json({ error: "Too many wrong tries. Wait 15 minutes and try again." })
+    }
+    const googleAt = Number((req.session as any)?.googleAuthAt || 0)
+    const recentGoogle = googleAt > 0 && now - googleAt < 15 * 60 * 1000
+    if (!recentGoogle) {
+      const fresh = await storage.getUser(user.id)
+      const ok = !!fresh?.password && current.length > 0 && (await comparePasswords(current, fresh.password))
+      if (!ok) {
+        const e = a && a.until > now ? a : { n: 0, until: now + 15 * 60 * 1000 }
+        e.n += 1
+        pwAttempts.set(user.id, e)
+        return res.status(400).json({ error: "Your current password is not right. If you sign in with Google, sign in again and then set a password within 15 minutes." })
+      }
+    }
+    pwAttempts.delete(user.id)
+    await storage.updateUser(user.id, { password: await hashPassword(next) } as any)
+    // Keep this session, but make the Google grace window single-use.
+    delete (req.session as any).googleAuthAt
+    res.json({ ok: true })
+  })
+
   app.get("/api/user", (req, res) => {
     // console.log("=== GET /api/user REQUEST ===");
     // console.log("Request origin:", req.headers.origin);

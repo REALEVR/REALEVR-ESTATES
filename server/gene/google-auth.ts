@@ -251,6 +251,7 @@ export function registerGoogleAuthRoutes(app: Express): void {
                     console.error('[gene/google-auth] onetap req.login failed:', loginErr)
                     return res.status(500).json({ message: 'Could not start your session. Please try again.' })
                 }
+                ;(req.session as any).googleAuthAt = Date.now()
                 req.session.save(() => {
                     const { password, ...userWithoutPassword } = user as any
                     res.json({ ok: true, user: userWithoutPassword, needsPhone: !(user as any).phoneNumber })
@@ -283,6 +284,7 @@ export function registerGoogleAuthRoutes(app: Express): void {
                     console.error('[gene/google-auth] req.login failed:', loginErr)
                     return res.send(popupResponseHtml({ ok: false, error: 'Could not start your session. Please try again.' }))
                 }
+                ;(req.session as any).googleAuthAt = Date.now()
                 req.session.save(() => {
                     const { password, ...userWithoutPassword } = user
                     // Google never gives us a phone number - flag it so the client can
