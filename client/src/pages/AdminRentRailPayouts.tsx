@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast'
  * reported a terminal failure status. Mirrors AdminPayoutApprovals.tsx's
  * manual-confirm pattern for that fallback case only.
  */
-type RentRailStatus = 'pending_collection' | 'collected' | 'payout_pending_manual' | 'payout_processing' | 'paid_out' | 'collection_failed'
+type RentRailStatus = 'pending_collection' | 'collected' | 'held' | 'refunded' | 'payout_pending_manual' | 'payout_processing' | 'paid_out' | 'collection_failed'
 
 interface RentRailPayment {
     id: number
@@ -49,6 +49,8 @@ interface RentRailPayment {
 const STATUS_LABEL: Record<RentRailStatus, string> = {
     pending_collection: 'Awaiting tenant payment',
     collected: 'Collected — finalizing',
+    held: 'Held until move-in',
+    refunded: 'Refunded',
     payout_processing: 'Sending automatically (IoTec)',
     payout_pending_manual: 'Awaiting payout (manual)',
     paid_out: 'Paid out',
@@ -58,6 +60,8 @@ const STATUS_LABEL: Record<RentRailStatus, string> = {
 const STATUS_VARIANT: Record<RentRailStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
     pending_collection: 'secondary',
     collected: 'secondary',
+    held: 'default',
+    refunded: 'outline',
     payout_processing: 'secondary',
     payout_pending_manual: 'default',
     paid_out: 'outline',
@@ -140,6 +144,23 @@ export default function AdminRentRailPayouts() {
             if (!res.ok) throw new Error(data?.message || 'Action failed.')
             setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...data } : r)))
             toast({ title: 'Switched to manual payout' })
+        } catch (err: any) {
+            toast({ title: 'Action failed', description: err?.message, variant: 'destructive' })
+        } finally {
+            setActingOn(null)
+        }
+    }
+
+    // Held rent: release it to the landlord, or record that it was refunded to the tenant by hand.
+    const heldAction = async (id: number, action: 'release' | 'mark-refunded') => {
+        if (!window.confirm(action === 'release' ? 'Send this rent to the landlord now?' : 'Confirm you have refunded this tenant by hand?')) return
+        setActingOn(id)
+        try {
+            const res = await fetch(`/api/gene/rentrail/admin/payments/${id}/${action}`, { method: 'POST', credentials: 'include' })
+            const data = await res.json().catch(() => ({}))
+            if (!res.ok) throw new Error(data?.message || 'Action failed.')
+            setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...data } : r)))
+            toast({ title: action === 'release' ? 'Released to landlord' : 'Marked refunded' })
         } catch (err: any) {
             toast({ title: 'Action failed', description: err?.message, variant: 'destructive' })
         } finally {
@@ -294,6 +315,17 @@ export default function AdminRentRailPayouts() {
                                                     <Banknote className="h-4 w-4 mr-1" />
                                                 )}
                                                 Mark as paid out
+                                            </Button>
+                                        </div>
+                                    )}
+
+                                    {r.status === 'held' && (
+                                        <div className="flex gap-2 mt-4">
+                                            <Button size="sm" onClick={() => heldAction(r.id, 'release')} disabled={actingOn === r.id}>
+                                                Release to landlord
+                                            </Button>
+                                            <Button size="sm" variant="outline" onClick={() => heldAction(r.id, 'mark-refunded')} disabled={actingOn === r.id}>
+                                                Mark refunded
                                             </Button>
                                         </div>
                                     )}

@@ -95,7 +95,7 @@ export default function RentPaymentPrompt({ property }: RentPaymentPromptProps) 
             </ol>
           </div>
           <Button asChild size="sm" className="w-full">
-            <a href="/rentrail">Go to RentRail to pay</a>
+            <a href={`/rentrail?propertyId=${property.id}`}>Go to RentRail to pay</a>
           </Button>
         </CardContent>
       </Card>

@@ -46,8 +46,17 @@ export default function RentRail() {
     const { user } = useAuth()
     const { toast } = useToast()
     const [, setLocation] = useLocation()
-    const [landlordName, setLandlordName] = useState('')
-    const [landlordPhone, setLandlordPhone] = useState('')
+    // Rent is paid for a specific listing; who gets paid comes from that listing's verified payout number on the server.
+    const propertyId = typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('propertyId')) || null : null
+    const [property, setProperty] = useState<{ id: number; title: string; location?: string } | null>(null)
+    const [propertyError, setPropertyError] = useState<string | null>(null)
+    useEffect(() => {
+        if (!propertyId) return
+        fetch(`/api/properties/${propertyId}`)
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('not found'))))
+            .then((p) => setProperty({ id: p.id, title: p.title, location: p.location }))
+            .catch(() => setPropertyError('That home was not found.'))
+    }, [propertyId])
     const [tenantName, setTenantName] = useState(user?.fullName || '')
     const [tenantPhone, setTenantPhone] = useState(user?.phoneNumber || '')
     const [amount, setAmount] = useState('')
@@ -87,8 +96,16 @@ export default function RentRail() {
         e.preventDefault()
         if (isSubmitting) return
 
-        if (!landlordPhone.trim() || !tenantPhone.trim() || !tenantName.trim() || !amount) {
-            toast({ title: 'Missing details', description: 'Fill in your name, both phone numbers, and the rent amount.', variant: 'destructive' })
+        if (!user) {
+            setLocation(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+            return
+        }
+        if (!property) {
+            toast({ title: 'Choose the home first', description: "Open the home's page and tap Pay rent.", variant: 'destructive' })
+            return
+        }
+        if (!tenantPhone.trim() || !tenantName.trim() || !amount) {
+            toast({ title: 'Missing details', description: 'Fill in your name, your phone number and the rent amount.', variant: 'destructive' })
             return
         }
         if (!Number.isFinite(amountNum) || amountNum <= SERVICE_FEE_UGX) {
@@ -111,8 +128,7 @@ export default function RentRail() {
         setIsSubmitting(true)
         try {
             const res = await apiRequest('POST', '/api/gene/rentrail/pay', {
-                landlordName: landlordName.trim() || undefined,
-                landlordPhone: landlordPhone.trim(),
+                propertyId: property.id,
                 tenantName: tenantName.trim(),
                 tenantPhone: tenantPhone.trim(),
                 amount: amountNum,
@@ -144,7 +160,7 @@ export default function RentRail() {
         <div className="container mx-auto px-4 py-12 max-w-xl">
             <PageSeo
                 title="RentRail — Pay Rent Instantly"
-                description="Pay any landlord's mobile money number directly. A flat UGX 1,000 service fee, the rest goes straight to your landlord."
+                description="Pay rent for a RealEVR home safely. We hold your money until you confirm you have moved in, then pay the verified landlord."
                 canonicalPath="/rentrail"
             />
 
@@ -154,39 +170,28 @@ export default function RentRail() {
                 </div>
                 <h1 className="text-2xl font-display font-bold mb-2">Pay your rent, instantly</h1>
                 <p className="text-muted-foreground">
-                    Enter your landlord's mobile money number. We keep a flat {SERVICE_FEE_UGX.toLocaleString()} UGX
-                    service fee and send the rest to them.
+                    We hold your payment safely until you confirm you have moved in, then pay the landlord's verified
+                    number. A flat {SERVICE_FEE_UGX.toLocaleString()} UGX service fee applies.
                 </p>
             </div>
 
             <Card>
                 <CardHeader>
                     <CardTitle className="text-lg">Rent payment details</CardTitle>
-                    <CardDescription>Works for any landlord — they don't need to be listed on RealEVR.</CardDescription>
+                    <CardDescription>
+                        {property
+                            ? `Paying for: ${property.title}${property.location ? `, ${property.location}` : ''}`
+                            : propertyError || "Open the home's page on RealEVR and tap Pay rent to start."}
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={handleSubmit} className="space-y-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="landlordName">Landlord's name (optional)</Label>
-                                <Input
-                                    id="landlordName"
-                                    placeholder="e.g. Mrs. Nakato"
-                                    value={landlordName}
-                                    onChange={(e) => setLandlordName(e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="landlordPhone">Landlord's mobile money number</Label>
-                                <Input
-                                    id="landlordPhone"
-                                    placeholder="07XXXXXXXX"
-                                    inputMode="tel"
-                                    value={landlordPhone}
-                                    onChange={(e) => setLandlordPhone(e.target.value)}
-                                    required
-                                />
-                            </div>
+                        <div className="flex items-start gap-2 rounded-md bg-accent/5 p-3 text-sm">
+                            <ShieldCheck className="h-4 w-4 mt-0.5 text-accent shrink-0" />
+                            <span>
+                                Your money goes only to the number the landlord verified for this home. It is released
+                                when you tap <strong>I have moved in</strong> in your dashboard.
+                            </span>
                         </div>
 
                         <div className="space-y-2">
@@ -206,7 +211,7 @@ export default function RentRail() {
                                     <span className="font-medium text-foreground">
                                         {netToLandlord.toLocaleString()} UGX
                                     </span>{' '}
-                                    goes to your landlord
+                                    goes to your landlord once you confirm you moved in
                                 </p>
                             )}
                         </div>

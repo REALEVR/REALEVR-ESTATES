@@ -39,6 +39,7 @@ import { useInstallPrompt } from '@/hooks/useInstallPrompt'
 import BoostPurchaseCard from '@/components/boost/BoostPurchaseCard'
 import AddPhoneNumberPrompt from '@/components/rentrail/AddPhoneNumberPrompt'
 import RentRailReceiptList, { type RentRailReceiptRow } from '@/components/rentrail/RentRailReceiptList'
+import PayoutNumbers from '@/components/rentrail/PayoutNumbers'
 // Reused as-is inside its own tab here instead of a separate dropdown-menu
 // page (see the "Boost" TabsContent below) - it's already a self-contained
 // component with its own fetch/state, no routing assumptions to work around.
@@ -1005,16 +1006,13 @@ function RentPayTab() {
         )
     }
 
-    if (rentPayQuery.data?.phoneNumberRequired) {
-        return (
-            <AddPhoneNumberPrompt
-                description="RentRail matches rent payments to your dashboard by phone number — add yours to see any payments sent to you."
-                invalidateQueryKey="/api/gene/rentrail/landlord-payments"
-            />
-        )
-    }
-
-    return <RentRailReceiptList perspective="landlord" rows={rentPayQuery.data?.payments ?? []} isLoading={false} />
+    // Payments are matched to this account by listing ownership, so no phone number is needed to see them.
+    return (
+        <div className="space-y-6">
+            <PayoutNumbers />
+            <RentRailReceiptList perspective="landlord" rows={rentPayQuery.data?.payments ?? []} isLoading={false} />
+        </div>
+    )
 }
 
 /** Reviews left on this landlord's properties (server/gene/landlord-hub.ts). */

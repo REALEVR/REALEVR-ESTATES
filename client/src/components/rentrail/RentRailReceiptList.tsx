@@ -1,6 +1,9 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Loader2, Phone, Receipt, XCircle } from 'lucide-react'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { apiRequest, queryClient } from '@/lib/queryClient'
 
 /**
  * Shared receipt list for RentRail's Rent Pay tab — used by both
@@ -11,7 +14,15 @@ import { Loader2, Phone, Receipt, XCircle } from 'lucide-react'
  * and what they're owed; a landlord sees who paid them and what they'll
  * receive (already net of the service fee).
  */
-export type RentRailStatus = 'pending_collection' | 'collected' | 'payout_pending_manual' | 'payout_processing' | 'paid_out' | 'collection_failed'
+export type RentRailStatus =
+    | 'pending_collection'
+    | 'collected'
+    | 'held'
+    | 'refunded'
+    | 'payout_pending_manual'
+    | 'payout_processing'
+    | 'paid_out'
+    | 'collection_failed'
 
 export interface RentRailReceiptRow {
     id: number
@@ -32,6 +43,8 @@ export interface RentRailReceiptRow {
 const STATUS_LABEL: Record<RentRailStatus, string> = {
     pending_collection: 'Awaiting payment',
     collected: 'Collected — finalizing',
+    held: 'Held safely — waiting for move-in',
+    refunded: 'Refunded to tenant',
     payout_processing: 'Sending to landlord automatically',
     payout_pending_manual: 'Payment received — sending to landlord',
     paid_out: 'Paid out',
@@ -41,6 +54,8 @@ const STATUS_LABEL: Record<RentRailStatus, string> = {
 const STATUS_VARIANT: Record<RentRailStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
     pending_collection: 'secondary',
     collected: 'secondary',
+    held: 'secondary',
+    refunded: 'outline',
     payout_processing: 'default',
     payout_pending_manual: 'default',
     paid_out: 'outline',
@@ -104,6 +119,12 @@ export default function RentRailReceiptList({
                                     <p className="text-sm text-muted-foreground mt-1">
                                         {new Date(r.createdAt).toLocaleString()} · Ref: {r.txRef}
                                     </p>
+                                    {perspective === 'tenant' && r.status === 'held' && <ConfirmMoveIn id={r.id} />}
+                                    {perspective === 'landlord' && r.status === 'held' && (
+                                        <p className="text-sm mt-1 text-muted-foreground">
+                                            Paid and held by RealEVR. It is sent to you as soon as the tenant confirms they moved in.
+                                        </p>
+                                    )}
                                     {perspective === 'tenant' && r.status === 'paid_out' && !r.receiptSent && (
                                         <p className="text-sm mt-1 text-amber-600 flex items-start gap-1">
                                             <XCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
@@ -124,6 +145,34 @@ export default function RentRailReceiptList({
                     </Card>
                 )
             })}
+        </div>
+    )
+}
+
+/** The tenant releases held rent to the landlord once they have moved in. */
+function ConfirmMoveIn({ id }: { id: number }) {
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+    const confirm = async () => {
+        if (!window.confirm('Have you moved in and is everything as agreed? This sends the money to the landlord and cannot be undone.')) return
+        setBusy(true)
+        setError(null)
+        try {
+            await apiRequest('POST', `/api/gene/rentrail/payments/${id}/confirm-move-in`, {})
+            await queryClient.invalidateQueries({ queryKey: ['/api/gene/rentrail/my-payments'] })
+        } catch (e: any) {
+            setError(e?.message?.replace(/^\d+:\s*/, '') || 'Could not release the payment. Try again.')
+        } finally {
+            setBusy(false)
+        }
+    }
+    return (
+        <div className="mt-2 space-y-1">
+            <Button size="sm" onClick={confirm} disabled={busy}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}I have moved in — pay the landlord
+            </Button>
+            <p className="text-xs text-muted-foreground">Something wrong with the home? Contact us before confirming and we will hold the money.</p>
+            {error && <p className="text-xs text-destructive">{error}</p>}
         </div>
     )
 }
