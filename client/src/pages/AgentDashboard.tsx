@@ -42,6 +42,7 @@ import RentRailReceiptList, { type RentRailReceiptRow } from '@/components/rentr
 import PayoutNumbers from '@/components/rentrail/PayoutNumbers'
 import PropertyVideoUpload from '@/components/property/PropertyVideoUpload'
 import PromoVideoButton from '@/components/property/PromoVideoButton'
+import ListingPromoKit from '@/components/property/ListingPromoKit'
 // Reused as-is inside its own tab here instead of a separate dropdown-menu
 // page (see the "Boost" TabsContent below) - it's already a self-contained
 // component with its own fetch/state, no routing assumptions to work around.
@@ -635,6 +636,7 @@ export function AgentDashboard() {
                                                         )}
                                                     </p>
                                                     <PropertyCapturedPhotos propertyId={property.id} />
+                                                    <ListingPromoKit property={property as any} />
                                                 </div>
                                                 <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
                                                     {property.hasTour && property.tourUrl && property.tourQuality && (

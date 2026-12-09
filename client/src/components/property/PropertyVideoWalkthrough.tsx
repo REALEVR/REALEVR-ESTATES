@@ -5,7 +5,7 @@ export interface ListingVideo {
     url: string
     posterUrl: string
     durationSec: number
-    chapters: { t: number; thumbUrl: string }[]
+    chapters: { t: number; thumbUrl: string; label?: string }[]
 }
 
 /**
@@ -58,9 +58,10 @@ export default function PropertyVideoWalkthrough({ videos }: { videos: ListingVi
                             role="listitem"
                             onClick={() => jump(c.t, i)}
                             className={`shrink-0 overflow-hidden rounded-md border-2 transition ${i === active ? 'border-accent' : 'border-transparent opacity-80 hover:opacity-100'}`}
-                            aria-label={`Jump to stop ${i + 1}`}
+                            aria-label={c.label ? `Jump to ${c.label}` : `Jump to stop ${i + 1}`}
                         >
                             <img src={c.thumbUrl} alt="" loading="lazy" className="h-16 w-28 object-cover" />
+                            {c.label && <span className="block max-w-28 truncate px-1 py-0.5 text-[11px] font-medium">{c.label}</span>}
                         </button>
                     ))}
                 </div>

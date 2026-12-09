@@ -1,5 +1,6 @@
 import cron from 'node-cron'
 import { runDepositReminders } from './dailyReminders'
+import { runMonthlyPromos, runReadyTodayPromos } from '../promo-delivery'
 import { runViewingReminders } from './viewingReminders'
 import { postDailyUpdate } from '../social'
 import { sendWeeklyAnalyticsExport } from '../gene/analytics-export'
@@ -16,6 +17,11 @@ export function initCronJobs(): void {
         return
     }
     initialized = true
+
+    // Promo videos for owners: the 1st of each month at 07:00 UTC (10:00 in Kampala), only for homes that are empty
+    // and ready; and every day at 06:00 UTC for homes whose "empty from" date is today.
+    cron.schedule('0 7 1 * *', () => { void runMonthlyPromos() }, { timezone: 'UTC' })
+    cron.schedule('0 6 * * *', () => { void runReadyTodayPromos() }, { timezone: 'UTC' })
 
     // Daily deposit reminders at 00:00 UTC
     cron.schedule('0 0 * * *', async () => {

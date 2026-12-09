@@ -114,7 +114,8 @@ import { registerRentRailRoutes, getIotecCollection, getIotecAccessToken } from 
 import { readCollection, writeCollection } from './gene/store'
 import { registerPayoutPhoneRoutes } from './gene/payout-phone'
 import { registerPropertyVideoRoutes } from './property-video'
-import { registerPromoVideoRoutes, renderPromoVideo } from './promo-video'
+import { registerPromoVideoRoutes } from './promo-video'
+import { registerPromoDeliveryRoutes, deliverPromoSoon } from './promo-delivery'
 import { registerPublicApiRoutes } from './public-api'
 import { requireStrictAdmin } from './gene/admin-guard'
 
@@ -1655,7 +1656,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const property = await storage.createProperty(propertyData)
             res.status(201).json(property)
             // Every new listing gets a promo video to share, made in the background.
-            if (property.imageUrl) void renderPromoVideo(property.id).catch((e) => console.warn('[promo-video] auto make skipped:', e?.message))
+            if (property.imageUrl) deliverPromoSoon(property.id, 'new')
 
             // Credit the uploading account for this listing (see
             // server/gene/listing-earnings.ts). This is the normal,
@@ -2740,6 +2741,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerRoomCaptureRoutes(app, ownerOrAdminOfProperty, requireStrictAdmin)
     registerPropertyVideoRoutes(app, ownerOrAdminOfProperty)
     registerPromoVideoRoutes(app, ownerOrAdminOfProperty)
+    registerPromoDeliveryRoutes(app, ownerOrAdminOfProperty)
     registerPublicApiRoutes(app)
 
     // Get tour preview endpoint

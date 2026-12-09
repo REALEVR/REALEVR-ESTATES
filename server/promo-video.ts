@@ -19,6 +19,7 @@ import QRCode from 'qrcode'
 import { storage } from './storage'
 import { uploadFileToS3, getS3FileUrl } from './s3-util'
 import { roomPhotoPaths } from './room-capture'
+import { profileHighlights } from './listing-profile'
 
 const execFileAsync = promisify(execFile)
 const W = 1080
@@ -59,11 +60,23 @@ export function availabilityLabel(p: any): string {
     return 'AVAILABLE NOW'
 }
 
-/** The caption owners paste with the video: what it is, the price, and the link. */
-export function shareCaption(p: any): string {
+/** The caption owners paste with the video: what it is, the price, its best points, and the link. */
+export function shareCaption(p: any, highlights: string[] = profileHighlights(Number(p.id), 4)): string {
     const kind = p.category === 'rental_units' ? 'for rent' : p.category === 'bnbs' ? 'to book' : 'for sale'
-    return `${String(p.title).trim()} is available ${kind} in ${p.location}. ${priceLabel(p)}.\nSee the video walk-through and pay safely on RealEVR: ${listingUrl(p.id)}`
+    const points = highlights.length ? `\n✔ ${highlights.join('\n✔ ')}` : ''
+    return `${String(p.title).trim()} is available ${kind} in ${p.location}. ${priceLabel(p)}.${points}\nSee the video walk-through and pay safely on RealEVR: ${listingUrl(p.id)}`
 }
+
+export interface PromoOptions {
+    /** Changes the headline and the order of the shots, so each month's video looks new. */
+    variant?: number
+}
+
+const BADGES: Record<string, string[]> = {
+    rent: ['AVAILABLE NOW', 'READY TO MOVE IN', 'MOVE IN THIS MONTH'],
+    bnb: ['BOOK NOW', 'DATES OPEN', 'BOOK YOUR STAY'],
+}
+const END_LINES = ['See the video walk-through', 'Take the full video tour', 'Book a viewing today']
 
 function wrap(text: string, max: number, lines: number): string {
     const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ')
@@ -143,15 +156,25 @@ function serial<T>(fn: () => Promise<T>): Promise<T> {
     return run
 }
 
-export async function renderPromoVideo(propertyId: number, onProgress: (pct: number, msg: string) => void = () => {}): Promise<PromoVideo> {
+export async function renderPromoVideo(
+    propertyId: number,
+    onProgress: (pct: number, msg: string) => void = () => {},
+    opts: PromoOptions = {}
+): Promise<PromoVideo> {
     return serial(async () => {
         const p: any = await storage.getProperty(propertyId)
         if (!p) throw new Error('Listing not found.')
         const work = fs.mkdtempSync(path.join(os.tmpdir(), 'realevr-promo-'))
         try {
             onProgress(10, 'Gathering photos and video...')
-            const shots = await collectShots(p, work)
-            if (shots.length === 0) throw new Error('Add a cover photo or a video walk-through first.')
+            const collected = await collectShots(p, work)
+            if (collected.length === 0) throw new Error('Add a cover photo or a video walk-through first.')
+            const variant = Math.max(0, Math.floor(opts.variant || 0))
+            const turn = collected.length > 1 ? variant % collected.length : 0
+            const shots = [...collected.slice(turn), ...collected.slice(0, turn)]
+            const highlights = profileHighlights(propertyId, 3)
+            const kindKey = p.category === 'bnbs' ? 'bnb' : p.category === 'rental_units' ? 'rent' : ''
+            const badgeText = p.isAvailable !== false && kindKey ? BADGES[kindKey][variant % 3] : availabilityLabel(p)
             // Fewer photos: hold each one longer so the video is never too short to watch.
             const nPhotos = shots.filter((s) => s.kind === 'photo').length
             const photoSec = nPhotos <= 1 ? 5 : nPhotos <= 3 ? 4 : PHOTO_SEC
@@ -162,11 +185,13 @@ export async function renderPromoVideo(propertyId: number, onProgress: (pct: num
                 fs.writeFileSync(f, value, 'utf8')
                 return `textfile='${f.replace(/\\/g, '/').replace(/:/g, '\\:')}'`
             }
-            const badge = txt('badge', ` ${availabilityLabel(p)} `)
+            const badge = txt('badge', ` ${badgeText} `)
             const title = txt('title', wrap(p.title, 24, 2))
             const price = txt('price', priceLabel(p))
             const place = txt('place', wrap(p.location || '', 30, 1))
-            const endHead = txt('endhead', 'See the video walk-through')
+            const endHead = txt('endhead', END_LINES[variant % END_LINES.length])
+            const hl = highlights.length ? txt('hl', wrap(highlights.join('  ·  '), 40, 2)) : ''
+            const up = hl ? 110 : 0
             const endUrl = txt('endurl', listingUrl(p.id).replace(/^https?:\/\//, ''))
             const endFoot = txt('endfoot', 'Owners, agents & BnB hosts:\nlist your property FREE on RealEVR')
 
@@ -215,11 +240,12 @@ export async function renderPromoVideo(propertyId: number, onProgress: (pct: num
             const onEnd = `enable='gte(t,${bodySec.toFixed(2)})'`
             const dt = (opts: string) => `drawtext=${font}:expansion=none:${opts}`
             const chain = [
-                `drawbox=x=0:y=ih-560:w=iw:h=560:color=black@0.55:t=fill:${onBody}`,
+                `drawbox=x=0:y=ih-${560 + up}:w=iw:h=${560 + up}:color=black@0.55:t=fill:${onBody}`,
                 dt(`${badge}:fontsize=52:fontcolor=0x0b1220:box=1:boxcolor=0xf5c469:boxborderw=22:x=60:y=170:${onBody}`),
-                dt(`${title}:fontsize=64:fontcolor=white:line_spacing=14:x=60:y=h-520:${onBody}`),
-                dt(`${price}:fontsize=58:fontcolor=0xf5c469:x=60:y=h-300:${onBody}`),
-                dt(`${place}:fontsize=40:fontcolor=white@0.9:x=60:y=h-200:${onBody}`),
+                dt(`${title}:fontsize=64:fontcolor=white:line_spacing=14:x=60:y=h-${520 + up}:${onBody}`),
+                dt(`${price}:fontsize=58:fontcolor=0xf5c469:x=60:y=h-${300 + up}:${onBody}`),
+                dt(`${place}:fontsize=40:fontcolor=white@0.9:x=60:y=h-${200 + up}:${onBody}`),
+                ...(hl ? [dt(`${hl}:fontsize=36:fontcolor=0xf5c469:line_spacing=10:x=60:y=h-190:${onBody}`)] : []),
                 dt(`${endHead}:fontsize=58:fontcolor=white:x=(w-text_w)/2:y=330:${onEnd}`),
                 dt(`${title}:fontsize=50:fontcolor=0xf5c469:line_spacing=10:x=(w-text_w)/2:y=430:${onEnd}`),
                 dt(`${endUrl}:fontsize=40:fontcolor=white:x=(w-text_w)/2:y=1150:${onEnd}`),

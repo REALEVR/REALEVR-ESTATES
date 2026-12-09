@@ -645,6 +645,8 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 return res.status(400).json({ message: `This payment is "${payment.status}", not waiting for your confirmation.` })
             }
             await releaseHeldPayment(payment, 'tenant')
+            // The tenant is in: the home is no longer empty, so its monthly promo content pauses.
+            if (payment.propertyId) void import('../promo-delivery').then((m) => m.markOccupiedAfterMoveIn(Number(payment.propertyId))).catch(() => {})
             rows[idx] = payment
             savePayments(rows)
             res.json({ id: payment.id, status: payment.status })

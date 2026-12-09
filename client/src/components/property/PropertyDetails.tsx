@@ -17,6 +17,7 @@ import SharePropertyModal from './SharePropertyModal'
 import MessageAgentModal from './MessageAgentModal'
 import SimilarProperties from './SimilarProperties'
 import RentPaymentPrompt from './RentPaymentPrompt'
+import HomeFacts from './HomeFacts'
 import BnbAvailabilityCalendar from './BnbAvailabilityCalendar'
 import type { Property, User } from '@shared/schema'
 import { getSafeAmenities } from '@/lib/property-utils'
@@ -713,6 +714,9 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                     <PropertyVideoWalkthrough videos={(property as any).videos} />
                 </div>
             )}
+            <div className="mt-8">
+                <HomeFacts propertyId={property.id} />
+            </div>
             {isRental && (
                 <div className="mt-8 border-t border-border pt-8">
                     <RentPaymentPrompt property={property} />
