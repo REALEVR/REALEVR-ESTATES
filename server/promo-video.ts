@@ -62,7 +62,7 @@ export function availabilityLabel(p: any): string {
 /** The caption owners paste with the video: what it is, the price, and the link. */
 export function shareCaption(p: any): string {
     const kind = p.category === 'rental_units' ? 'for rent' : p.category === 'bnbs' ? 'to book' : 'for sale'
-    return `${p.title} is available ${kind} in ${p.location}. ${priceLabel(p)}.\nSee the video walk-through and pay safely on RealEVR: ${listingUrl(p.id)}`
+    return `${String(p.title).trim()} is available ${kind} in ${p.location}. ${priceLabel(p)}.\nSee the video walk-through and pay safely on RealEVR: ${listingUrl(p.id)}`
 }
 
 function wrap(text: string, max: number, lines: number): string {
@@ -152,6 +152,9 @@ export async function renderPromoVideo(propertyId: number, onProgress: (pct: num
             onProgress(10, 'Gathering photos and video...')
             const shots = await collectShots(p, work)
             if (shots.length === 0) throw new Error('Add a cover photo or a video walk-through first.')
+            // Fewer photos: hold each one longer so the video is never too short to watch.
+            const nPhotos = shots.filter((s) => s.kind === 'photo').length
+            const photoSec = nPhotos <= 1 ? 5 : nPhotos <= 3 ? 4 : PHOTO_SEC
 
             const font = fontArg()
             const txt = (name: string, value: string) => {
@@ -185,7 +188,7 @@ export async function renderPromoVideo(propertyId: number, onProgress: (pct: num
             args.push('-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo')
 
             const parts: string[] = []
-            const frames = Math.round(PHOTO_SEC * FPS)
+            const frames = Math.round(photoSec * FPS)
             shots.forEach((s, i) => {
                 const cover = `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=24:2,eq=brightness=-0.12`
                 const fit = `scale=${W}:${H}:force_original_aspect_ratio=decrease`
@@ -194,7 +197,7 @@ export async function renderPromoVideo(propertyId: number, onProgress: (pct: num
                         `[${i}:v]format=rgb24,split[a${i}][b${i}];[a${i}]${cover}[bg${i}];[b${i}]${fit}[fg${i}];` +
                             `[bg${i}][fg${i}]overlay=(W-w)/2:(H-h)/2,scale=${W * 2}:${H * 2},` +
                             `zoompan=z='min(zoom+0.0007,1.08)':d=${frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${W}x${H}:fps=${FPS},` +
-                            `setsar=1,format=yuv420p,fade=t=in:st=0:d=0.3,fade=t=out:st=${(PHOTO_SEC - 0.3).toFixed(2)}:d=0.3[s${i}]`
+                            `setsar=1,format=yuv420p,fade=t=in:st=0:d=0.3,fade=t=out:st=${(photoSec - 0.3).toFixed(2)}:d=0.3[s${i}]`
                     )
                 } else {
                     parts.push(
@@ -204,7 +207,7 @@ export async function renderPromoVideo(propertyId: number, onProgress: (pct: num
                     )
                 }
             })
-            const bodySec = shots.reduce((n, s) => n + (s.kind === 'clip' ? CLIP_SEC : PHOTO_SEC), 0)
+            const bodySec = shots.reduce((n, s) => n + (s.kind === 'clip' ? CLIP_SEC : photoSec), 0)
             parts.push(`color=c=0x0b1220:s=${W}x${H}:d=${END_SEC}:r=${FPS},format=yuv420p,setsar=1[end]`)
             parts.push(`${shots.map((_, i) => `[s${i}]`).join('')}[end]concat=n=${shots.length + 1}:v=1:a=0[cat]`)
 

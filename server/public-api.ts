@@ -30,7 +30,7 @@ export function toPublicListing(p: any, ref = '') {
     const videos = Array.isArray(p.videos) ? p.videos : []
     return {
         id: p.id,
-        title: p.title,
+        title: String(p.title || '').trim(),
         category: p.category,
         propertyType: p.propertyType ?? null,
         location: p.location,
