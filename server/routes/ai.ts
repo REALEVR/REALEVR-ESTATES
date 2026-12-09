@@ -208,7 +208,7 @@ router.post('/onboarding-register', async (req: any, res: any) => {
             fullName,
             phoneNumber: phone,
             role: role === 'agent' ? 'agent' : 'normal',
-            isVerified: true, // created through the guided conversational flow; no separate email-link step
+            isVerified: false, // the address is not proven yet; marking it verified let anyone pre-claim someone else's email
             subscriptionStatus: 'inactive',
         } as any)
 

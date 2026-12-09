@@ -505,6 +505,10 @@ export function registerSelfServeListingRoutes(app: Express): void {
                 // verification/audit, not surfaced as the public contact.
                 ownerContactInfo: submission.agentPhoneWhatsapp,
                 ownerId: userId,
+                // The landlord confirmed a one-time code on this number, so rent paid through RealEVR goes here.
+                payoutPhone: submission.landlordPhoneWhatsapp,
+                payoutName: submission.landlordName,
+                payoutPhoneVerifiedAt: nowIso(),
                 yearOfConstruction: null,
                 buildingAge: null,
                 propertyCondition: null,
@@ -580,7 +584,10 @@ export function registerSelfServeListingRoutes(app: Express): void {
                 propertyId: property.id,
                 payoutStatus: payout?.status ?? null,
                 whatsappConfigured: agentSendResult.sent,
-                dashboardUrl: agentSendResult.sent ? undefined : url,
+                // The sign-in link is shown on screen only for an account this submission just created. For an existing
+                // account it goes to that account's own phone only: returning it here let anyone who typed a known
+                // agent's number take over that agent's account.
+                dashboardUrl: !agentSendResult.sent && isNewAccount ? url : undefined,
             })
         } catch (err) {
             console.error('[gene/self-serve] verify-otp / provisioning failed:', err)

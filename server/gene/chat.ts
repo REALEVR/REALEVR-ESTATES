@@ -327,6 +327,16 @@ interface ReplyOptions {
     ambient?: boolean
     /** Worldwide background for this question (kevin-knowledge.ts): reports and facts the team added. */
     world?: string
+    /** A signed-in user's assistant takes their first name instead of "Kevin" (see assistantNameFor). */
+    assistantName?: string
+}
+
+/** The assistant's name for this request: the signed-in user's first name, or "Kevin" for visitors. */
+export function assistantNameFor(user: { fullName?: string | null; username?: string | null } | null | undefined): string {
+    const raw = (user?.fullName || '').trim().split(/\s+/)[0] || ''
+    // Letters (any script), apostrophes and hyphens only, so a name can never carry instructions into the prompt.
+    const clean = raw.split('').filter((c) => c === "'" || c === '-' || c.toLowerCase() !== c.toUpperCase()).join('').slice(0, 30)
+    return clean.length >= 2 ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'Kevin'
 }
 
 async function getReply(
@@ -356,9 +366,16 @@ async function getReply(
         .filter(Boolean)
         .join('\n')
 
+    const name = options.persona === 'kevin' && options.assistantName && options.assistantName !== 'Kevin' ? options.assistantName : null
+    const finalPrompt = name
+        ? systemPrompt.replace(/\bKevin\b/g, name) +
+          `\nThe person you are talking to is signed in and is also called ${name}: you are their own personal assistant and carry their name. If they ask, say so warmly.`
+        : systemPrompt
+    const finalMessage = name ? message.replace(/\bKevin\b/g, name) : message
+
     const result = await getAiReply(
-        systemPrompt,
-        message,
+        finalPrompt,
+        finalMessage,
         history.slice(-8).map((m) => ({ role: m.role, text: m.text }))
         // A spoken answer is under 30 words; room is left for the bracketed markers (lead, search) that can ride along.
         , options.persona === 'kevin' && options.voice ? 280 : 500
@@ -560,6 +577,7 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
                 const reply = await getReply([], body.intake === true ? KEVIN_INTRO_INTAKE_INSTRUCTION : KEVIN_INTRO_INSTRUCTION, req.headers['accept-language'], {
                     persona: 'kevin',
                     chosenLanguage: parseChosenLanguage(body.language),
+                    assistantName: assistantNameFor(req.isAuthenticated?.() ? (req.user as User) : null),
                 })
                 return res.json({ reply: reply ? extractKevinAction(extractHandoffToken(reply).text).text : null })
             }
@@ -702,6 +720,7 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
             const replyOptions: ReplyOptions = {
                 persona,
                 chosenLanguage,
+                assistantName: assistantNameFor(req.isAuthenticated?.() ? (req.user as User) : null),
                 voice: persona === 'kevin' && body.voice === true,
                 shown: persona === 'kevin' ? parseShown(body.shown) : undefined,
                 intake: intaking ? describeLead(knownLead, signedIn) : undefined,

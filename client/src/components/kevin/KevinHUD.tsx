@@ -1,3 +1,4 @@
+import { getAssistantName } from './kevinLanguages'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, MapPin, Mic, MicOff, X } from 'lucide-react'
 import { HudSphere, HudWave, type HudMode } from './HudCanvas'
@@ -153,7 +154,7 @@ export default function KevinHUD({ mode, heard, reply, asked, cards, log, micOn,
       <header className="flex items-center gap-3 border-b border-[#f5c469]/15 px-4 py-2.5 md:px-6">
         <span className={`h-2 w-2 rounded-full ${micOn ? 'bg-[#f5c469] motion-safe:animate-pulse' : 'bg-white/30'}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[12px] font-semibold uppercase tracking-[0.3em] text-[#f5c469]">Kevin<span className="hidden sm:inline"> · Property intelligence</span></div>
+          <div className="truncate text-[12px] font-semibold uppercase tracking-[0.3em] text-[#f5c469]">{getAssistantName()}<span className="hidden sm:inline"> · Property intelligence</span></div>
           <div className="text-[10px] uppercase tracking-[0.2em] text-white/40">{micOn ? 'Online · microphone open' : 'Online · microphone off'}</div>
         </div>
         <time className="hidden font-mono text-sm tabular-nums text-white/70 sm:block" aria-label="Local time">
@@ -229,7 +230,7 @@ export default function KevinHUD({ mode, heard, reply, asked, cards, log, micOn,
                   </p>
                 )}
                 <p dir="auto" className="text-[15px] leading-snug text-white/90">
-                  <span className="mr-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f5c469]">Kevin</span>
+                  <span className="mr-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f5c469]">{getAssistantName()}</span>
                   {reply || 'Go ahead. Ask me about any home, area or price.'}
                 </p>
               </>

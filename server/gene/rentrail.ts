@@ -87,6 +87,8 @@ export type RentRailStatus =
     | 'collected' // IoTec confirms the tenant's mobile money charge succeeded
     | 'payout_pending_manual' // an admin needs to send the landlord their share by hand and confirm — either automatic disbursement wasn't attempted/configured, or it failed outright
     | 'payout_processing' // automatic IoTec disbursement was initiated and hasn't reached a terminal status yet (Pending/SentToVendor/AwaitingApproval/Scheduled) — resolved lazily, see checkAndUpdateDisbursementStatus
+    | 'held' // collected and covered; RealEVR holds the money until the tenant confirms move-in (or an admin releases/refunds it)
+    | 'refunded' // an admin returned the money to the tenant by hand while it was held
     | 'paid_out' // IoTec confirmed the disbursement succeeded (automatic), or an admin confirmed it by hand (manual)
     | 'collection_failed'
 
@@ -142,6 +144,13 @@ export interface RentRailPayment {
     efrisInvoiceNumber?: string
     efrisError?: string
     efrisIssuedAt?: string
+    // The listing's owner account. Payouts and the landlord dashboard use this, never a phone number typed by the tenant.
+    landlordUserId?: number
+    heldAt?: string
+    releasedAt?: string
+    releasedBy?: string // 'tenant' or the admin's username
+    refundedAt?: string
+    refundedBy?: string
     createdAt: string
     updatedAt: string
 }
@@ -208,7 +217,7 @@ async function findLandlordUserIdByPhone(landlordPhone256: string): Promise<numb
  * client reports, never a client-supplied access token — same trust model
  * as /api/pay-property-deposit's Flutterwave verify.
  */
-async function getIotecAccessToken(): Promise<string> {
+export async function getIotecAccessToken(): Promise<string> {
     const clientId = process.env.IOTEC_CLIENT_ID
     const clientSecret = process.env.IOTEC_CLIENT_SECRET
     if (!clientId || !clientSecret) {
@@ -232,7 +241,7 @@ async function getIotecCollectionStatus(accessToken: string, transactionId: stri
 }
 
 /** The collection as the gateway reports it: its status and, when the gateway says so, how much it collected. */
-async function getIotecCollection(accessToken: string, transactionId: string): Promise<{ status: string; amount: number | null }> {
+export async function getIotecCollection(accessToken: string, transactionId: string): Promise<{ status: string; amount: number | null }> {
     const response = await fetch(`https://pay.iotec.io/api/collections/status/${encodeURIComponent(transactionId)}`, {
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
     })
@@ -267,6 +276,15 @@ const DISBURSEMENT_FAILURE_STATUSES = new Set(['Failed', 'Rejected', 'Cancelled'
  * the pre-existing manual flow, it never blocks the collection from being
  * recorded). See this file's top doc comment for the full reasoning.
  */
+async function releaseHeldPayment(payment: RentRailPayment, by: string): Promise<void> {
+    payment.status = 'payout_pending_manual' // attemptAutoDisbursement may move it to payout_processing or paid_out
+    payment.releasedAt = nowIso()
+    payment.releasedBy = by
+    payment.updatedAt = nowIso()
+    await attemptAutoDisbursement(payment)
+    if ((payment.status as RentRailStatus) === 'paid_out') await deliverReceipt(payment)
+}
+
 async function attemptAutoDisbursement(payment: RentRailPayment): Promise<void> {
     const walletId = process.env.IOTEC_WALLET_ID
     if (!walletId) {
@@ -381,16 +399,32 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
      */
     app.post('/api/gene/rentrail/pay', async (req: Request, res: Response) => {
         try {
+            if (!req.isAuthenticated?.() || !req.user) {
+                return res.status(401).json({ message: 'Sign in to pay rent through RealEVR.' })
+            }
             if (!process.env.IOTEC_CLIENT_ID || !process.env.IOTEC_CLIENT_SECRET) {
                 return res.status(503).json({
                     message: 'RentRail payments are not configured yet — IOTEC_CLIENT_ID/IOTEC_CLIENT_SECRET are not set.',
                 })
             }
 
-            const { landlordPhone, landlordName, tenantName, tenantPhone, amount, propertyId, confirmedFullAmount, acceptedPolicy } =
-                req.body ?? {}
+            const { tenantName, tenantPhone, amount, propertyId, confirmedFullAmount, acceptedPolicy } = req.body ?? {}
 
-            const normalizedLandlordPhone = normalizeUgandaPhone(String(landlordPhone ?? ''))
+            // Who gets paid comes from the listing, never from the payer: the payout number the listing's owner proved they
+            // control with a one-time code (see ./payout-phone.ts).
+            const propertyIdNum = Number(propertyId)
+            if (!Number.isInteger(propertyIdNum) || propertyIdNum <= 0) {
+                return res.status(400).json({ message: 'Choose the home you are paying for.' })
+            }
+            const property: any = await storage.getProperty(propertyIdNum)
+            if (!property) return res.status(404).json({ message: 'That listing was not found.' })
+            if (!property.payoutPhone || !property.payoutPhoneVerifiedAt) {
+                return res.status(409).json({
+                    message: "This landlord hasn't verified a payout number yet, so RealEVR can't take rent for this home. We've let them know.",
+                })
+            }
+            const normalizedLandlordPhone = normalizeUgandaPhone(String(property.payoutPhone))
+            const landlordName = property.landlordName || property.payoutName || undefined
             const normalizedTenantPhone = normalizeUgandaPhone(String(tenantPhone ?? ''))
             const amountNum = Number(amount)
 
@@ -423,7 +457,7 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             const rows = loadPayments()
             const id = nextId(rows)
             const txRef = `rentrail-${id}-${crypto.randomBytes(4).toString('hex')}`
-            const tenantUserId = req.isAuthenticated?.() && req.user ? (req.user as any).id : undefined
+            const tenantUserId = (req.user as any).id as number
             const now = nowIso()
 
             const payment: RentRailPayment = {
@@ -434,7 +468,8 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 tenantPhone: normalizedTenantPhone,
                 landlordName: typeof landlordName === 'string' && landlordName.trim() ? landlordName.trim() : undefined,
                 landlordPhone: normalizedLandlordPhone,
-                propertyId: propertyId !== undefined && Number.isFinite(Number(propertyId)) ? Number(propertyId) : undefined,
+                landlordUserId: property.ownerId != null ? Number(property.ownerId) : undefined,
+                propertyId: propertyIdNum,
                 amount: amountNum,
                 currency: 'UGX',
                 serviceFee: SERVICE_FEE_UGX,
@@ -452,7 +487,7 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             res.status(201).json({ paymentId: id, txRef })
         } catch (error: any) {
             console.error('[gene/rentrail] pay error', error)
-            res.status(500).json({ message: 'Failed to start payment', error: error?.message })
+            res.status(500).json({ message: 'Failed to start payment' })
         }
     })
 
@@ -477,6 +512,10 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             if (idx === -1) return res.status(404).json({ message: 'Payment not found.' })
 
             const payment = rows[idx]
+            const caller = req.isAuthenticated?.() ? (req.user as any) : null
+            if (!caller || (caller.id !== payment.tenantUserId && caller.role !== 'admin')) {
+                return res.status(403).json({ message: 'Only the person who started this payment can confirm it.' })
+            }
             if (payment.status !== 'pending_collection') {
                 return res.json({ id: payment.id, status: payment.status }) // already handled — idempotent
             }
@@ -522,7 +561,12 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 payment.efrisInvoiceNumber = efrisResult.invoiceNumber
                 payment.efrisError = efrisResult.error
                 payment.efrisIssuedAt = efrisResult.issuedAt
-                if (covered) await attemptAutoDisbursement(payment)
+                // Held, not paid out: the landlord is paid once the tenant confirms they moved in (POST .../confirm-move-in),
+                // or an admin releases it after a dispute is settled.
+                if (covered) {
+                    payment.status = 'held'
+                    payment.heldAt = nowIso()
+                }
                 // (as RentRailStatus): see checkAndUpdateDisbursementStatus's
                 // comment on the same pattern — TS narrows across the call.
                 if ((payment.status as RentRailStatus) === 'paid_out') {
@@ -565,7 +609,7 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             !!viewer &&
             (viewer.role === 'admin' ||
                 viewer.id === payment.tenantUserId ||
-                (!!viewer.phoneNumber && [payment.tenantPhone, payment.landlordPhone].includes(String(viewer.phoneNumber).replace(/\D/g, ''))))
+                (payment.landlordUserId != null && viewer.id === payment.landlordUserId))
         if (involved) return res.json(payment)
         const mask = (p: string) => (p ? `${'*'.repeat(Math.max(0, p.length - 3))}${p.slice(-3)}` : '')
         res.json({
@@ -583,6 +627,67 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             collectionError: payment.collectionError,
             updatedAt: payment.updatedAt,
         })
+    })
+
+    /** [AUTH, tenant] The tenant confirms they moved in: the held rent is released to the landlord. */
+    app.post('/api/gene/rentrail/payments/:id/confirm-move-in', async (req: Request, res: Response) => {
+        try {
+            if (!req.isAuthenticated?.() || !req.user) return res.status(401).json({ message: 'Sign in first.' })
+            const id = Number(req.params.id)
+            const rows = loadPayments()
+            const idx = rows.findIndex((r) => r.id === id)
+            if (idx === -1) return res.status(404).json({ message: 'Payment not found.' })
+            const payment = rows[idx]
+            if (payment.tenantUserId !== (req.user as any).id) {
+                return res.status(403).json({ message: 'Only the tenant who paid can confirm the move-in.' })
+            }
+            if (payment.status !== 'held') {
+                return res.status(400).json({ message: `This payment is "${payment.status}", not waiting for your confirmation.` })
+            }
+            await releaseHeldPayment(payment, 'tenant')
+            rows[idx] = payment
+            savePayments(rows)
+            res.json({ id: payment.id, status: payment.status })
+        } catch (error: any) {
+            console.error('[gene/rentrail] confirm-move-in error', error)
+            res.status(500).json({ message: 'Failed to release the payment' })
+        }
+    })
+
+    /** [STRICT ADMIN] Release a held payment to the landlord (e.g. after a dispute is settled in the landlord's favour). */
+    app.post('/api/gene/rentrail/admin/payments/:id/release', requireStrictAdmin, async (req: Request, res: Response) => {
+        try {
+            const id = Number(req.params.id)
+            const rows = loadPayments()
+            const idx = rows.findIndex((r) => r.id === id)
+            if (idx === -1) return res.status(404).json({ message: 'Payment not found.' })
+            if (rows[idx].status !== 'held') return res.status(400).json({ message: 'Only a held payment can be released.' })
+            const admin = (req.user as any)?.username ?? (req.user as any)?.email ?? 'unknown-admin'
+            await releaseHeldPayment(rows[idx], admin)
+            savePayments(rows)
+            res.json(rows[idx])
+        } catch (error: any) {
+            console.error('[gene/rentrail] admin release error', error)
+            res.status(500).json({ message: 'Failed to release the payment' })
+        }
+    })
+
+    /** [STRICT ADMIN] The money was returned to the tenant by hand while held (e.g. the listing was fake). */
+    app.post('/api/gene/rentrail/admin/payments/:id/mark-refunded', requireStrictAdmin, (req: Request, res: Response) => {
+        const id = Number(req.params.id)
+        const rows = loadPayments()
+        const idx = rows.findIndex((r) => r.id === id)
+        if (idx === -1) return res.status(404).json({ message: 'Payment not found.' })
+        if (rows[idx].status !== 'held') return res.status(400).json({ message: 'Only a held payment can be marked refunded.' })
+        rows[idx] = {
+            ...rows[idx],
+            status: 'refunded',
+            refundedAt: nowIso(),
+            refundedBy: (req.user as any)?.username ?? (req.user as any)?.email ?? 'unknown-admin',
+            updatedAt: nowIso(),
+        }
+        savePayments(rows)
+        res.json(rows[idx])
     })
 
     /** [PUBLIC] A tenant's own payment history — needs to be signed in. */
@@ -613,17 +718,12 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
     app.get('/api/gene/rentrail/landlord-payments', async (req: Request, res: Response) => {
         if (!req.isAuthenticated?.() || !req.user) return res.status(401).json({ message: 'Sign in first.' })
         const user = req.user as any
-        if (user.role !== 'agent') {
-            return res.status(403).json({ message: 'Only landlord/agent accounts receive RentRail payments.' })
-        }
-        const normalizedPhone = user.phoneNumber ? normalizeUgandaPhone(String(user.phoneNumber)) : null
-        if (!normalizedPhone) {
-            return res.json({ phoneNumberRequired: true, payments: [] })
-        }
+        // Matched by the listing owner's account id stored on the payment. Matching by phone let anyone who registered
+        // with a landlord's number read that landlord's rent history.
         const allRows = loadPayments()
         await refreshProcessingPayouts(allRows) // full collection — see the my-payments route's comment on why
         const rows = allRows
-            .filter((r) => r.landlordPhone === normalizedPhone)
+            .filter((r) => r.landlordUserId != null && r.landlordUserId === user.id)
             .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
         res.json({ phoneNumberRequired: false, payments: rows })
     })
@@ -787,7 +887,7 @@ async function deliverReceipt(payment: RentRailPayment): Promise<void> {
     }
 
     try {
-        const landlordUserId = await findLandlordUserIdByPhone(payment.landlordPhone)
+        const landlordUserId = payment.landlordUserId ?? (await findLandlordUserIdByPhone(payment.landlordPhone))
         if (landlordUserId) {
             const { createNotification } = await import('../models/Notification')
             await createNotification({

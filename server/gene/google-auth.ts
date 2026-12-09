@@ -97,6 +97,7 @@ async function generateUniqueUsername(seed: string): Promise<string> {
 interface GoogleIdentity {
     googleId: string
     email?: string
+    emailVerified?: boolean
     fullName: string
 }
 
@@ -104,18 +105,24 @@ interface GoogleIdentity {
  * passport redirect strategy) — accepts a small, provider-agnostic shape
  * rather than passport's own Profile type, since only these three fields
  * are ever used regardless of which flow got them. */
-async function findOrCreateGoogleUser({ googleId, email, fullName }: GoogleIdentity) {
+async function findOrCreateGoogleUser({ googleId, email, emailVerified, fullName }: GoogleIdentity) {
     const allUsers = await storage.getAllUsers()
 
     const byGoogleId = allUsers.find((u: any) => u.googleId === googleId)
     if (byGoogleId) return byGoogleId
 
+    // Only an address Google says is verified may be matched to an existing account.
+    if (email && !emailVerified) email = undefined
+
     if (email) {
-        const byEmail = allUsers.find((u) => u.email?.toLowerCase() === email.toLowerCase())
+        const byEmail = allUsers.find((u) => u.email?.toLowerCase() === email!.toLowerCase())
         if (byEmail) {
-            // Link Google to the existing local account rather than creating
-            // a duplicate — preserves their existing listings/history.
-            return storage.updateUser(byEmail.id, { googleId, authProvider: 'google' } as any)
+            // Link Google to the existing local account rather than creating a duplicate. If that account never proved it
+            // owns this address, someone else may have registered it first to wait for the real owner: replace its password
+            // so only the Google sign-in (the real owner) can get in.
+            const update: Record<string, unknown> = { googleId, authProvider: 'google', isVerified: true }
+            if (!(byEmail as any).isVerified) update.password = await hashPassword(randomBytes(24).toString('hex'))
+            return storage.updateUser(byEmail.id, update as any)
         }
     }
 
@@ -177,6 +184,7 @@ export function registerGoogleAuthRoutes(app: Express): void {
                         const user = await findOrCreateGoogleUser({
                             googleId: profile.id,
                             email: profile.emails?.[0]?.value,
+                            emailVerified: (profile.emails?.[0] as any)?.verified === true || (profile as any)._json?.email_verified === true,
                             fullName: profile.displayName || profile.emails?.[0]?.value || 'RealEVR User',
                         })
                         done(null, user as any)
@@ -234,6 +242,7 @@ export function registerGoogleAuthRoutes(app: Express): void {
             const user = await findOrCreateGoogleUser({
                 googleId: payload.sub,
                 email: payload.email,
+                emailVerified: payload.email_verified === true,
                 fullName: payload.name || payload.email || 'RealEVR User',
             })
 

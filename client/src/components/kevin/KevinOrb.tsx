@@ -10,6 +10,9 @@ import {
   languageFromBrowser,
   languageFromText,
   stringsFor,
+  setAssistantName,
+  withAssistantName,
+  getAssistantName,
   type KevinLanguage,
 } from './kevinLanguages'
 import { useKevinVoice } from './useKevinVoice'
@@ -195,6 +198,8 @@ function MenuRow({ icon: Icon, label, state, onClick, href, onTap, tone }: { ico
 
 export default function KevinOrb() {
   const { user } = useAuth()
+  // The assistant takes the signed-in user's first name (see setAssistantName); visitors meet Kevin.
+  setAssistantName((user as any)?.fullName ?? null)
 
   const [open, setOpen] = useState(false)
   
@@ -392,12 +397,12 @@ export default function KevinOrb() {
   const askedAloud = useRef(false)
   useEffect(() => {
     if (!bubble) {
-      if (pendingSpeech.current?.text === LANGUAGE_QUESTION) pendingSpeech.current = null
+      if (pendingSpeech.current?.text === withAssistantName(LANGUAGE_QUESTION)) pendingSpeech.current = null
       return
     }
     if (langRef.current || askedAloud.current || !voice.canSpeak) return
     askedAloud.current = true
-    say(LANGUAGE_QUESTION, KEVIN_LANGUAGES[0])
+    say(withAssistantName(LANGUAGE_QUESTION), KEVIN_LANGUAGES[0])
   }, [bubble, say, voice.canSpeak])
 
   // An untouched greeting shouldn't hang over the page forever.
@@ -569,7 +574,7 @@ export default function KevinOrb() {
         if (found.length) push({ kind: 'cards', cards: found })
       }
 
-      const text = typeof data.reply === 'string' && data.reply ? data.reply : stringsFor(current).error
+      const text = typeof data.reply === 'string' && data.reply ? withAssistantName(data.reply) : stringsFor(current).error
       hudNote('kevin', text)
       // In voice mode, once he has finished speaking he listens again: that is
       // what makes it a conversation rather than a series of button presses.
@@ -1147,7 +1152,7 @@ export default function KevinOrb() {
               <Orb mini />
             </span>
             <p className="text-sm leading-relaxed text-white/90">
-              <span className="font-display font-semibold text-white">Hello, I’m Kevin</span>, your guide to RealEVR Estates.
+              <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>, your guide to RealEVR Estates.
               Which language would you like to speak?
             </p>
           </div>
@@ -1169,7 +1174,7 @@ export default function KevinOrb() {
               <Orb mini speaking={voice.speaking} listening={voice.listening} thinking={busy} />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-display text-[17px] font-semibold leading-tight tracking-tight">Kevin</div>
+              <div className="font-display text-[17px] font-semibold leading-tight tracking-tight">{getAssistantName()}</div>
               <p className="kevin-sub flex items-center gap-1.5 truncate text-[12px] text-white/45" aria-live="polite">
                 {handsFreeOn && ambient.active && <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#f5c469]" aria-hidden="true" />}
                 {voice.speaking ? '…' : busy ? strings.thinking : voice.listening ? strings.listening : handsFreeOn && ambient.active ? strings.handsFreeActive : 'Your RealEVR concierge'}
@@ -1419,7 +1424,7 @@ export default function KevinOrb() {
                 return (
                   <div key={m.id} className="kevin-rise">
                     <p className="mb-3 text-[15.5px] leading-[1.6] text-white/90">
-                      <span className="font-display font-semibold text-white">Hello, I’m Kevin</span>, your guide to RealEVR Estates. Which language would you like to speak?
+                      <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>, your guide to RealEVR Estates. Which language would you like to speak?
                     </p>
                     <LanguagePicker onPick={chooseLanguage} />
                   </div>

@@ -72,16 +72,15 @@ export default function AgentRegistrationPage() {
 
     const planDetails = {
         free_trial: {
-            name: 'Free Trial',
+            name: 'Free Lister',
             price: 0,
             currency: 'UGX',
-            period: `${TRIAL_DAYS}-day trial`,
+            period: 'free, no time limit',
             features: [
-                `List up to ${TRIAL_MAX_PROPERTIES} properties`,
-                'Basic virtual tours',
-                'Email support',
-                'No payment required',
-                `Upgrade any time within ${TRIAL_DAYS} days`,
+                'List as many properties as you like',
+                'Photos, videos and 360° virtual walk-throughs',
+                'Rent and booking payments paid out to your verified number',
+                'No payment required, ever',
             ],
             color: 'border-green-300',
             badgeColor: 'bg-green-100 text-green-800',
@@ -464,16 +463,14 @@ export default function AgentRegistrationPage() {
                                         Choose Your Plan
                                     </CardTitle>
                                     <CardDescription>
-                                        Select a subscription plan that matches your business needs
+                                        Listing on RealEVR Estates is free for owners, brokers, agents and BnB hosts
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                     <Tabs value={selectedPlan} onValueChange={(value) => setSelectedPlan(value as any)}>
-                                        <TabsList className="grid w-full grid-cols-4">
-                                            <TabsTrigger value="free_trial">Free Trial</TabsTrigger>
-                                            <TabsTrigger value="basic">Basic</TabsTrigger>
-                                            <TabsTrigger value="professional">Professional</TabsTrigger>
-                                            <TabsTrigger value="enterprise">Enterprise</TabsTrigger>
+                                        {/* Listing is free: the paid plans are no longer offered. */}
+                                        <TabsList className="grid w-full grid-cols-1">
+                                            <TabsTrigger value="free_trial">Free</TabsTrigger>
                                         </TabsList>
 
                                         <TabsContent value="free_trial" className="pt-4">

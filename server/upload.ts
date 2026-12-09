@@ -254,6 +254,10 @@ export const processTourFromS3 = (req: Request, res: Response) => {
   if (!s3Key || typeof s3Key !== 'string') {
     return res.status(400).json({ error: 's3Key is required' });
   }
+  // Only this listing's own staged ZIP may be processed (and deleted afterwards).
+  if (!/^\d{1,15}$/.test(String(propertyId)) || !new RegExp(`^staging-tours/property_${propertyId}/[A-Za-z0-9_-]+[.]zip$`).test(s3Key)) {
+    return res.status(400).json({ error: 'Invalid upload key' });
+  }
 
   const jobId = createJob();
   res.status(200).json({ jobId }); // Respond immediately with jobId

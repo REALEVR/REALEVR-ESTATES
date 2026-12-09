@@ -293,8 +293,27 @@ const BY_CODE: Record<string, KevinStrings> = {
   },
 }
 
+// A signed-in user's assistant carries their first name; visitors meet "Kevin". Set by KevinOrb from the account.
+let assistantName = 'Kevin'
+export function setAssistantName(name: string | null | undefined): void {
+  const first = (name || '').trim().split(/\s+/)[0] || ''
+  const clean = first.split('').filter((c) => c === "'" || c === '-' || c.toLowerCase() !== c.toUpperCase()).join('').slice(0, 30)
+  assistantName = clean.length >= 2 ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'Kevin'
+}
+export function getAssistantName(): string {
+  return assistantName
+}
+/** Swap "Kevin" for the assistant's current name in any text shown or spoken. */
+export function withAssistantName(text: string): string {
+  return assistantName === 'Kevin' ? text : text.replace(/\bKevin\b/g, assistantName)
+}
+
 export function stringsFor(lang: KevinLanguage | null): KevinStrings {
-  return (lang?.code && BY_CODE[lang.code]) || en
+  const base = (lang?.code && BY_CODE[lang.code]) || en
+  if (assistantName === 'Kevin') return base
+  const named = {} as Record<string, unknown>
+  for (const [k, v] of Object.entries(base)) named[k] = typeof v === 'string' ? withAssistantName(v) : v
+  return named as unknown as KevinStrings
 }
 
 /** Right-to-left scripts, for laying out the message bubbles. */

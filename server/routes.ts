@@ -110,7 +110,9 @@ import { registerGoogleAuthRoutes } from './gene/google-auth'
 import { registerUserAnalyticsRoutes } from './gene/user-analytics'
 import { registerBroadcastRoutes } from './gene/broadcast'
 import { registerWebPushRoutes } from './gene/web-push'
-import { registerRentRailRoutes } from './gene/rentrail'
+import { registerRentRailRoutes, getIotecCollection, getIotecAccessToken } from './gene/rentrail'
+import { readCollection, writeCollection } from './gene/store'
+import { registerPayoutPhoneRoutes } from './gene/payout-phone'
 import { requireStrictAdmin } from './gene/admin-guard'
 
 // Middleware to check if user is an admin or property manager
@@ -159,16 +161,23 @@ async function serverIotecToken(): Promise<string> {
 
 /**
  * Admin or agent AND the listing's owner (or an administrator). adminMiddleware alone only checks the role, so any agent could
- * upload to, or replace the tour of, any other agent's listing. A listing that does not exist yet is let through: there is
- * nothing of anyone's to protect, and the handler reports the missing listing itself.
+ * upload to, or replace the tour of, any other agent's listing. The id must be numeric and the listing must exist.
  */
 const ownerOrAdminOfProperty = async (req: Request, res: Response, next: NextFunction) => {
     adminMiddleware(req, res, async (err?: any) => {
         if (err) return next(err)
         try {
             const raw = req.params.propertyId ?? req.params.id
-            const property = raw ? await storage.getProperty(toNumericId(raw)) : undefined
-            if (property && !canManageProperty(req.user as any, property)) {
+            // The id ends up in file paths (uploads/tours/property_<id>_...), so only plain numbers are accepted,
+            // and the listing must exist: an unknown id used to be let through, which opened path tricks.
+            if (!raw || !/^\d{1,15}$/.test(String(raw))) {
+                return res.status(400).json({ message: 'Invalid listing id.' })
+            }
+            const property = await storage.getProperty(toNumericId(raw))
+            if (!property) {
+                return res.status(404).json({ message: 'Listing not found.' })
+            }
+            if (!canManageProperty(req.user as any, property)) {
                 return res.status(403).json({ message: 'You can only change your own listings.' })
             }
             next()
@@ -178,10 +187,6 @@ const ownerOrAdminOfProperty = async (req: Request, res: Response, next: NextFun
     })
 }
 
-// Free trial agents (AgentRegistrationPage.tsx's Free Trial plan) can list
-// up to this many properties before being asked to upgrade — enforced in
-// POST /api/properties/create below.
-const FREE_TRIAL_MAX_PROPERTIES = 2
 
 // Accounts that upload properties fully free, on the platform owner's own
 // behalf, regardless of whatever role/subscription state happens to be
@@ -199,60 +204,23 @@ function getFreeAgentEmails(): string[] {
     return parsed.length ? parsed : DEFAULT_FREE_AGENT_EMAILS
 }
 
-// Middleware to check if user has active subscription (for agents)
-const subscriptionMiddleware = (req: Request, res: Response, next: NextFunction) => {
-    console.log('Current Request', req)
+// Listing is free for everyone (owners, brokers, agents, BnB hosts): this gate only requires a signed-in account.
+// A plain 'normal' account that lists something becomes a lister ('agent', plan 'free') so the upload and
+// dashboard routes, which need that role, work for it too.
+const subscriptionMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     if (!req.isAuthenticated()) {
-        return res.status(401).json({ message: 'Not authenticated' })
+        return res.status(401).json({ message: 'Sign in to list a property. It is free.' })
     }
-
-    const user = req.user
-
-    // Allow admins to access everything
-    if (user.role === 'admin') {
-        return next()
-    }
-
-    if (user.email && getFreeAgentEmails().includes(user.email.toLowerCase())) {
-        return next()
-    }
-
-    // Agents who list a property through the referral flow
-    // (server/gene/self-serve-listing.ts) earn a flat one-time payout per
-    // listing rather than paying a recurring subscription, so they will
-    // never have subscriptionStatus === 'active'. This one additive check
-    // lets that specific, honestly-tagged account type through without
-    // weakening the check for anyone else — an account only gets
-    // membershipPlan: 'self-serve' by going through that landlord-OTP-verified
-    // flow, never by user input.
-    const isSelfServeAccount = user.membershipPlan === 'self-serve'
-
-    // For agents, check subscription status
-    if (user.role === 'agent' && !isSelfServeAccount) {
-        if (user.subscriptionStatus !== 'active') {
-            return res.status(403).json({
-                message: 'Subscription required. Please renew your agent subscription to access this feature.',
-            })
-        }
-
-        // Check if subscription has expired
-        if (user.membershipEndDate) {
-            const endDate = new Date(user.membershipEndDate)
-            if (endDate < new Date()) {
-                return res.status(403).json({
-                    message: 'Subscription expired. Please renew your agent subscription to continue.',
-                })
-            }
+    const user = req.user as any
+    if (user.role === 'normal' || !user.role) {
+        try {
+            await storage.updateUser(user.id, { role: 'agent', membershipPlan: 'free' } as any)
+            user.role = 'agent'
+            user.membershipPlan = 'free'
+        } catch (e) {
+            return next(e)
         }
     }
-
-    // For normal users, restrict access to premium features
-    if (user.role === 'normal') {
-        return res.status(403).json({
-            message: 'Agent subscription required. Please upgrade to an agent account to access this feature.',
-        })
-    }
-
     next()
 }
 
@@ -508,6 +476,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
      */
 
     app.post('/api/payment/iotec/collect', async (req: any, res: any) => {
+        // Signed-in users only: an open endpoint let anyone push payment prompts to any phone number.
+        if (!req.isAuthenticated?.() || !req.user) {
+            return res.status(401).json({ message: 'Sign in to pay.' })
+        }
         const {
             payer,
             payerNote,
@@ -549,8 +521,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 }),
             })
 
-            const data = await body.json()
-            res.status(statusCode).json(data)
+            const data: any = await body.json()
+            if (statusCode >= 400) {
+                console.error('IOTEC collection refused:', statusCode, data?.message || data?.title)
+                return res.status(statusCode).json({ message: 'The payment could not be started. Check the number and try again.' })
+            }
+            // Only what the payment screen needs; never the gateway's full answer.
+            res.status(statusCode).json({ id: data?.id, status: data?.status, statusMessage: data?.statusMessage })
         } catch (err) {
             console.error('IOTEC collection error:', err)
             res.status(500).json({ error: 'Collection request failed' })
@@ -558,25 +535,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     })
 
     app.post('/api/payment/iotect/record', async (req: any, res: any) => {
-        const { transactionId, propertyId, customer_email, customer_name, currency, amount } = req.body
+        // The payer must be signed in, the payment is credited to that account only, and the transaction is checked with
+        // the gateway (and used once) before anything is granted. Before, anyone could post any transaction id and user id.
+        if (!req.isAuthenticated?.() || !req.user) {
+            return res.status(401).json({ message: 'Sign in first.' })
+        }
+        const { transactionId, propertyId, currency } = req.body ?? {}
+        const resolvedUserId = Number((req.user as any).id)
+        if (typeof transactionId !== 'string' || !/^[A-Za-z0-9_-]{8,80}$/.test(transactionId)) {
+            return res.status(400).json({ message: 'That transaction id does not look right.' })
+        }
+        let amount: number
+        try {
+            const consumed = readCollection<{ id: string }>('consumed-iotec-transactions')
+            if (consumed.some((r) => r.id === transactionId)) {
+                return res.status(409).json({ message: 'That payment has already been used.' })
+            }
+            const collection = await getIotecCollection(await getIotecAccessToken(), transactionId)
+            if (collection.status !== 'Success' || collection.amount === null || collection.amount <= 0) {
+                return res.status(402).json({ message: 'The payment has not gone through yet.' })
+            }
+            amount = collection.amount as number
+            consumed.push({ id: transactionId })
+            writeCollection('consumed-iotec-transactions', consumed)
+        } catch (error) {
+            console.error('[iotec record] verification failed', error)
+            return res.status(502).json({ message: 'Could not check the payment with the gateway. Try again shortly.' })
+        }
 
-        // The client (client/src/lib/iotect-verify-pay.ts) sends `userId`
-        // (camelCase) — this used to only check `user_id` (snake_case),
-        // which no caller has ever actually sent, so every payment recorded
-        // through this endpoint silently lost its user attribution. Prefer
-        // whichever is present, and fall back to the request's own signed-in
-        // session so a payment made while logged in is never orphaned just
-        // because the client omitted the field.
-        const bodyUserId = req.body?.user_id ?? req.body?.userId
-        const sessionUserId = req.isAuthenticated?.() ? (req.user as any)?.id : undefined
-        const resolvedUserId = Number.isFinite(Number(bodyUserId)) && Number(bodyUserId) > 0 ? Number(bodyUserId) : sessionUserId
-
-        console.log('Current-Request-Body', req.body)
         try {
             await storage.recordTourPayment({
                 transactionId: transactionId,
                 propertyId: parseFloat(propertyId),
-                userId: resolvedUserId || null,
+                userId: resolvedUserId || undefined,
                 amount: amount,
                 currency: currency,
                 timestamp: new Date().toISOString(),
@@ -660,6 +651,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } catch (error) {
             console.error('[GENE] Failed to notify admins of IoTec payment:', error)
         }
+        res.json({ ok: true, amount })
     })
 
     // Get all properties
@@ -1171,7 +1163,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // Verify the transaction with Flutterwave
-            const response = await fetch(`https://api.flutterwave.com/v3/transactions/${transaction_id}/verify`, {
+            const response = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(transaction_id))}/verify`, {
                 method: 'GET',
                 headers: {
                     Authorization: `Bearer ${flutterwaveSecretKey}`,
@@ -1291,7 +1283,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 })
             }
 
-            const response = await fetch(`https://api.flutterwave.com/v3/transactions/${transaction_id}/verify`, {
+            const response = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(transaction_id))}/verify`, {
                 method: 'GET',
                 headers: {
                     Authorization: `Bearer ${flutterwaveSecretKey}`,
@@ -1565,7 +1557,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     // Create a new property (admin only)
     app.post('/api/properties/create', subscriptionMiddleware, async (req, res) => {
-        console.log('[DEBUG] Incoming property data:', req.body)
         console.log('[DEBUG] Authentication status:', req.isAuthenticated())
         if (req.user) {
             console.log('[DEBUG] User role:', req.user.role)
@@ -1574,7 +1565,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         try {
-            console.log('[DEBUG] Incoming property creation data:', JSON.stringify(req.body))
 
             // Parse and validate the incoming data
             const propertyData = { ...req.body }
@@ -1650,20 +1640,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 return res.status(400).json({ message: 'The tour link must be an https address or one of our own tour files.' })
             }
 
-            // Free trial agents (see AgentRegistrationPage.tsx's Free Trial
-            // plan — no payment, membershipPlan: 'free_trial') are capped at
-            // FREE_TRIAL_MAX_PROPERTIES listings. Checked here rather than
-            // relying on the client's own count, since this is the one
-            // place a property actually gets created.
-            if (req.user && req.user.role === 'agent' && req.user.membershipPlan === 'free_trial') {
-                const existing = await storage.getPropertiesByOwner(req.user.id)
-                if (existing.length >= FREE_TRIAL_MAX_PROPERTIES) {
-                    return res.status(403).json({
-                        message: `Free trial agents can list up to ${FREE_TRIAL_MAX_PROPERTIES} properties. Upgrade your plan from your dashboard to list more.`,
-                    })
-                }
-            }
-
             // Validate required fields
             if (propertyData.price == null || isNaN(propertyData.price)) {
                 return res.status(400).json({ message: 'Price is required and must be a number' })
@@ -1674,6 +1650,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
             console.log('[DEBUG] Processed property data:', JSON.stringify(propertyData))
 
+            for (const f of ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt']) delete propertyData[f]
             const property = await storage.createProperty(propertyData)
             console.log('[DEBUG] Property created successfully:', property)
             res.status(201).json(property)
@@ -2526,7 +2503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
 
             // Verify the transaction with Flutterwave
-            const response = await fetch(`https://api.flutterwave.com/v3/transactions/${transaction_id}/verify`, {
+            const response = await fetch(`https://api.flutterwave.com/v3/transactions/${encodeURIComponent(String(transaction_id))}/verify`, {
                 method: 'GET',
                 headers: {
                     Authorization: `Bearer ${flutterwaveSecretKey}`,
@@ -2928,6 +2905,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerWebPushRoutes(app, requireStrictAdmin)
     registerBroadcastRoutes(app, requireStrictAdmin)
     registerRentRailRoutes(app, requireStrictAdmin)
+    registerPayoutPhoneRoutes(app)
 
     // Africa real estate media pulse — see docs/GENE_PLATFORM.md v1.15.
     // Public (no auth): backs the homepage hero's live news panel.

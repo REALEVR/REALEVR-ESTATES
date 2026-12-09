@@ -225,11 +225,8 @@ export function setupAuth(app: Express) {
         countryCode: text(b.countryCode, 8),
         companyName: text(b.companyName, 160),
         licenseNumber: text(b.licenseNumber, 60),
-        membershipPlan: text(b.membershipPlan, 40) || null,
-        membershipStartDate: text(b.membershipStartDate, 40) || null,
-        membershipEndDate: text(b.membershipEndDate, 40) || null,
-        subscriptionPaymentId: text(b.subscriptionPaymentId, 120),
-        subscriptionStatus: text(b.subscriptionStatus, 20),
+        // Plan and subscription are set by the server, never by the sign-up form. Listing is free, so every agent gets 'free'.
+        membershipPlan: requestedRole === "agent" ? "free" : null,
         password: hashedPassword,
         role: requestedRole,
         isVerified: false,

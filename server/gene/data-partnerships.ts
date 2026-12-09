@@ -42,8 +42,8 @@ function isSupportedCountry(value: unknown): value is SupportedCountry {
 }
 
 export function registerDataPartnershipsRoutes(app: Express, adminMiddleware: RequestHandler): void {
-    // Public read — this is just a status tracker, nothing sensitive.
-    app.get('/api/gene/data-partnerships', (req: Request, res: Response) => {
+    // Admin only: the records hold contact names, e-mails and compliance notes.
+    app.get('/api/gene/data-partnerships', adminMiddleware, (req: Request, res: Response) => {
         try {
             const rows = readCollection<DataAgreementRecord>(COLLECTION)
             const country = typeof req.query.country === 'string' ? req.query.country : undefined

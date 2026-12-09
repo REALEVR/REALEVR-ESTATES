@@ -146,9 +146,13 @@ export function canManageProperty(user: Actor | null | undefined, property: { ow
 /** Fields only an administrator may set on a listing: ownership, paid placement, and the numbers visitors trust. */
 export const ADMIN_ONLY_PROPERTY_FIELDS = ['ownerId', 'isFeatured', 'viewCount', 'reviewCount', 'rating'] as const
 
+/** Set only by the payout-number check (server/gene/payout-phone.ts) or self-serve verification; never from a form. */
+export const SYSTEM_ONLY_PROPERTY_FIELDS = ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt'] as const
+
 export function stripAdminOnlyFields<T extends Record<string, any>>(updates: T, user: Actor | null | undefined): T {
-    if (user?.role === 'admin') return updates
     const copy: Record<string, any> = { ...updates }
+    for (const f of SYSTEM_ONLY_PROPERTY_FIELDS) delete copy[f]
+    if (user?.role === 'admin') return copy as T
     for (const f of ADMIN_ONLY_PROPERTY_FIELDS) delete copy[f]
     return copy as T
 }

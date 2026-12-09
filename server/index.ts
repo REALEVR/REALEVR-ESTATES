@@ -88,9 +88,10 @@ app.use((req, res, next) => {
 
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
         const status = err.status || err.statusCode || 500
-        const message = err.message || 'Internal Server Error'
-        res.status(status).json({ message })
-        throw err
+        // Internal error details stay in the server log, not in the response.
+        const message = status < 500 && err.expose !== false && err.message ? err.message : 'Something went wrong. Please try again.'
+        if (status >= 500) console.error(err)
+        if (!res.headersSent) res.status(status).json({ message })
     })
 
     // Only import and use Vite dev server in development
@@ -104,8 +105,8 @@ app.use((req, res, next) => {
 
     try {
         const port = process.env.PORT || 5001
-        const httpServer = app.listen(Number(port), '0.0.0.0', () => {
-            console.log(`Server running at http://0.0.0.0:${port}`)
+        const httpServer = app.listen(Number(port), process.env.HOST || '127.0.0.1', () => {
+            console.log(`Server running at http://${process.env.HOST || '127.0.0.1'}:${port}`)
             void import('./purge-ghosts').then((m) => m.purgeGhostRecords())
         })
 

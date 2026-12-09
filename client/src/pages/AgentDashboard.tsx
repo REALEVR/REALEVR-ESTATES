@@ -308,7 +308,7 @@ export function AgentDashboard() {
                     <InstallAppButton />
                 </div>
 
-                {user.membershipPlan === 'free_trial' && <FreeTrialBanner propertyCount={properties.length} />}
+                {/* Listing is free with no cap, so the old free-trial banner is gone. */}
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">

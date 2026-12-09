@@ -33,6 +33,12 @@ export function extractTourZip(
 
   const zipEntries = zip.getEntries();
   const totalEntries = zipEntries.length;
+  // Zip-bomb guard: check the declared sizes before writing anything.
+  const MAX_ENTRIES = 20000;
+  const MAX_TOTAL_BYTES = 4 * 1024 * 1024 * 1024; // 4 GB unpacked
+  if (totalEntries > MAX_ENTRIES) throw new Error(`ZIP has too many files (${totalEntries})`);
+  const declared = zipEntries.reduce((sum, e) => sum + (e.header?.size || 0), 0);
+  if (declared > MAX_TOTAL_BYTES) throw new Error('ZIP unpacks to more than 4 GB');
   let extracted = 0;
 
   for (const entry of zipEntries) {

@@ -441,6 +441,9 @@ export const listRoomCaptureDrafts = async (_req: Request, res: Response) => {
 
 export const deleteRoomCapture = (req: Request, res: Response) => {
   const { propertyId, roomSlug } = req.params;
+  if (!/^[a-z0-9][a-z0-9_-]{0,80}$/i.test(roomSlug || '')) {
+    return res.status(400).json({ message: 'Invalid room.' });
+  }
   const manifest = loadManifest(propertyId);
   manifest.rooms = manifest.rooms.filter((r) => r.slug !== roomSlug);
   saveManifest(propertyId, manifest);
