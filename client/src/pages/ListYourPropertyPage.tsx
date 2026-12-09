@@ -462,6 +462,18 @@ export default function ListYourPropertyPage() {
                   {payoutAmount > 0 &&
                     ` Your ${payoutAmount} UGX referral fee is pending review by our team — you'll get a WhatsApp message the moment it's approved.`}
                 </p>
+                <div className="rounded-xl border bg-muted/40 p-4 text-left text-sm space-y-1.5">
+                  <p className="font-semibold text-foreground">Your free promo video is being made</p>
+                  <p className="text-muted-foreground">
+                    It arrives on WhatsApp and email in a few minutes, ready to post on WhatsApp Status, TikTok,
+                    Instagram or Facebook with a link back to your listing. While the home is empty you get a fresh one
+                    every month.
+                  </p>
+                  <p className="text-muted-foreground">
+                    Make it better from your dashboard: <span className="font-medium text-foreground">Record the rooms</span> with
+                    your phone and <span className="font-medium text-foreground">Tell us about the home</span>.
+                  </p>
+                </div>
                 {dashboardUrl ? (
                   <Button className="w-full" size="lg" asChild>
                     <a href={dashboardUrl}>Open my dashboard</a>
@@ -477,8 +489,8 @@ export default function ListYourPropertyPage() {
                   </Button>
                 )}
                 <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5 pt-2">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-accent" /> From the dashboard, add a full photo gallery or
-                  guided virtual tour any time.
+                  <CheckCircle2 className="h-3.5 w-3.5 text-accent" /> Rented it out? Mark it as rented in the dashboard
+                  and the promos pause.
                 </p>
               </div>
             )}
