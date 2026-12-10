@@ -23,6 +23,8 @@ export interface ListingProfile {
     lastPromoAt?: string
     /** false once the owner turned off promo emails (one-click link in each email, or the dashboard). */
     promoEmails?: boolean
+    /** Random code in this listing's "stop promo emails" link. Private: never send the whole profile to a client. */
+    unsubToken?: string
     promoHistory: PromoHistoryItem[]
 }
 

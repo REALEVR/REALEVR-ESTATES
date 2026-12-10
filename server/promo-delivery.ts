@@ -48,9 +48,13 @@ const promoedWithin = (propertyId: number, ms: number) => {
     return !!last && Date.now() - Date.parse(last) < ms
 }
 
+/** Made the first time a listing is emailed, then reused so links in older emails keep working. */
 function unsubscribeToken(propertyId: number): string {
-    const secret = process.env.SESSION_SECRET || 'realevr-promo'
-    return crypto.createHmac('sha256', secret).update(`promo-unsub:${propertyId}`).digest('hex').slice(0, 32)
+    const saved = getProfile(propertyId).unsubToken
+    if (saved) return saved
+    const token = crypto.randomBytes(16).toString('hex')
+    saveProfile(propertyId, { unsubToken: token })
+    return token
 }
 const unsubscribeUrl = (propertyId: number) => `${publicBaseUrl()}/api/promos/unsubscribe?p=${propertyId}&t=${unsubscribeToken(propertyId)}`
 
@@ -214,8 +218,8 @@ export function registerPromoDeliveryRoutes(app: Express, ownerOrAdminOfProperty
     app.get('/api/promos/unsubscribe', (req: Request, res: Response) => {
         const id = Number(req.query.p)
         const t = String(req.query.t || '')
-        const good = Number.isInteger(id) && id > 0 && t.length === 32 &&
-            crypto.timingSafeEqual(Buffer.from(t), Buffer.from(unsubscribeToken(id)))
+        const saved = Number.isInteger(id) && id > 0 ? getProfile(id).unsubToken : undefined
+        const good = !!saved && /^[0-9a-f]{32}$/.test(t) && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(saved))
         res.type('html')
         if (!good) return res.status(400).send('<p style="font-family:Arial">This link is not valid.</p>')
         saveProfile(id, { promoEmails: false })
