@@ -83,6 +83,20 @@ export const LISTING_QUESTIONS: ListingQuestion[] = [
 export type ListingAnswers = Record<string, string | string[]>
 
 /** Keep only known question ids, allowed options and short text. Safe to run on anything a browser sends. */
+/**
+ * Answers are public (listing page, captions), and contact details are only revealed to paying viewers, so phone
+ * numbers, emails, links and @handles typed into free-text answers are removed.
+ */
+export function stripContacts(s: string): string {
+    return s
+        .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ')
+        .replace(/\b(?:https?:\/\/|www\.)\S+/gi, ' ')
+        .replace(/\b[\w-]+\.(?:com|ug|co|me|net|org|link|ly)\b\S*/gi, ' ')
+        .replace(/@\w{3,}/g, ' ')
+        .replace(/\+?\d[\d\s().-]{6,}\d/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+}
+
 export function cleanAnswers(input: unknown): ListingAnswers {
     const out: ListingAnswers = {}
     if (!input || typeof input !== 'object') return out
@@ -97,7 +111,7 @@ export function cleanAnswers(input: unknown): ListingAnswers {
         } else if (q.kind === 'choice') {
             if (typeof v === 'string' && q.options!.includes(v)) out[q.id] = v
         } else {
-            const s = String(v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 160)
+            const s = stripContacts(String(v).replace(/[\u0000-\u001f]/g, ' ')).trim().slice(0, 160)
             if (s) out[q.id] = s
         }
     }

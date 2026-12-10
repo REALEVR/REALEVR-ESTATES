@@ -169,6 +169,8 @@ async function publishWalkthrough(
 }
 
 const MAX_ROOM_CLIPS = 24
+/** Room jobs run one after another so two owners uploading at once can't starve the site of CPU. */
+let roomQueue: Promise<unknown> = Promise.resolve()
 const MAX_CLIP_SEC = 90
 
 /**
@@ -283,7 +285,8 @@ export function registerPropertyVideoRoutes(app: Express, ownerOrAdminOfProperty
             const { createJob } = await jobs()
             const jobId = createJob()
             res.status(202).json({ jobId })
-            void processRoomClips(Number(req.params.propertyId), clips, jobId)
+            const run = roomQueue.then(() => processRoomClips(Number(req.params.propertyId), clips, jobId))
+            roomQueue = run.catch(() => {})
         })
     })
 

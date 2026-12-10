@@ -18,6 +18,7 @@ type Details = {
     occupancy: Occupancy
     promoHistory: { url: string; posterUrl: string; createdAt: string; reason: string; caption: string }[]
     caption: string
+    promoEmails: boolean
 }
 
 const REASON: Record<string, string> = {
@@ -114,6 +115,21 @@ export default function ListingPromoKit({ property }: { property: { id: number; 
                     <Camera className="mr-1 h-3.5 w-3.5" /> Record the rooms
                 </Button>
             </div>
+
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <input type="checkbox" checked={data.promoEmails} disabled={saving} onChange={async (e) => {
+                    setSaving(true)
+                    try {
+                        await call(`/api/properties/${property.id}/promo-emails`, 'POST', { on: e.target.checked })
+                        await queryClient.invalidateQueries({ queryKey: key })
+                    } catch (err: any) {
+                        toast({ title: 'Not saved', description: err.message, variant: 'destructive' })
+                    } finally {
+                        setSaving(false)
+                    }
+                }} />
+                Email me the promo videos for this listing
+            </label>
 
             {latest && (
                 <div className="flex gap-3">

@@ -21,6 +21,8 @@ export interface ListingProfile {
     answers: ListingAnswers
     updatedAt: string
     lastPromoAt?: string
+    /** false once the owner turned off promo emails (one-click link in each email, or the dashboard). */
+    promoEmails?: boolean
     promoHistory: PromoHistoryItem[]
 }
 

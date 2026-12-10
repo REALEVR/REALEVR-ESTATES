@@ -129,6 +129,10 @@ export default function GuidedRoomRecorder({ propertyId, bedrooms, bathrooms, on
     function upload() {
         const ready = shots.filter((s) => s.clip)
         if (!ready.length) return setStatus('Record at least one room first.')
+        const total = ready.reduce((n, s) => n + (s.clip?.size || 0), 0)
+        if (total > 950 * 1024 * 1024) {
+            return setStatus(`These videos add up to ${Math.round(total / 1048576)} MB; the limit is 950 MB. Re-record the longest rooms shorter, or upload in two goes.`)
+        }
         const form = new FormData()
         ready.forEach((s, i) => {
             const ext = (s.clip!.type || '').includes('mp4') ? 'mp4' : (s.clip!.type || '').includes('quicktime') ? 'mov' : 'webm'
@@ -153,7 +157,7 @@ export default function GuidedRoomRecorder({ propertyId, bedrooms, bathrooms, on
             if (xhr.status !== 202 || !data.jobId) {
                 setBusy(false)
                 setPercent(null)
-                return setStatus(data.message || 'Upload failed. Try again.')
+                return setStatus(xhr.status === 413 ? 'These videos are too big to upload together. Re-record the longest rooms shorter, or upload in two goes.' : data.message || 'Upload failed. Try again.')
             }
             const events = new EventSource(`/api/upload/virtual-tour/progress/${data.jobId}`)
             events.onmessage = (msg) => {

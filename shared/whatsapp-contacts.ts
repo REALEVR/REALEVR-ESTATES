@@ -2,8 +2,9 @@
 export const REALEVR_WHATSAPP = ['256771891323', '256702742333'] as const
 
 export function welcomeChatText(name?: string | null, role?: string | null) {
-    const who = role === 'landlord' ? 'a landlord' : role === 'agent' ? 'an agent' : 'a new member'
-    return `Hi RealEVR! I'm ${name ? name.trim() + ', ' : ''}${who} who just joined RealEVR Estates. I'd like help getting my property promoted.`
+    const hi = `Hi RealEVR! I'm ${name ? name.trim() + ', ' : ''}`
+    if (role === 'landlord' || role === 'agent') return `${hi}${role === 'agent' ? 'an agent' : 'a landlord'} who just joined RealEVR Estates. I'd like help getting my property promoted.`
+    return `${hi}I just joined RealEVR Estates and I'm looking for a place.`
 }
 
 export function waLink(number: string, text: string) {
