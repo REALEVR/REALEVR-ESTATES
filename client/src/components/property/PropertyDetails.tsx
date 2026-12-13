@@ -18,6 +18,7 @@ import SimilarProperties from './SimilarProperties'
 import RentPaymentPrompt from './RentPaymentPrompt'
 import BnbAvailabilityCalendar from './BnbAvailabilityCalendar'
 import type { Property, User } from '@shared/schema'
+import { displayLocation, displaySquareMeters, displayTitle } from '@shared/listing-display'
 import { getSafeAmenities } from '@/lib/property-utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -232,8 +233,8 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
         <div className="p-6 lg:p-8">
             <div className="flex justify-between items-start">
                 <div>
-                    <h1 className="text-2xl font-display font-medium text-foreground">{property.title}</h1>
-                    <p className="text-muted-foreground mb-2">{property.location}</p>
+                    <h1 className="text-2xl font-display font-medium text-foreground">{displayTitle(property.title)}</h1>
+                    <p className="text-muted-foreground mb-2">{displayLocation(property.location)}</p>
                     {/* No reviews yet is not worth announcing as "0 reviews": show the stars only once there is something to show. */}
                     {Number(property.reviewCount) > 0 ? (
                         <div className="flex items-center mb-4">
@@ -326,7 +327,7 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                                     {/* Square meters is no longer collected on the upload form —
                                         only shown for older listings that already have a real
                                         value, never a fabricated "0 sq m". */}
-                                    {property.squareMeters ? (
+                                    {displaySquareMeters(property.squareMeters) ? (
                                         <li className="flex items-center">
                                             <Icon name="vector-square" className="w-6" />
                                             <span>
