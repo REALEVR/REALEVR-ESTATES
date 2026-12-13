@@ -10,6 +10,7 @@ import { Star, Rocket, Heart, Share2, Play, Orbit } from 'lucide-react'
 import { useActiveBoostedPropertyIds } from '@/hooks/useActiveBoosts'
 import { useActiveCountrySpots } from '@/hooks/useCountrySpots'
 import BuyWithBitcoinButton from '@/components/crypto/BuyWithBitcoinButton'
+import { displayLocation, displaySquareMeters, displayTitle } from '@shared/listing-display'
 
 interface PropertyCardProps {
     property: Property
@@ -53,6 +54,9 @@ export default function PropertyCard({ property }: PropertyCardProps) {
         e.stopPropagation()
     }
 
+    const title = displayTitle(property.title)
+    const sqm = displaySquareMeters(property.squareMeters)
+
     const perUnit =
         property.category === 'rental_units' ? ' / month' : isBnB ? ' / night' : ''
 
@@ -65,13 +69,13 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                     goToProperty()
                 }}
             >
-                <article aria-label={property.title}>
+                <article aria-label={title}>
                     <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted shadow-[0_1px_2px_hsl(235_28%_12%/0.08)]">
                         <FadeIn className="h-full w-full">
                             {/* Lazy: a grid of these used to fetch every photo at once, a real cost on mobile data. */}
                             <SafeImage
                                 src={property.imageUrl}
-                                alt={property.title}
+                                alt={title}
                                 responsive
                                 loading="lazy"
                                 decoding="async"
@@ -160,7 +164,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                     <div className="px-1 pb-1 pt-3">
                         <div className="flex items-start justify-between gap-3">
                             <h3 className="line-clamp-1 font-display text-[1.0625rem] font-semibold leading-snug text-foreground">
-                                {property.title}
+                                {title}
                             </h3>
                             {property.reviewCount > 0 && (
                                 <span className="flex flex-shrink-0 items-center gap-1 pt-0.5 text-sm font-medium text-foreground">
@@ -169,10 +173,10 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                                 </span>
                             )}
                         </div>
-                        <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{property.location}</p>
+                        <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{displayLocation(property.location)}</p>
                         <p className="text-sm text-muted-foreground">
                             {property.bedrooms} bed · {property.bathrooms} bath
-                            {property.squareMeters ? ` · ${property.squareMeters} m²` : ''}
+                            {sqm ? ` · ${sqm} m²` : ''}
                         </p>
                         <p className="mt-1.5 text-foreground">
                             <span className="font-display text-lg font-bold">

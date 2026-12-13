@@ -6,6 +6,7 @@ const SharePropertyModal = lazy(() => import("../property/SharePropertyModal"));
 import BuyWithBitcoinButton from "../crypto/BuyWithBitcoinButton";
 import { useQuery } from "@tanstack/react-query";
 import type { Property, User } from "@shared/schema";
+import { displayLocation, displaySquareMeters, displayTitle } from "@shared/listing-display";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Phone, User as UserIcon, Building } from "lucide-react";
@@ -217,14 +218,21 @@ export default function FeaturedTour() {
             <div className="lg:w-1/2 p-6 lg:p-8">
               <div className="flex justify-between items-start">
                 <div>
-                  <h3 className="text-2xl font-bold">{featuredProperty.title}</h3>
-                  <p className="text-muted-foreground mb-2">{featuredProperty.location}</p>
-                  <div className="flex items-center mb-4">
-                    <Icon name="star" className="text-accent" />
-                    <span className="ml-1 font-medium">{featuredProperty.rating}</span>
-                    <span className="mx-1">·</span>
-                    <span className="text-muted-foreground underline">{featuredProperty.reviewCount} reviews</span>
-                  </div>
+                  <h3 className="text-2xl font-bold">{displayTitle(featuredProperty.title)}</h3>
+                  <p className="text-muted-foreground mb-2">{displayLocation(featuredProperty.location)}</p>
+                  {/* A "0 · 0 reviews" star line reads as a bad score; show a rating only once a real review exists. */}
+                  {(featuredProperty.reviewCount ?? 0) > 0 ? (
+                    <div className="flex items-center mb-4">
+                      <Icon name="star" className="text-accent" />
+                      <span className="ml-1 font-medium">{featuredProperty.rating}</span>
+                      <span className="mx-1">·</span>
+                      <span className="text-muted-foreground underline">
+                        {featuredProperty.reviewCount} {featuredProperty.reviewCount === 1 ? 'review' : 'reviews'}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="mb-4 text-sm text-muted-foreground">New on RealEVR, no reviews yet</p>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -275,7 +283,7 @@ export default function FeaturedTour() {
                           </li>
                           {/* No longer collected on the upload form - only shown for
                               older listings that already have a real value. */}
-                          {featuredProperty.squareMeters ? (
+                          {displaySquareMeters(featuredProperty.squareMeters) ? (
                             <li className="flex items-center">
                               <Icon name="vector-square" className="w-6" />
                               <span>{featuredProperty.squareMeters} sq m</span>
@@ -479,7 +487,7 @@ export default function FeaturedTour() {
                     <span className="text-muted-foreground"> / month</span>
                   )}
                   {(featuredProperty.category === 'furnished_houses' || featuredProperty.category === 'BnB') && (
-                    <span className="text-muted-foreground"> / day</span>
+                    <span className="text-muted-foreground"> / night</span>
                   )}
                   {(featuredProperty.category === 'for_sale' || featuredProperty.category === 'bank_sales') && (
                     <span className="text-muted-foreground"> / sale</span>
