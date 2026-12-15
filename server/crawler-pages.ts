@@ -32,6 +32,7 @@ import {
     defaultOgImageUrl,
 } from '../shared/seo'
 import { PAGE_FAQS, faqJsonLd, type FaqPage } from '../shared/seo-faq'
+import { displayLocation, displaySquareMeters, displayTitle } from '../shared/listing-display'
 import { cityBySlug, countryBySlug, inferListingCountry, listingCity } from '../shared/africa'
 import { getCanonicalBaseUrl } from './sitemap'
 import { getPublicAgentPortfolio } from './gene/agent-portfolio'
@@ -271,7 +272,7 @@ function listHtml(props: Prop[], limit = 60): string {
         .slice(0, limit)
         .map(
             (p) =>
-                `<li><a href="/property/${p.id}">${esc(p.title)}</a> · ${esc(p.location)} · ${p.bedrooms ?? 0} bed, ${p.bathrooms ?? 0} bath · ${esc(money(p))}${perUnit(p)}${p.hasTour ? ' · 360° tour' : ''}</li>`
+                `<li><a href="/property/${p.id}">${esc(displayTitle(p.title))}</a> · ${esc(displayLocation(p.location))} · ${p.bedrooms ?? 0} bed, ${p.bathrooms ?? 0} bath · ${esc(money(p))}${perUnit(p)}${p.hasTour ? ' · 360° tour' : ''}</li>`
         )
         .join('')}</ul>`
 }
@@ -339,7 +340,7 @@ async function categoryPage(p: string, storage: typeof storageType, base: string
                 name: meta.title,
                 description: meta.description,
                 url: `${base}${meta.path}`,
-                mainEntity: { '@type': 'ItemList', itemListElement: list.slice(0, 30).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/property/${x.id}`, name: x.title })) },
+                mainEntity: { '@type': 'ItemList', itemListElement: list.slice(0, 30).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${base}/property/${x.id}`, name: displayTitle(x.title) })) },
             },
             ...(def.faq ? [faqJsonLd(PAGE_FAQS[def.faq])] : []),
         ],
@@ -380,11 +381,11 @@ async function propertyPage(id: number, storage: typeof storageType, base: strin
     const back = property.category === 'rental_units' ? '/rental-units' : property.category === 'for_sale' ? '/for-sale' : property.category === 'bank_sales' ? '/bank-sales' : '/bnbs'
     const kind = property.category === 'rental_units' ? 'for rent' : property.category === 'bank_sales' ? 'at bank auction' : property.category === 'for_sale' ? 'for sale' : 'to book'
     const body =
-        `<h1>${esc(property.title)}</h1>` +
-        `<p>${esc(property.propertyType || 'Property')} ${kind} in ${esc(property.location)}. ${property.bedrooms ?? 0} bedrooms, ${property.bathrooms ?? 0} bathrooms${property.squareMeters ? `, ${property.squareMeters} m²` : ''}. Price: ${esc(money(property))}${perUnit(property)}.</p>` +
+        `<h1>${esc(displayTitle(property.title))}</h1>` +
+        `<p>${esc(property.propertyType || 'Property')} ${kind} in ${esc(displayLocation(property.location))}. ${property.bedrooms ?? 0} bedrooms, ${property.bathrooms ?? 0} bathrooms${displaySquareMeters(property.squareMeters) ? `, ${displaySquareMeters(property.squareMeters)} m²` : ''}. Price: ${esc(money(property))}${perUnit(property)}.</p>` +
         `<p>${esc(property.description || '')}</p>` +
         (property.amenities?.length ? `<h2>What amenities does it have?</h2><ul>${property.amenities.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : '') +
-        `<h2>Where is it?</h2><p>${esc(property.location)}.</p>` +
+        `<h2>Where is it?</h2><p>${esc(displayLocation(property.location))}.</p>` +
         (property.category === 'for_sale' || property.category === 'bank_sales' ? `<h2>Can I buy it with Bitcoin?</h2><p>You can ask. The seller must agree to accept digital currency, and payment goes to an escrow or the seller’s lawyer on written instructions. See <a href="/guides/how-to-buy-a-house-with-bitcoin">how to buy a house with Bitcoin</a>.</p>` : '') +
         (more.length ? `<h2>Similar homes</h2>${listHtml(more, 6)}` : '') +
         `<p><a href="${back}">Back to the list</a></p>`

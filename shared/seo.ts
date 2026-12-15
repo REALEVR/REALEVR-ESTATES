@@ -6,6 +6,7 @@
  * browser never see different titles/descriptions for the same URL.
  */
 import type { Property } from './schema'
+import { displayLocation, displaySquareMeters, displayTitle } from './listing-display'
 
 export const SITE_NAME = 'RealEVR Estates'
 export const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg'
@@ -85,16 +86,17 @@ export const CATEGORY_PAGE_META: Record<CategoryPageKey, { path: string; title: 
 }
 
 export function buildPropertyPageTitle(p: Pick<Property, 'title' | 'location'>): string {
-    const full = `${p.title} in ${p.location} | ${SITE_NAME}`
+    const title = displayTitle(p.title)
+    const full = `${title} in ${displayLocation(p.location)} | ${SITE_NAME}`
     if (full.length <= 72) return full
-    return `${truncatePlainText(p.title, 48)} | ${SITE_NAME}`
+    return `${truncatePlainText(title, 48)} | ${SITE_NAME}`
 }
 
 export function buildPropertyMetaDescription(
     p: Pick<Property, 'propertyType' | 'bedrooms' | 'bathrooms' | 'location' | 'description'>
 ): string {
     const snippet = truncatePlainText(p.description, 100)
-    const parts = [p.propertyType, `${p.bedrooms} bed, ${p.bathrooms} bath`, p.location, snippet].filter(Boolean)
+    const parts = [p.propertyType, `${p.bedrooms} bed, ${p.bathrooms} bath`, displayLocation(p.location), snippet].filter(Boolean)
     return truncatePlainText(parts.join(' · '), MAX_META_DESC)
 }
 
@@ -132,7 +134,7 @@ export function buildPropertyJsonLd(
     return {
         '@context': 'https://schema.org',
         '@type': 'RealEstateListing',
-        name: p.title,
+        name: displayTitle(p.title),
         description: truncatePlainText(p.description, 5000),
         url,
         ...(image ? { image } : {}),
@@ -142,8 +144,8 @@ export function buildPropertyJsonLd(
             '@type': 'Accommodation',
             numberOfBedrooms: p.bedrooms,
             numberOfBathroomsTotal: p.bathrooms,
-            ...(p.squareMeters
-                ? { floorSize: { '@type': 'QuantitativeValue', value: p.squareMeters, unitCode: 'MTK' } }
+            ...(displaySquareMeters(p.squareMeters)
+                ? { floorSize: { '@type': 'QuantitativeValue', value: displaySquareMeters(p.squareMeters), unitCode: 'MTK' } }
                 : {}),
         },
         offers: {
@@ -154,7 +156,7 @@ export function buildPropertyJsonLd(
         },
         address: {
             '@type': 'PostalAddress',
-            streetAddress: p.location,
+            streetAddress: displayLocation(p.location),
         },
         ...(hasPin ? { geo: { '@type': 'GeoCoordinates', latitude: p.latitude, longitude: p.longitude } } : {}),
         // Place.aggregateRating — only when a real review exists, never a placeholder.
