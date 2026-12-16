@@ -4,6 +4,7 @@ import { Loader2, Phone, Receipt, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { apiRequest, queryClient } from '@/lib/queryClient'
+import { EfrisReceiptBox } from './EfrisReceiptHelper'
 
 /**
  * Shared receipt list for RentRail's Rent Pay tab — used by both
@@ -37,8 +38,13 @@ export interface RentRailReceiptRow {
     netPayout: number
     status: RentRailStatus
     receiptSent: boolean
+    // The landlord's own URA e-receipt number for this rent, typed in by the landlord (server/gene/efris-receipt-helper.ts).
+    landlordEfrisReceiptNo?: string
     createdAt: string
 }
+
+// Money has been collected, so the landlord owes a receipt.
+const RECEIPTABLE: RentRailStatus[] = ['collected', 'held', 'payout_processing', 'payout_pending_manual', 'paid_out']
 
 const STATUS_LABEL: Record<RentRailStatus, string> = {
     pending_collection: 'Awaiting payment',
@@ -124,6 +130,14 @@ export default function RentRailReceiptList({
                                         <p className="text-sm mt-1 text-muted-foreground">
                                             Paid and held by RealEVR. It is sent to you as soon as the tenant confirms they moved in.
                                         </p>
+                                    )}
+                                    {perspective === 'tenant' && r.landlordEfrisReceiptNo && (
+                                        <p className="text-sm mt-1">
+                                            URA receipt number from your landlord: <span className="font-semibold">{r.landlordEfrisReceiptNo}</span>
+                                        </p>
+                                    )}
+                                    {perspective === 'landlord' && RECEIPTABLE.includes(r.status) && (
+                                        <EfrisReceiptBox paymentId={r.id} receiptNo={r.landlordEfrisReceiptNo} />
                                     )}
                                     {perspective === 'tenant' && r.status === 'paid_out' && !r.receiptSent && (
                                         <p className="text-sm mt-1 text-amber-600 flex items-start gap-1">
