@@ -406,6 +406,8 @@ async function refreshProcessingPayouts(rows: RentRailPayment[]): Promise<void> 
 
 export function registerRentRailRoutes(app: Express, requireStrictAdmin: RequestHandler): void {
     registerEfrisReceiptHelperRoutes(app, { loadPayments, savePayments })
+    // Turns the direct EFRIS link on only when its URA credentials are configured (./efris-s2s.ts); otherwise a no-op.
+    import('./efris-s2s').then((m) => m.enableEfrisS2SFromEnv()).catch((err) => console.error('[gene/rentrail] EFRIS link setup failed:', err))
 
     /**
      * [PUBLIC] Start a rent payment: creates the pending record. Collection
