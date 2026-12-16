@@ -78,6 +78,7 @@ import crypto from 'crypto'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
 import { issueServiceFeeInvoice } from './efris'
+import { registerEfrisReceiptHelperRoutes } from './efris-receipt-helper'
 
 const COLLECTION = 'rentrail_payments'
 const SERVICE_FEE_UGX = 1000
@@ -144,6 +145,11 @@ export interface RentRailPayment {
     efrisInvoiceNumber?: string
     efrisError?: string
     efrisIssuedAt?: string
+    // The LANDLORD's own URA e-receipt for the rent (see ./efris-receipt-helper.ts). RealEVR can't issue it under its own
+    // TIN, so the landlord issues it in URA's EFRIS app or portal from the details their dashboard shows, then types the
+    // receipt number back here and the tenant sees it beside the payment. Typed by the landlord, never checked with URA.
+    landlordEfrisReceiptNo?: string
+    landlordEfrisReceiptAddedAt?: string
     // The listing's owner account. Payouts and the landlord dashboard use this, never a phone number typed by the tenant.
     landlordUserId?: number
     heldAt?: string
@@ -391,6 +397,8 @@ async function refreshProcessingPayouts(rows: RentRailPayment[]): Promise<void> 
 }
 
 export function registerRentRailRoutes(app: Express, requireStrictAdmin: RequestHandler): void {
+    registerEfrisReceiptHelperRoutes(app, { loadPayments, savePayments })
+
     /**
      * [PUBLIC] Start a rent payment: creates the pending record. Collection
      * itself happens client-side through the shared IoTec gateway modal

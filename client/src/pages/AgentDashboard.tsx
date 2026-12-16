@@ -40,6 +40,7 @@ import BoostPurchaseCard from '@/components/boost/BoostPurchaseCard'
 import AddPhoneNumberPrompt from '@/components/rentrail/AddPhoneNumberPrompt'
 import RentRailReceiptList, { type RentRailReceiptRow } from '@/components/rentrail/RentRailReceiptList'
 import PayoutNumbers from '@/components/rentrail/PayoutNumbers'
+import { LandlordTaxCard } from '@/components/rentrail/EfrisReceiptHelper'
 import PropertyVideoUpload from '@/components/property/PropertyVideoUpload'
 import PromoVideoButton from '@/components/property/PromoVideoButton'
 import ListingPromoKit from '@/components/property/ListingPromoKit'
@@ -1020,6 +1021,7 @@ function RentPayTab() {
     return (
         <div className="space-y-6">
             <PayoutNumbers />
+            <LandlordTaxCard />
             <RentRailReceiptList perspective="landlord" rows={rentPayQuery.data?.payments ?? []} isLoading={false} />
         </div>
     )
