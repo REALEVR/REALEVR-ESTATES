@@ -17,19 +17,21 @@ const clean = (e: any) => e?.message?.replace(/^\d+:\s*/, '') || 'Something went
 
 /** The landlord's TIN and EFRIS status, saved once. */
 export function LandlordTaxCard() {
-    const q = useQuery<{ tin: string; onEfris: boolean; updatedAt: string | null }>({ queryKey: ['/api/gene/rentrail/landlord-tax'] })
+    const q = useQuery<{ tin: string; onEfris: boolean; exempt?: boolean; updatedAt: string | null }>({ queryKey: ['/api/gene/rentrail/landlord-tax'] })
     const [tin, setTin] = useState<string | null>(null)
     const [onEfris, setOnEfris] = useState<boolean | null>(null)
+    const [exempt, setExempt] = useState<boolean | null>(null)
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
     const tinValue = tin ?? q.data?.tin ?? ''
     const efrisValue = onEfris ?? q.data?.onEfris ?? false
+    const exemptValue = exempt ?? q.data?.exempt ?? false
 
     const save = async () => {
         setBusy(true)
         setMessage(null)
         try {
-            await apiRequest('POST', '/api/gene/rentrail/landlord-tax', { tin: tinValue, onEfris: efrisValue })
+            await apiRequest('POST', '/api/gene/rentrail/landlord-tax', { tin: tinValue, onEfris: efrisValue, exempt: exemptValue })
             await queryClient.invalidateQueries({ queryKey: ['/api/gene/rentrail/landlord-tax'] })
             setMessage('Saved.')
         } catch (e) {
@@ -46,9 +48,9 @@ export function LandlordTaxCard() {
                     <FileCheck2 className="h-5 w-5 text-accent" /> URA e-receipts for rent
                 </CardTitle>
                 <CardDescription>
-                    URA asks landlords to give tenants an EFRIS e-receipt for rent. Save your TIN here and each payment below
-                    shows the details to enter in URA's EFRIS app or web portal. Landlords earning under UGX 2.82 million a
-                    year in rent don't have to issue them.
+                    URA asks landlords to give tenants an EFRIS e-receipt for rent. Save your TIN here. When a tenant pays,
+                    the details to enter in URA's EFRIS app or web portal are made for you and shown below, and you get a
+                    notice. Landlords earning under UGX 2.82 million a year in rent don't have to issue them.
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -69,10 +71,16 @@ export function LandlordTaxCard() {
                             </Button>
                         </div>
                         <label className="flex items-center gap-2 text-sm">
-                            <Checkbox checked={efrisValue} onCheckedChange={(v) => setOnEfris(v === true)} />
-                            I'm registered on EFRIS
+                            <Checkbox checked={exemptValue} onCheckedChange={(v) => setExempt(v === true)} />
+                            My rent income is under UGX 2.82 million a year, so I don't issue URA receipts
                         </label>
-                        {!efrisValue && (
+                        {!exemptValue && (
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox checked={efrisValue} onCheckedChange={(v) => setOnEfris(v === true)} />
+                                I'm registered on EFRIS
+                            </label>
+                        )}
+                        {!exemptValue && !efrisValue && (
                             <p className="text-xs text-muted-foreground">
                                 Not registered yet? Sign in to the URA portal with your TIN, choose EFRIS and then "First time
                                 registration".{' '}
@@ -101,16 +109,28 @@ interface Details {
 }
 
 /** Per payment: the details to copy into EFRIS, and a box for the receipt number URA gives back. */
-export function EfrisReceiptBox({ paymentId, receiptNo }: { paymentId: number; receiptNo?: string }) {
-    const [open, setOpen] = useState(false)
+export function EfrisReceiptBox({
+    paymentId,
+    receiptNo,
+    source,
+    exempt,
+}: {
+    paymentId: number
+    receiptNo?: string
+    source?: 'landlord' | 'efris_api'
+    exempt?: boolean
+}) {
+    // Made automatically when the rent was collected, so it opens ready to copy.
+    const [open, setOpen] = useState(!receiptNo && !exempt)
     const [value, setValue] = useState(receiptNo ?? '')
     const [editing, setEditing] = useState(!receiptNo)
     const [busy, setBusy] = useState(false)
     const [message, setMessage] = useState<string | null>(null)
     const details = useQuery<Details>({ queryKey: [`/api/gene/rentrail/payments/${paymentId}/efris-details`], enabled: open })
 
-    const lines = details.data
+    const lines: string[][] = details.data
         ? [
+              ...(details.data.landlordTin ? [['Seller TIN (you)', details.data.landlordTin]] : []),
               ['Buyer (tenant)', details.data.buyerName],
               ['Item', details.data.description],
               ['Amount', `${details.data.amount.toLocaleString()} ${details.data.currency}`],
@@ -146,17 +166,27 @@ export function EfrisReceiptBox({ paymentId, receiptNo }: { paymentId: number; r
 
     return (
         <div className="mt-3 rounded-md border p-3 space-y-2">
-            {receiptNo && !editing ? (
-                <p className="text-sm">
-                    URA receipt number: <span className="font-semibold">{receiptNo}</span>{' '}
-                    <button className="underline text-xs text-muted-foreground" onClick={() => setEditing(true)}>
-                        Change
+            {exempt && !receiptNo && !editing ? (
+                <p className="text-sm text-muted-foreground">
+                    You told us your rent income is under URA's threshold, so no URA receipt is due for this payment.{' '}
+                    <button className="underline text-xs" onClick={() => { setEditing(true); setOpen(true) }}>
+                        Issue one anyway
                     </button>
+                </p>
+            ) : receiptNo && !editing ? (
+                <p className="text-sm">
+                    URA receipt number: <span className="font-semibold">{receiptNo}</span>
+                    {source === 'efris_api' && <span className="text-muted-foreground"> (issued automatically through EFRIS)</span>}{' '}
+                    {source !== 'efris_api' && (
+                        <button className="underline text-xs text-muted-foreground" onClick={() => setEditing(true)}>
+                            Change
+                        </button>
+                    )}
                 </p>
             ) : (
                 <>
                     <button className="text-sm font-medium underline" onClick={() => setOpen((o) => !o)}>
-                        {open ? 'Hide' : 'Show'} details for your URA e-receipt
+                        {open ? 'Hide' : 'Show'} the ready-made details for this URA e-receipt
                     </button>
                     {open && (
                         <div className="space-y-2">

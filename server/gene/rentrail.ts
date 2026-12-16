@@ -78,7 +78,7 @@ import crypto from 'crypto'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
 import { issueServiceFeeInvoice } from './efris'
-import { registerEfrisReceiptHelperRoutes } from './efris-receipt-helper'
+import { registerEfrisReceiptHelperRoutes, prepareRentReceipt, type PaymentProof } from './efris-receipt-helper'
 
 const COLLECTION = 'rentrail_payments'
 const SERVICE_FEE_UGX = 1000
@@ -150,6 +150,14 @@ export interface RentRailPayment {
     // receipt number back here and the tenant sees it beside the payment. Typed by the landlord, never checked with URA.
     landlordEfrisReceiptNo?: string
     landlordEfrisReceiptAddedAt?: string
+    // Made automatically when rent is collected (prepareRentReceipt): 'awaiting_landlord' until a receipt number exists,
+    // 'issued' once it does, 'landlord_exempt' when the landlord says they're under URA's rent threshold. Source says
+    // whether the number was typed by the landlord or returned by a connected EFRIS provider (./rent-receipt-issuer.ts).
+    landlordEfrisReceiptStatus?: 'awaiting_landlord' | 'issued' | 'landlord_exempt'
+    landlordEfrisReceiptSource?: 'landlord' | 'efris_api'
+    landlordEfrisReceiptError?: string
+    // Screenshots the tenant attached as proof of payment; the files are private (see ./efris-receipt-helper.ts).
+    paymentProofs?: PaymentProof[]
     // The listing's owner account. Payouts and the landlord dashboard use this, never a phone number typed by the tenant.
     landlordUserId?: number
     heldAt?: string
@@ -569,6 +577,10 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 payment.efrisInvoiceNumber = efrisResult.invoiceNumber
                 payment.efrisError = efrisResult.error
                 payment.efrisIssuedAt = efrisResult.issuedAt
+                // The landlord's URA rent receipt record is made now too: issued automatically if an EFRIS link is
+                // connected, otherwise the landlord is sent the ready-made details (./efris-receipt-helper.ts). Skipped when
+                // the gateway's amount doesn't cover the rent: a person checks that payment first.
+                if (covered) await prepareRentReceipt(payment)
                 // Held, not paid out: the landlord is paid once the tenant confirms they moved in (POST .../confirm-move-in),
                 // or an admin releases it after a dispute is settled.
                 if (covered) {
