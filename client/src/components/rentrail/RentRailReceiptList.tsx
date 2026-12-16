@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { apiRequest, queryClient } from '@/lib/queryClient'
 import { EfrisReceiptBox } from './EfrisReceiptHelper'
+import PaymentProofs, { type PaymentProofRow } from './PaymentProofs'
 
 /**
  * Shared receipt list for RentRail's Rent Pay tab — used by both
@@ -40,6 +41,9 @@ export interface RentRailReceiptRow {
     receiptSent: boolean
     // The landlord's own URA e-receipt number for this rent, typed in by the landlord (server/gene/efris-receipt-helper.ts).
     landlordEfrisReceiptNo?: string
+    landlordEfrisReceiptStatus?: 'awaiting_landlord' | 'issued' | 'landlord_exempt'
+    landlordEfrisReceiptSource?: 'landlord' | 'efris_api'
+    paymentProofs?: PaymentProofRow[]
     createdAt: string
 }
 
@@ -131,13 +135,22 @@ export default function RentRailReceiptList({
                                             Paid and held by RealEVR. It is sent to you as soon as the tenant confirms they moved in.
                                         </p>
                                     )}
-                                    {perspective === 'tenant' && r.landlordEfrisReceiptNo && (
-                                        <p className="text-sm mt-1">
-                                            URA receipt number from your landlord: <span className="font-semibold">{r.landlordEfrisReceiptNo}</span>
-                                        </p>
-                                    )}
+                                    {perspective === 'tenant' && RECEIPTABLE.includes(r.status) && <TenantUraLine row={r} />}
                                     {perspective === 'landlord' && RECEIPTABLE.includes(r.status) && (
-                                        <EfrisReceiptBox paymentId={r.id} receiptNo={r.landlordEfrisReceiptNo} />
+                                        <EfrisReceiptBox
+                                            paymentId={r.id}
+                                            receiptNo={r.landlordEfrisReceiptNo}
+                                            source={r.landlordEfrisReceiptSource}
+                                            exempt={r.landlordEfrisReceiptStatus === 'landlord_exempt'}
+                                        />
+                                    )}
+                                    {r.status !== 'collection_failed' && (
+                                        <PaymentProofs
+                                            paymentId={r.id}
+                                            proofs={r.paymentProofs ?? []}
+                                            canEdit={perspective === 'tenant'}
+                                            listKey={perspective === 'tenant' ? '/api/gene/rentrail/my-payments' : '/api/gene/rentrail/landlord-payments'}
+                                        />
                                     )}
                                     {perspective === 'tenant' && r.status === 'paid_out' && !r.receiptSent && (
                                         <p className="text-sm mt-1 text-amber-600 flex items-start gap-1">
@@ -160,6 +173,32 @@ export default function RentRailReceiptList({
                 )
             })}
         </div>
+    )
+}
+
+/** Where the tenant's URA receipt stands, in plain words. */
+function TenantUraLine({ row }: { row: RentRailReceiptRow }) {
+    if (row.landlordEfrisReceiptNo) {
+        return (
+            <p className="text-sm mt-1">
+                URA receipt number: <span className="font-semibold">{row.landlordEfrisReceiptNo}</span>
+                <span className="text-muted-foreground">
+                    {row.landlordEfrisReceiptSource === 'efris_api' ? ' (issued through URA\'s EFRIS system)' : ' (added by your landlord)'}
+                </span>
+            </p>
+        )
+    }
+    if (row.landlordEfrisReceiptStatus === 'landlord_exempt') {
+        return (
+            <p className="text-sm mt-1 text-muted-foreground">
+                Your landlord says their rent income is under URA's threshold, so no URA receipt is needed. This page is your record of payment.
+            </p>
+        )
+    }
+    return (
+        <p className="text-sm mt-1 text-muted-foreground">
+            Your landlord has been sent the details for your URA receipt. Its number will show here once they issue it.
+        </p>
     )
 }
 
