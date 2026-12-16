@@ -263,8 +263,11 @@ type Prop = {
     hasTour?: boolean | null
 }
 
-const money = (p: Prop) => `${p.currency || 'UGX'} ${Number(p.price).toLocaleString('en-US')}`
-const perUnit = (p: Prop) => (p.category === 'rental_units' ? ' per month' : p.category === 'furnished_houses' || p.category === 'BnB' ? ' per night' : '')
+// A listing with no price yet (e.g. waiting on the developer's figure) reads "Price on request", never "UGX NaN".
+const hasPrice = (p: Prop) => Number.isFinite(Number(p.price)) && Number(p.price) > 0
+const money = (p: Prop) => (hasPrice(p) ? `${p.currency || 'UGX'} ${Number(p.price).toLocaleString('en-US')}` : 'Price on request')
+const perUnit = (p: Prop) =>
+    !hasPrice(p) ? '' : p.category === 'rental_units' ? ' per month' : p.category === 'furnished_houses' || p.category === 'BnB' ? ' per night' : ''
 
 function listHtml(props: Prop[], limit = 60): string {
     if (!props.length) return '<p>No homes are listed here right now. Check back soon, or browse all homes.</p>'
