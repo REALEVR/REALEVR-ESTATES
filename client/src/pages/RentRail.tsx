@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useLocation, Link } from 'wouter'
 import { useAuth } from '@/hooks/use-auth'
 import { useToast } from '@/hooks/use-toast'
-import { apiRequest } from '@/lib/queryClient'
+import { apiRequest, queryClient } from '@/lib/queryClient'
 import {
     intiateGateWay,
     makePaymentString,
@@ -16,7 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Loader2, Receipt, ShieldCheck, ArrowRight } from 'lucide-react'
+import { Loader2, Receipt, ShieldCheck, ArrowRight, UserPlus } from 'lucide-react'
 
 /**
  * RentRail — pay any landlord's mobile money number directly, no listing on
@@ -48,8 +49,25 @@ export default function RentRail() {
     const [, setLocation] = useLocation()
     // Rent is paid for a specific listing; who gets paid comes from that listing's verified payout number on the server.
     const propertyId = typeof window !== 'undefined' ? Number(new URLSearchParams(window.location.search).get('propertyId')) || null : null
+    // A tenant's own rent link (/pay-rent/<token>, server/gene/rent-links.ts): the home and landlord come from the link.
+    const passToken = typeof window !== 'undefined' ? window.location.pathname.match(/^\/pay-rent\/([A-Za-z0-9_-]{10,60})$/)?.[1] ?? null : null
+    const [pass, setPass] = useState<{ label: string; landlordName?: string; lastAmount?: number } | null>(null)
+    const [passError, setPassError] = useState<string | null>(null)
+    // A landlord off Estates who confirmed this tenant, picked below.
+    const [externalLandlord, setExternalLandlord] = useState<{ id: number; landlordName: string; propertyAddress: string } | null>(null)
     const [property, setProperty] = useState<{ id: number; title: string; location?: string } | null>(null)
     const [propertyError, setPropertyError] = useState<string | null>(null)
+    useEffect(() => {
+        if (!passToken || !user) return
+        fetch(`/api/gene/rentrail/pass/${passToken}`, { credentials: 'include' })
+            .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error((await r.json().catch(() => null))?.message || 'This rent link does not work.'))))
+            .then((p) => {
+                setPass(p)
+                if (p.lastAmount) setAmount(String(p.lastAmount))
+            })
+            .catch((e) => setPassError(e.message))
+    }, [passToken, user])
+    const monthly = !!pass || !!externalLandlord
     useEffect(() => {
         if (!propertyId) return
         fetch(`/api/properties/${propertyId}`)
@@ -100,8 +118,8 @@ export default function RentRail() {
             setLocation(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)
             return
         }
-        if (!property) {
-            toast({ title: 'Choose the home first', description: "Open the home's page and tap Pay rent.", variant: 'destructive' })
+        if (!property && !pass && !externalLandlord) {
+            toast({ title: 'Choose who you are paying', description: "Open the home's page and tap Pay rent, use your rent link, or add your landlord below.", variant: 'destructive' })
             return
         }
         if (!tenantPhone.trim() || !tenantName.trim() || !amount) {
@@ -128,7 +146,7 @@ export default function RentRail() {
         setIsSubmitting(true)
         try {
             const res = await apiRequest('POST', '/api/gene/rentrail/pay', {
-                propertyId: property.id,
+                ...(pass ? { passToken } : externalLandlord ? { externalLandlordId: externalLandlord.id } : { propertyId: property!.id }),
                 tenantName: tenantName.trim(),
                 tenantPhone: tenantPhone.trim(),
                 amount: amountNum,
@@ -179,9 +197,13 @@ export default function RentRail() {
                 <CardHeader>
                     <CardTitle className="text-lg">Rent payment details</CardTitle>
                     <CardDescription>
-                        {property
-                            ? `Paying for: ${property.title}${property.location ? `, ${property.location}` : ''}`
-                            : propertyError || "Open the home's page on RealEVR and tap Pay rent to start."}
+                        {pass
+                            ? `Your rent link: ${pass.label}${pass.landlordName ? `, paid to ${pass.landlordName}` : ''}`
+                            : externalLandlord
+                              ? `Paying ${externalLandlord.landlordName} for ${externalLandlord.propertyAddress}`
+                              : property
+                                ? `Paying for: ${property.title}${property.location ? `, ${property.location}` : ''}`
+                                : passError || propertyError || "Open the home's page on RealEVR and tap Pay rent, or add your landlord below."}
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -189,8 +211,14 @@ export default function RentRail() {
                         <div className="flex items-start gap-2 rounded-md bg-accent/5 p-3 text-sm">
                             <ShieldCheck className="h-4 w-4 mt-0.5 text-accent shrink-0" />
                             <span>
-                                Your money goes only to the number the landlord verified for this home. It is released
-                                when you tap <strong>I have moved in</strong> in your dashboard.
+                                {monthly ? (
+                                    <>Your money goes only to the number your landlord confirmed, as soon as your payment goes through.</>
+                                ) : (
+                                    <>
+                                        Your money goes only to the number the landlord verified for this home. It is released
+                                        when you tap <strong>I have moved in</strong> in your dashboard.
+                                    </>
+                                )}
                             </span>
                         </div>
 
@@ -211,7 +239,7 @@ export default function RentRail() {
                                     <span className="font-medium text-foreground">
                                         {netToLandlord.toLocaleString()} UGX
                                     </span>{' '}
-                                    goes to your landlord once you confirm you moved in
+                                    {monthly ? 'goes to your landlord as soon as you pay' : 'goes to your landlord once you confirm you moved in'}
                                 </p>
                             )}
                         </div>
@@ -289,6 +317,10 @@ export default function RentRail() {
                 </CardContent>
             </Card>
 
+            {user && !propertyId && !passToken && (
+                <OtherLandlord selected={externalLandlord?.id ?? null} onPick={setExternalLandlord} defaultTenantName={tenantName} />
+            )}
+
             <div className="mt-6 flex items-start gap-3 text-sm text-muted-foreground bg-muted/40 rounded-lg p-4">
                 <ShieldCheck className="h-5 w-5 flex-shrink-0 mt-0.5 text-accent" />
                 <p>
@@ -303,5 +335,114 @@ export default function RentRail() {
                 </p>
             </div>
         </div>
+    )
+}
+
+interface MyLandlord {
+    id: number
+    landlordName: string
+    landlordPhone: string
+    propertyAddress: string
+    status: 'awaiting_landlord' | 'confirmed' | 'declined' | 'expired'
+}
+
+const LANDLORD_STATUS: Record<MyLandlord['status'], string> = {
+    awaiting_landlord: 'Waiting for your landlord to confirm',
+    confirmed: 'Confirmed',
+    declined: 'Your landlord said this is not them',
+    expired: 'Link expired. Send a new one.',
+}
+
+/**
+ * Pay a landlord who isn't on RealEVR Estates (server/gene/rent-links.ts). The landlord gets a link on WhatsApp and must
+ * confirm before any rent can be paid to them.
+ */
+function OtherLandlord({
+    selected,
+    onPick,
+    defaultTenantName,
+}: {
+    selected: number | null
+    onPick: (l: { id: number; landlordName: string; propertyAddress: string } | null) => void
+    defaultTenantName: string
+}) {
+    const list = useQuery<MyLandlord[]>({ queryKey: ['/api/gene/rentrail/external-landlords'] })
+    const [open, setOpen] = useState(false)
+    const [landlordName, setLandlordName] = useState('')
+    const [landlordPhone, setLandlordPhone] = useState('')
+    const [propertyAddress, setPropertyAddress] = useState('')
+    const [busy, setBusy] = useState(false)
+    const [message, setMessage] = useState<string | null>(null)
+
+    const send = async () => {
+        setBusy(true)
+        setMessage(null)
+        try {
+            const res = await apiRequest('POST', '/api/gene/rentrail/external-landlords', { landlordName, landlordPhone, propertyAddress, tenantName: defaultTenantName })
+            setMessage((await res.json()).message)
+            setOpen(false)
+            await queryClient.invalidateQueries({ queryKey: ['/api/gene/rentrail/external-landlords'] })
+        } catch (e: any) {
+            setMessage(e?.message?.replace(/^\d+:\s*/, '') || 'Could not send the link. Try again.')
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    const rows = list.data ?? []
+    return (
+        <Card className="mt-6">
+            <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                    <UserPlus className="h-5 w-5 text-accent" /> Landlord not on RealEVR Estates?
+                </CardTitle>
+                <CardDescription>
+                    You can still pay rent here. Add your landlord and we send them a link on WhatsApp. Once they confirm you
+                    rent from them, you can pay them here every month.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+                {rows.map((l) => (
+                    <div key={l.id} className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm flex-wrap">
+                        <div>
+                            <p className="font-medium">{l.landlordName}</p>
+                            <p className="text-muted-foreground">
+                                {l.propertyAddress} · {l.landlordPhone}
+                            </p>
+                            <p className={l.status === 'confirmed' ? 'text-green-700' : 'text-muted-foreground'}>{LANDLORD_STATUS[l.status]}</p>
+                        </div>
+                        {l.status === 'confirmed' && (
+                            <Button size="sm" variant={selected === l.id ? 'default' : 'outline'} onClick={() => onPick(selected === l.id ? null : l)}>
+                                {selected === l.id ? 'Paying this landlord' : 'Pay this landlord'}
+                            </Button>
+                        )}
+                    </div>
+                ))}
+                {open ? (
+                    <div className="space-y-3">
+                        <div className="space-y-1">
+                            <Label htmlFor="ll-name">Landlord's name</Label>
+                            <Input id="ll-name" value={landlordName} onChange={(e) => setLandlordName(e.target.value)} />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ll-phone">Landlord's mobile money and WhatsApp number</Label>
+                            <Input id="ll-phone" inputMode="tel" placeholder="07XXXXXXXX" value={landlordPhone} onChange={(e) => setLandlordPhone(e.target.value)} />
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="ll-address">Address of the home you rent</Label>
+                            <Input id="ll-address" placeholder="e.g. Plot 12, Kyanja Road, Room 3" value={propertyAddress} onChange={(e) => setPropertyAddress(e.target.value)} />
+                        </div>
+                        <Button onClick={send} disabled={busy || !landlordName.trim() || !landlordPhone.trim() || !propertyAddress.trim()}>
+                            {busy && <Loader2 className="h-4 w-4 animate-spin mr-1" />}Send my landlord a link
+                        </Button>
+                    </div>
+                ) : (
+                    <Button variant="outline" onClick={() => setOpen(true)}>
+                        Add my landlord
+                    </Button>
+                )}
+                {message && <p className="text-sm text-muted-foreground">{message}</p>}
+            </CardContent>
+        </Card>
     )
 }
