@@ -42,6 +42,7 @@ const ComingSoonPage = lazy(() => import('@/pages/ComingSoonPage'))
 const RentRail = lazy(() => import('@/pages/RentRail'))
 const Developers = lazy(() => import('@/pages/Developers'))
 const RentRailCallback = lazy(() => import('@/pages/RentRailCallback'))
+const RentRailLandlordConfirm = lazy(() => import('@/pages/RentRailLandlordConfirm'))
 const HostResponsibly = lazy(() => import('@/pages/HostResponsibly'))
 const PropertyManager = lazy(() => import('@/pages/PropertyManager'))
 const AdminUserManager = lazy(() => import('@/pages/AdminUserManager'))
@@ -128,6 +129,9 @@ function Router() {
             {/* RentRail — pay any landlord's mobile money number directly,
                 not tied to a RealEVR listing. See server/gene/rentrail.ts. */}
             <Route path="/rentrail" component={RentRail} />
+            {/* A tenant's own rent link and a landlord confirming a tenant: server/gene/rent-links.ts */}
+            <Route path="/pay-rent/:token" component={RentRail} />
+            <Route path="/rentrail/landlord/:token" component={RentRailLandlordConfirm} />
             <Route path="/developers" component={Developers} />
             <Route path="/rentrail/callback" component={RentRailCallback} />
 
