@@ -87,6 +87,7 @@ const NAV: Array<[string, string]> = [
 const FOOTER: Array<[string, string]> = [
     ['/fees', 'Fees'],
     ['/partners', 'Partners'],
+    ['/ai-assistants', 'Use in Claude and ChatGPT'],
     ['/careers', 'Careers'],
     ['/trust-safety', 'Trust and safety'],
     ['/host-responsibly', 'Host responsibly'],
