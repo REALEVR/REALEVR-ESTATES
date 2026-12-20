@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import logoPath from '../../assets/logo.png';
-import logoIconPath from '../../assets/logo-icon.png';
+import logoPath from '../../assets/logo.webp';
+import logoIconPath from '../../assets/logo-icon.webp';
 import { Search } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -16,7 +16,7 @@ import {
 import { Loader2, LogOut, User, Building, BarChart3, Receipt } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import NotificationCenter from "@/components/NotificationCenter";
-import AuthModal from "@/components/auth/AuthModal";
+const AuthModal = lazy(() => import("@/components/auth/AuthModal"));
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import { Icon } from '@/components/ui/icon'
 
@@ -56,8 +56,8 @@ export default function Header() {
       <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-4 md:h-20 md:gap-6 md:px-8">
         {/* Logo: the mark alone on a phone (the search needs the room), the full lockup from tablet up. */}
         <Link href="/" className="flex shrink-0 items-center" aria-label="RealEVR Estates home">
-          <img src={logoIconPath} alt="" className="h-9 w-9 object-contain md:hidden" />
-          <img src={logoPath} alt="RealEVR Estates" className="hidden h-12 md:block" />
+          <img src={logoIconPath} alt="" width={36} height={36} decoding="async" className="h-9 w-9 object-contain md:hidden" />
+          <img src={logoPath} alt="RealEVR Estates" width={48} height={48} decoding="async" className="hidden h-12 w-auto md:block" />
         </Link>
 
         {/* Search: one pill, on every screen size. */}
@@ -241,7 +241,11 @@ export default function Header() {
         </nav>
       </div>
 
-      <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+        </Suspense>
+      )}
 
     </header>
   );

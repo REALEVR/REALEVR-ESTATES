@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Home, Landmark, LayoutGrid, Sparkles, Star, SlidersHorizontal, Sofa, Tag } from "lucide-react";
-import ExploreFiltersDialog from "./ExploreFiltersDialog";
+const ExploreFiltersDialog = lazy(() => import("./ExploreFiltersDialog"));
 
 /**
  * The browse row: icon over label, swipeable on a phone, an underline on the one you are in
@@ -56,7 +56,11 @@ export default function FilterBar() {
           <span className="sr-only sm:hidden">Filters</span>
         </button>
       </div>
-      <ExploreFiltersDialog isOpen={filtersOpen} onClose={() => setFiltersOpen(false)} />
+      {filtersOpen && (
+        <Suspense fallback={null}>
+          <ExploreFiltersDialog isOpen={filtersOpen} onClose={() => setFiltersOpen(false)} />
+        </Suspense>
+      )}
     </section>
   );
 }

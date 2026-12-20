@@ -40,6 +40,7 @@ export default function SafeImage({
             sizes={small ? sizes : undefined}
             alt={alt}
             className={className}
+            decoding="async"
             onError={() => (small ? setUseOriginal(true) : setFailed(true))}
             {...rest}
         />

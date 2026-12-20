@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
-import WaitlistModal from "./WaitlistModal";
+const WaitlistModal = lazy(() => import("./WaitlistModal"));
 import { Icon } from '@/components/ui/icon'
 
 export default function DownloadApp() {
@@ -69,11 +69,15 @@ export default function DownloadApp() {
         </div>
       </div>
       
-      <WaitlistModal 
-        isOpen={isWaitlistOpen} 
-        onClose={closeWaitlist} 
-        platform={selectedPlatform} 
-      />
+      {isWaitlistOpen && (
+        <Suspense fallback={null}>
+          <WaitlistModal
+            isOpen={isWaitlistOpen}
+            onClose={closeWaitlist}
+            platform={selectedPlatform}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

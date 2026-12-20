@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import FxSwitch from "@/components/fx/FxSwitch";
 import { useQuery } from "@tanstack/react-query";
 import { WHATSAPP_NUMBERS, whatsAppLink, SOCIAL_LINKS } from "@/lib/siteLinks";
-import logoPath from '../../assets/logo.png';
+import logoPath from '../../assets/logo.webp';
 import { Icon } from '@/components/ui/icon'
 
 /** A quiet row of building silhouettes along the footer's top edge: the buildings the site is about, in the footer's own tone. */
