@@ -20,6 +20,7 @@
  */
 import { storage } from '../storage'
 import { rankByPlace, type Place } from '../../shared/africa'
+import { normalizeAmenity, TYPE_SYNONYMS as SHARED_TYPE_SYNONYMS } from '../../shared/property-filters'
 
 export type SearchCategory = 'rental_units' | 'for_sale' | 'furnished_houses' | 'bank_sales'
 
@@ -33,6 +34,10 @@ export interface SearchQuery {
     propertyType?: string
     /** The currency the prices in this query are in (default UGX); only listings priced in it are compared. */
     currency?: string
+    /** At least this many bathrooms (ARIES only; the legacy search ignores it). */
+    bathrooms?: number
+    /** Amenity words the listing must list, e.g. ["parking"] (see shared/property-filters.ts). */
+    amenities?: string[]
 }
 
 export interface KevinCard {
@@ -44,6 +49,10 @@ export interface KevinCard {
     bedrooms: number
     category: string
     imageUrl: string
+    /** Optional, from ARIES: one sentence on why this home was picked, built from its own fields. Older clients ignore it. */
+    why?: string
+    /** Optional, from ARIES: 'exact' meets everything asked; 'alternative' was found by loosening a requirement. */
+    match?: 'exact' | 'alternative'
 }
 
 export type KevinAction =
@@ -99,6 +108,7 @@ export const ACTION_PROMPT = [
     'You can act for the visitor by ending your message with ONE action token. Never mention or explain the token.',
     '[[SEARCH {"location":"Kololo","maxPrice":3000000,"bedrooms":2,"category":"rentals"}]] shows matching homes on screen. Every key is optional.',
     'category is one of: rentals, sale, bnb, furnished, banksale. Prices are plain numbers in Ugandan shillings.',
+    'Optional extra keys: "propertyType" (apartment, house, land, commercial or hostel), "bathrooms" (a number) and "amenities" (comma-separated words, e.g. "parking,wifi").',
     '[[OPEN 123]] opens one home. Use only an id the visitor can already see on their screen.',
     `[[GO page]] opens a page. page is one of: ${Object.keys(GO_PAGES).join(', ')}.`,
     'Use payrent when they want to pay rent. Only act when they ask to see, find, open or go somewhere; never to book or pay.',
@@ -144,6 +154,18 @@ export function extractKevinAction(reply: string): { text: string; action: RawAc
                 if (bedrooms) query.bedrooms = bedrooms
                 const category = typeof parsed?.category === 'string' ? CATEGORY_WORDS[parsed.category.toLowerCase()] : undefined
                 if (category) query.category = category
+                const type = typeof parsed?.propertyType === 'string' ? parsed.propertyType.toLowerCase().trim() : ''
+                if (Object.prototype.hasOwnProperty.call(SHARED_TYPE_SYNONYMS, type)) query.propertyType = type
+                const bathrooms = cleanNumber(parsed?.bathrooms, 20)
+                if (bathrooms) query.bathrooms = bathrooms
+                // A comma-separated string ("parking,wifi"): a JSON list's "]" would end the token early.
+                const rawAmenities: unknown[] = typeof parsed?.amenities === 'string' ? parsed.amenities.split(',') : Array.isArray(parsed?.amenities) ? parsed.amenities : []
+                if (rawAmenities.length) {
+                    const amenities = Array.from(
+                        new Set(rawAmenities.filter((a): a is string => typeof a === 'string').map((a) => normalizeAmenity(a)).filter(Boolean))
+                    ).slice(0, 5)
+                    if (amenities.length) query.amenities = amenities
+                }
                 action = { kind: 'search', query }
             } else if (kind === 'OPEN') {
                 const id = Number.parseInt(body, 10)

@@ -7,9 +7,11 @@ import { Label } from '@/components/ui/label'
 import { useProperties, useHasBankSales } from '@/hooks/usePropertyData'
 import { usePlace } from '@/lib/place'
 import { currencyForCountry } from '@shared/africa'
-import { COMMON_AMENITIES, filtersToSearch, type PropertyFilters } from '@shared/property-filters'
+import { COMMON_AMENITIES, filtersToSearch, normalizeAmenity, type PropertyFilters } from '@shared/property-filters'
 
 const MAX_PLACE_SUGGESTIONS = 40
+/** The address carries at most five amenities (see cleanAmenityList in shared/property-filters.ts). */
+const MAX_AMENITIES = 5
 const SELECT_CLASS =
   'h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -63,7 +65,8 @@ export default function PropertySearchForm({ initial = {}, onSearch }: PropertyS
   const [currency, setCurrency] = useState(initial.currency ?? currencyForCountry(place.country))
   const [bedrooms, setBedrooms] = useState(initial.bedrooms ? String(initial.bedrooms) : '')
   const [bathrooms, setBathrooms] = useState(initial.bathrooms ? String(initial.bathrooms) : '')
-  const [amenities, setAmenities] = useState<string[]>(initial.amenities ?? [])
+  // Amenities are held by their key ("wifi"), the same form they travel in the address.
+  const [amenities, setAmenities] = useState<string[]>((initial.amenities ?? []).map(normalizeAmenity).filter(Boolean))
 
   const live = useMemo(() => (properties ?? []).filter((p) => p.title?.trim() && p.isAvailable !== false), [properties])
 
@@ -83,12 +86,11 @@ export default function PropertySearchForm({ initial = {}, onSearch }: PropertyS
     return Array.from(set).filter(Boolean).sort()
   }, [live, currency])
 
-  // The usual amenities, plus any a listing already offers, so every tick can match something.
-  const amenityOptions = useMemo(() => {
-    const byKey = new Map<string, string>()
-    for (const a of [...COMMON_AMENITIES, ...(initial.amenities ?? [])]) byKey.set(a.toLowerCase(), a)
-    return Array.from(byKey.values())
-  }, [initial.amenities])
+  // The usual amenities, plus any already in the address that are not among them (e.g. from Kevin).
+  const amenityOptions = [
+    ...COMMON_AMENITIES,
+    ...amenities.filter((k) => !COMMON_AMENITIES.some((c) => c.key === k)).map((k) => ({ key: k, label: k.replace(/^./, (c) => c.toUpperCase()) })),
+  ]
 
   const categories = CATEGORY_OPTIONS.filter((c) => c.value !== 'bank_sales' || hasBankSales || category === 'bank_sales')
 
@@ -210,21 +212,25 @@ export default function PropertySearchForm({ initial = {}, onSearch }: PropertyS
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Amenities</legend>
+        <legend className="mb-2 text-sm font-medium">
+          Amenities <span className="font-normal text-muted-foreground">(up to {MAX_AMENITIES})</span>
+        </legend>
         <div className="flex flex-wrap gap-2">
-          {amenityOptions.map((a) => {
-            const on = amenities.includes(a)
+          {amenityOptions.map(({ key, label }) => {
+            const on = amenities.includes(key)
+            const full = !on && amenities.length >= MAX_AMENITIES
             return (
               <button
-                key={a}
+                key={key}
                 type="button"
                 aria-pressed={on}
-                onClick={() => toggleAmenity(a)}
+                disabled={full}
+                onClick={() => toggleAmenity(key)}
                 className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                  on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:border-foreground/50'
+                  on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground hover:border-foreground/50 disabled:cursor-not-allowed disabled:opacity-40'
                 }`}
               >
-                {a}
+                {label}
               </button>
             )
           })}

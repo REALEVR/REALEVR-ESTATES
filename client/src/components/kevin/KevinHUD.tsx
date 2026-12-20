@@ -319,6 +319,12 @@ export default function KevinHUD({ mode, heard, reply, asked, cards, log, micOn,
                           <span className="truncate">{c.location}</span>
                         </span>
                         <span className="block truncate font-mono text-[11px] text-[#f5c469]">{formatPrice(c)}</span>
+                        {c.why && (
+                          <span className="block truncate text-[10px] text-white/45" title={c.why}>
+                            {c.match === 'alternative' ? 'Alternative: ' : ''}
+                            {c.why}
+                          </span>
+                        )}
                       </span>
                     </button>
                   </li>

@@ -46,6 +46,7 @@ import {
     type LeadUpdate,
 } from './kevin-leads'
 import { toCard } from './kevin-actions'
+import { kevinRecommend } from '../aries/kevin'
 import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseSignals, wantsFrom, type BrainResult } from './kevin-brain'
 import { getAdminWhatsappNumbers, notifyAdminsEverywhere } from './admin-notify'
 import { detectUrgent, urgentReply } from '../../shared/urgent'
@@ -420,20 +421,27 @@ async function runKevinAction(
     }
 
     const query = options.place ? { ...raw.query, currency: raw.query.currency ?? currencyForCountry(options.place.country) } : raw.query
-    const { cards, total } = await searchListings(query, 3, options.place)
+    // ARIES picks and explains the homes, offering labelled alternatives when nothing matches exactly; Kevin's
+    // original exact search answers if ARIES fails.
+    const found = await kevinRecommend(query, { limit: 3, near: options.place, fallback: () => searchListings(query, 3, options.place) })
+    const { cards, total } = found
     const lines = cards.map(
-        (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${c.currency} ${c.price}`
+        (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${c.currency} ${c.price}${c.why ? ` (${c.why})` : ''}`
     )
-    const facts = total
-        ? `A search for the visitor just ran and found ${total} matching homes. The best ${cards.length} are now on their screen:\n${lines.join('\n')}\n` +
-          'Tell them what you found in one or two short sentences: the count, and only the first home (name, area, price). They can see the others, so do not read them out.'
-        : 'A search for the visitor just ran and found no matching homes. Say so in one short sentence and suggest widening the search (another area, a higher budget or fewer bedrooms).'
+    const facts = !total
+        ? 'A search for the visitor just ran and found no matching homes. Say so in one short sentence and suggest widening the search (another area, a higher budget or fewer bedrooms).'
+        : found.exact
+          ? `A search for the visitor just ran and found ${total} matching homes. The best ${cards.length} are now on their screen:\n${lines.join('\n')}\n` +
+            'Tell them what you found in one or two short sentences: the count, and only the first home (name, area, price) and why it matches, using only the reason given in brackets. They can see the others, so do not read them out.'
+          : `A search for the visitor just ran and found NO exact match. These ${cards.length} are ALTERNATIVES found by loosening their ${found.dropped ?? 'search'}, now on their screen:\n${lines.join('\n')}\n` +
+            'In one or two short sentences, say clearly that nothing matched exactly, then offer the first alternative (name, area, price) and say how it differs, using only the reason given in brackets. Never call these exact matches.'
     const second = await getReply(history, message, acceptLanguage, { ...options, facts, shown: undefined })
     const secondText = second ? extractKevinAction(extractHandoffToken(second).text).text : ''
-    const fallback = total ? "Here's what I found." : "I couldn't find a match, but I can look again if you widen the search."
+    const fallback = !total ? "I couldn't find a match, but I can look again if you widen the search." : found.exact ? "Here's what I found." : 'Nothing matched exactly, so here are the closest alternatives.'
     return {
-        text: secondText || firstText || fallback,
-        action: { type: 'results', query: raw.query, total },
+        text: secondText || (found.exact ? firstText : '') || fallback,
+        // Alternatives carry the looser query, so the full results page shows the same homes as the cards.
+        action: { type: 'results', query: found.exact || !total ? raw.query : found.used, total },
         results: cards,
     }
 }
