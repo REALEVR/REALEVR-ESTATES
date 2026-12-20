@@ -12,6 +12,7 @@ import { buildPlaceHomesMeta } from "@shared/seo";
 import AdSlot from "@/components/ads/AdSlot";
 import CountrySpotsStrip from "@/components/home/CountrySpotsStrip";
 import { cityBySlug, countryBySlug, inferListingCountry, listingCity, slugify } from "@shared/africa";
+import type { AreaSummary } from "@shared/areas";
 
 interface PlaceRow {
   slug: string;
@@ -33,6 +34,7 @@ export default function PlaceHomesPage() {
 
   const listings = useQuery<Property[]>({ queryKey: ["/api/properties"] });
   const places = useQuery<PlaceRow[]>({ queryKey: ["/api/places"] });
+  const areas = useQuery<AreaSummary[]>({ queryKey: ["/api/areas"] });
 
   const homes = useMemo(
     () =>
@@ -58,6 +60,7 @@ export default function PlaceHomesPage() {
   const meta = buildPlaceHomesMeta({ country: country.name, city: city?.name, count: homes.length });
   const path = `/homes/${slugify(country.name)}${city ? `/${slugify(city.name)}` : ""}`;
   const row = places.data?.find((p) => p.slug === slugify(country.name));
+  const localAreas = (areas.data ?? []).filter((a) => country && a.countryCode === country.code && (!city || a.city === city.name)).slice(0, 24);
   const otherCities = (row?.cities ?? []).filter((c) => !city || c.slug !== slugify(city.name));
 
   const share = async () => {
@@ -135,6 +138,22 @@ export default function PlaceHomesPage() {
             <PropertyCard key={p.id} property={p} />
           ))}
         </div>
+      )}
+
+      {localAreas.length > 0 && (
+        <section className="mt-12" aria-label="Neighbourhood guides">
+          <h2 className="text-lg font-semibold mb-3">Neighbourhoods in {where}</h2>
+          <div className="flex flex-wrap gap-2">
+            {localAreas.map((a) => (
+              <Link key={a.path} href={a.path} className="rounded-full border px-4 py-1.5 text-sm hover:bg-secondary">
+                {a.name} ({a.count})
+              </Link>
+            ))}
+            <Link href="/map" className="rounded-full px-4 py-1.5 text-sm text-accent hover:underline">
+              Search on the map
+            </Link>
+          </div>
+        </section>
       )}
 
       {otherCities.length > 0 && (

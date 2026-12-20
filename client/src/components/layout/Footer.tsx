@@ -86,6 +86,8 @@ export default function Footer() {
               <li><Link href="/#featured" className="hover:text-accent transition-colors">Virtual Tours</Link></li>
               <li><Link href="/featured-properties" className="hover:text-accent transition-colors">Featured Properties</Link></li>
               <li><Link href="/properties" className="hover:text-accent transition-colors">Building Types</Link></li>
+              <li><Link href="/map" className="hover:text-accent transition-colors">Map Search</Link></li>
+              <li><Link href="/areas" className="hover:text-accent transition-colors">Neighbourhood Guides</Link></li>
               <li><Link href="/rentrail" className="hover:text-accent transition-colors">Pay Rent (RentRail)</Link></li>
               <li><Link href="/recommend-a-place" className="hover:text-accent transition-colors">Recommend Your Building</Link></li>
             </ul>

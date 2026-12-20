@@ -9,6 +9,7 @@ import { getTourConfig } from './tour-config'
 import { inferListingCountry, isAfricanCountry } from '../shared/africa'
 import { presentListings } from './place-listings'
 import { placePagePaths, populatedPlaces } from './place-pages'
+import { areaPagePaths, buildAreas } from '../shared/areas'
 import * as dropboxStorage from './dropbox-storage'
 import { request as request7 } from 'undici'
 
@@ -272,6 +273,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
     })
 
+    // GET /api/areas: the neighbourhoods named in listings' own locations, with facts counted from those listings (area guides, map search).
+    app.get('/api/areas', async (_req, res) => {
+        try {
+            const properties = (await storage.getAllProperties()).filter(isPubliclyVisibleProperty)
+            res.set('Cache-Control', 'public, max-age=300').json(buildAreas(properties))
+        } catch (error) {
+            console.error('[areas] Failed to build areas:', error)
+            res.status(500).json({ message: 'Failed to load areas' })
+        }
+    })
+
     // Every public page we want found: the sitemap and the IndexNow submitter both use this list.
     async function publicSitemapEntries() {
         const base = getCanonicalBaseUrl()
@@ -290,9 +302,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             changefreq: 'daily',
             priority: '0.8',
         }))
+        // One guide per neighbourhood that really has homes (/areas/uganda/kyanja).
+        const areaEntries = areaPagePaths(buildAreas(properties)).map((path) => ({ loc: `${base}${path}`, changefreq: 'daily', priority: '0.7' }))
         // One page per country for the partner programme: its own fee, requirements and laws.
         const partnerEntries = programForAllCountries().map((c) => ({ loc: `${base}/become-a-partner/${c.slug}`, changefreq: 'monthly', priority: '0.4' }))
-        return [...staticEntries, ...placeEntries, ...partnerEntries, ...propertyEntries]
+        return [...staticEntries, ...placeEntries, ...areaEntries, ...partnerEntries, ...propertyEntries]
     }
 
     app.get('/sitemap.xml', async (_req, res) => {

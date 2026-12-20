@@ -119,6 +119,15 @@ export default function AllPropertiesPage() {
                 </p>
             )}
 
+            <p className="mb-3 text-sm">
+                <Link href={`/map${searchParams.toString() ? `?${searchParams}` : ''}`} className="font-medium text-accent underline-offset-2 hover:underline">
+                    Search on the full map
+                </Link>
+                {' · '}
+                <Link href="/areas" className="font-medium text-accent underline-offset-2 hover:underline">
+                    Neighbourhood guides
+                </Link>
+            </p>
             <PropertyLocationMap
                 properties={liveAll}
                 selectedLocation={mapLocation}
