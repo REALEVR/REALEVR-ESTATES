@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Flag, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, CalendarCheck, Flag, ShieldCheck, Star } from 'lucide-react'
+import { queryClient } from '@/lib/queryClient'
+import { useAuth } from '@/hooks/use-auth'
+import { isAvailabilityStale, timeAgo } from '@shared/listing-page'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
@@ -10,8 +13,28 @@ import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
 
 interface TrustFacts {
-    owner: { joined: string | null; listings: number; withTours: number; emailVerified: boolean } | null
+    listing?: { verifiedAt: string | null; availabilityConfirmedAt: string | null }
+    owner: {
+        username?: string | null
+        rating?: { average: number; count: number } | null
+        joined: string | null
+        listings: number
+        withTours: number
+        emailVerified: boolean
+    } | null
 }
+
+const trustKey = (propertyId: number) => [`/api/properties/${propertyId}/trust`]
+
+async function postJson(url: string, body: unknown): Promise<{ facts?: TrustFacts; message?: string }> {
+    const res = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data?.message || 'Could not save. Please try again.')
+    return data
+}
+
+const dateLabel = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const REASONS: { value: string; label: string }[] = [
     { value: 'scam', label: 'Looks like a scam' },
@@ -144,16 +167,123 @@ function ReportListing({ propertyId, propertyTitle }: { propertyId: number; prop
     )
 }
 
+/** The "Verified by RealEVR" badge, shown only when an admin has checked this home. */
+export function VerifiedBadge({ verifiedAt }: { verifiedAt: string | null | undefined }) {
+    if (!verifiedAt) return null
+    return (
+        <span
+            className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+            title={`RealEVR's team checked this home on ${dateLabel(verifiedAt)}`}
+            data-testid="verified-badge"
+        >
+            <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Verified by RealEVR
+        </span>
+    )
+}
+
+/** The trust facts for a listing, shared by the badge near the title and the card lower down (one request). */
+export function useTrustFacts(propertyId: number): TrustFacts | undefined {
+    const { data } = useQuery<TrustFacts>({ queryKey: trustKey(propertyId), staleTime: 5 * 60_000 })
+    return data
+}
+
+interface ManageChecksProps {
+    propertyId: number
+    canConfirm: boolean
+    canVerify: boolean
+    verified: boolean
+}
+
+/** For the listing's own account: "still available". For admins: set or clear the verified badge. */
+function ManageChecks({ propertyId, canConfirm, canVerify, verified }: ManageChecksProps) {
+    const { toast } = useToast()
+    const [busy, setBusy] = useState<'confirm' | 'verify' | null>(null)
+    const [verifyOpen, setVerifyOpen] = useState(false)
+
+    const run = async (kind: 'confirm' | 'verify', url: string, body: unknown, done: string) => {
+        setBusy(kind)
+        try {
+            const data = await postJson(url, body)
+            if (data.facts) queryClient.setQueryData(trustKey(propertyId), data.facts)
+            toast({ title: done })
+            setVerifyOpen(false)
+        } catch (err) {
+            toast({ title: 'Not saved', description: err instanceof Error ? err.message : 'Please try again.', variant: 'destructive' })
+        } finally {
+            setBusy(null)
+        }
+    }
+
+    return (
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+            {canConfirm && (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy !== null}
+                    onClick={() => run('confirm', `/api/properties/${propertyId}/confirm-availability`, {}, 'Thanks. Visitors now see it was confirmed today.')}
+                >
+                    <CalendarCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    {busy === 'confirm' ? 'Saving…' : 'Confirm it is still available'}
+                </Button>
+            )}
+            {canVerify && (
+                <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => setVerifyOpen(true)}>
+                    <BadgeCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    {verified ? 'Remove verified badge' : 'Mark as verified'}
+                </Button>
+            )}
+            <Dialog open={verifyOpen} onOpenChange={setVerifyOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{verified ? 'Remove the verified badge?' : 'Mark this listing as verified?'}</DialogTitle>
+                        <DialogDescription>
+                            {verified
+                                ? 'Visitors will no longer see "Verified by RealEVR" on this listing.'
+                                : 'Only do this once someone from RealEVR has seen the home, in person or on a live video call, and confirmed that the photos, price and place match the listing. Visitors will see "Verified by RealEVR" with today\'s date.'}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setVerifyOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            disabled={busy !== null}
+                            onClick={() =>
+                                run('verify', `/api/properties/${propertyId}/verification`, { verified: !verified }, verified ? 'Verified badge removed' : 'Listing marked as verified')
+                            }
+                        >
+                            {busy === 'verify' ? 'Saving…' : verified ? 'Remove badge' : 'Mark as verified'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    )
+}
+
+interface ListingTrustProps {
+    propertyId: number
+    propertyTitle: string
+    ownerId?: number | null
+    isAvailable?: boolean | null
+}
+
 /**
- * Facts a visitor can check, plus a visible way to report the listing. Only what is stored is shown: RealEVR does not check ID
- * documents or phone numbers yet, so there is no "verified" badge for either, and the card says so.
+ * Facts a visitor can check, plus a visible way to report the listing. Only what is stored is shown: the verified badge
+ * appears only after RealEVR's team has checked the home, the availability date only after the lister confirmed it, and
+ * the rating only once people have left reviews. RealEVR does not check ID documents or phone numbers yet, so neither is
+ * shown as verified, and the card says so.
  */
-export default function ListingTrust({ propertyId, propertyTitle }: { propertyId: number; propertyTitle: string }) {
-    const { data } = useQuery<TrustFacts>({
-        queryKey: [`/api/properties/${propertyId}/trust`],
-        staleTime: 5 * 60_000,
-    })
+export default function ListingTrust({ propertyId, propertyTitle, ownerId, isAvailable }: ListingTrustProps) {
+    const { user } = useAuth()
+    const data = useTrustFacts(propertyId)
     const owner = data?.owner ?? null
+    const verifiedAt = data?.listing?.verifiedAt ?? null
+    const confirmedAt = data?.listing?.availabilityConfirmedAt ?? null
     const facts: string[] = []
     if (owner) {
         const joined = joinedLabel(owner.joined)
@@ -162,6 +292,11 @@ export default function ListingTrust({ propertyId, propertyTitle }: { propertyId
         if (owner.withTours > 0) facts.push(`${plural(owner.withTours, 'tour', 'tours')} you can walk through`)
         facts.push(owner.emailVerified ? 'Email confirmed' : 'Email not confirmed')
     }
+    const rating = owner?.rating ?? null
+    const confirmedAgo = timeAgo(confirmedAt)
+    const stale = isAvailabilityStale(confirmedAt)
+    const isAdmin = user?.role === 'admin'
+    const isLister = !!user && ownerId != null && Number(user.id) === Number(ownerId)
 
     return (
         <section aria-label="About this listing's manager" className="mb-8 rounded-xl border border-border bg-card p-4">
@@ -169,12 +304,47 @@ export default function ListingTrust({ propertyId, propertyTitle }: { propertyId
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold text-foreground">What you can check</h3>
+                    {verifiedAt && (
+                        <p className="mt-2 flex items-start gap-1.5 text-sm text-foreground">
+                            <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                            <span>
+                                <span className="font-semibold">Verified by RealEVR</span> on {dateLabel(verifiedAt)}: our team checked that this
+                                home exists and matches its photos, price and location.
+                            </span>
+                        </p>
+                    )}
+                    {confirmedAgo && (
+                        <p className={`mt-2 flex items-start gap-1.5 text-sm ${stale ? 'text-amber-700 dark:text-amber-400' : 'text-foreground'}`} data-testid="availability-confirmed">
+                            <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>
+                                Availability confirmed by the lister {confirmedAgo}.
+                                {stale && ' That was a while ago, so ask whether it is still free before you go.'}
+                            </span>
+                        </p>
+                    )}
+                    {rating && (
+                        <p className="mt-2 flex items-center gap-1.5 text-sm text-foreground" data-testid="agent-rating">
+                            <Star className="h-4 w-4 fill-[#FFB400] text-[#FFB400]" aria-hidden="true" />
+                            <span>
+                                <span className="font-semibold">{rating.average.toFixed(1)}</span> from {plural(rating.count, 'review', 'reviews')} across
+                                their listings
+                                {owner?.username && (
+                                    <>
+                                        {' · '}
+                                        <a href={`/agent/${encodeURIComponent(owner.username)}`} className="font-medium text-accent hover:underline">
+                                            See their profile
+                                        </a>
+                                    </>
+                                )}
+                            </span>
+                        </p>
+                    )}
                     {facts.length > 0 ? (
-                        <p className="mt-1 text-sm text-muted-foreground" data-testid="trust-facts">
+                        <p className="mt-2 text-sm text-muted-foreground" data-testid="trust-facts">
                             {facts.join(' · ')}
                         </p>
                     ) : (
-                        <p className="mt-1 text-sm text-muted-foreground">We have no account details to show for this listing.</p>
+                        <p className="mt-2 text-sm text-muted-foreground">We have no account details to show for this listing.</p>
                     )}
                     <p className="mt-1 text-xs text-muted-foreground">
                         RealEVR does not check ID documents or phone numbers yet, so neither is shown as verified. Meet in person and see
@@ -183,6 +353,9 @@ export default function ListingTrust({ propertyId, propertyTitle }: { propertyId
                     <div className="mt-1">
                         <ReportListing propertyId={propertyId} propertyTitle={propertyTitle} />
                     </div>
+                    {(isLister || isAdmin) && (
+                        <ManageChecks propertyId={propertyId} canConfirm={isAvailable !== false} canVerify={isAdmin} verified={!!verifiedAt} />
+                    )}
                 </div>
             </div>
         </section>

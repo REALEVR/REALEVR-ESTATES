@@ -100,6 +100,7 @@ import { registerSelfServeListingRoutes } from './gene/self-serve-listing'
 import { registerWhatsappGrowthRoutes } from './gene/whatsapp-growth'
 import { registerBoostPlacementRoutes, getActiveBoostsSortedByAmount } from './gene/boost-placement'
 import { registerListingTrustRoutes } from './gene/listing-trust'
+import { registerListingPhotoRoutes } from './gene/listing-photos'
 import { registerRumRoutes } from './gene/rum'
 import { registerCountrySpotRoutes, startCountrySpotService } from './gene/country-spots'
 import { registerSuccessFeeRoutes } from './gene/success-fee'
@@ -2894,6 +2895,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // an existing route or table.
     registerBoostPlacementRoutes(app, requireStrictAdmin)
     registerListingTrustRoutes(app, requireStrictAdmin)
+    registerListingPhotoRoutes(app)
     registerRumRoutes(app)
     registerCountrySpotRoutes(app)
     startCountrySpotService()
