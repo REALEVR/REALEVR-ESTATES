@@ -152,3 +152,13 @@ export default {
   useRecentProperties,
   trackPropertyView,
 };
+
+/**
+ * Whether any bank-sale listing is live right now. The bank auctions section is shown in menus and
+ * headlines only when this is true, so visitors are never sent to an empty auction page.
+ * False while loading, so the link appears once there is something behind it rather than flashing away.
+ */
+export function useHasBankSales(): boolean {
+  const { data } = useProperties();
+  return (data ?? []).some((p) => p.category === "bank_sales" && p.isAvailable !== false && !!p.title?.trim());
+}
