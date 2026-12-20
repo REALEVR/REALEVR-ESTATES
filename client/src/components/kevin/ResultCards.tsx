@@ -46,6 +46,17 @@ export default function ResultCards({
                 )}
               </span>
               <span className="block truncate pt-0.5 text-[13px] font-medium text-white/90">{formatPrice(card)}</span>
+              {card.match === 'alternative' && (
+                <span className="mt-1 inline-block rounded-full border border-[#f5c469]/40 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#f5c469]">
+                  Alternative
+                </span>
+              )}
+              {card.why && (
+                <span className="block pt-1 text-[11px] leading-snug text-white/60 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:3] overflow-hidden">
+                  <span className="sr-only">{card.match === 'alternative' ? 'How this differs: ' : 'Why this matches: '}</span>
+                  {card.why}
+                </span>
+              )}
             </span>
           </button>
           {whatsapp && (

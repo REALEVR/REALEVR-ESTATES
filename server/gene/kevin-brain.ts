@@ -30,6 +30,9 @@ import {
     type SearchQuery,
 } from './kevin-actions'
 import { detectContactUpdate, type KevinLead, type LeadUpdate } from './kevin-leads'
+import { kevinRecommend } from '../aries/kevin'
+import { asSentence } from '../aries/explain'
+import { detectAmenities } from '../../shared/property-filters'
 import { AFRICAN_COUNTRIES, currencyForCountry, placeLabel, type Place } from '../../shared/africa'
 
 // ---------------------------------------------------------------------------
@@ -614,8 +617,19 @@ function nextQuestion(lead: Partial<KevinLead>, account: User | null, intaking: 
     return null
 }
 
-/** Run the search, loosening one thing at a time until something real can be recommended. */
-export async function searchWithRelaxing(query: SearchQuery, near?: Place | null): Promise<{ cards: KevinCard[]; total: number; used: SearchQuery; dropped: string | null }> {
+/**
+ * Run the search, loosening one thing at a time until something real can be recommended. ARIES does the matching,
+ * ranking and explanations (server/aries) from one read of the listings; the original loop answers if ARIES fails.
+ */
+export async function searchWithRelaxing(
+    query: SearchQuery,
+    near?: Place | null
+): Promise<{ cards: KevinCard[]; total: number; used: SearchQuery; dropped: string | null; exact?: boolean; engine?: 'aries' | 'fallback' }> {
+    return kevinRecommend(query, { limit: 3, near, fallback: () => legacySearchWithRelaxing(query, near) })
+}
+
+/** Kevin's original relaxing search (one database read per step). Kept as the fallback if ARIES fails. */
+export async function legacySearchWithRelaxing(query: SearchQuery, near?: Place | null): Promise<{ cards: KevinCard[]; total: number; used: SearchQuery; dropped: string | null }> {
     // Change the area before the kind of home: someone who wants a 2-bedroom apartment is better
     // served by one in the next suburb than by a house in the one they named.
     const steps: Array<[string, (q: SearchQuery) => SearchQuery]> = [
@@ -769,7 +783,9 @@ export async function converse(input: BrainInput): Promise<BrainResult> {
         }
     } else if (hasCriteria || (sig.wantsSearch && !sig.wantsOverview && (merged.category || merged.location))) {
         // A budget someone speaks is in their own currency, so compare it with listings priced in that.
-        const query = { ...queryFrom({ ...wants }), ...(place ? { currency: currencyForCountry(place.country) } : {}) }
+        // Amenities ("with parking") count for this search only; they are not stored on the lead.
+        const amenities = detectAmenities(message)
+        const query: SearchQuery = { ...queryFrom({ ...wants }), ...(place ? { currency: currencyForCountry(place.country) } : {}), ...(amenities.length ? { amenities } : {}) }
         const found = await searchWithRelaxing(query, place)
         result.search = { query, total: found.dropped ? 0 : found.total }
         if (!found.total) {
@@ -786,6 +802,7 @@ export async function converse(input: BrainInput): Promise<BrainResult> {
                         ? `I found one: ${describeCard(best)}.`
                         : `I found ${found.total}${wants.location ? ` in ${wants.location}` : ''}. The best match is ${describeCard(best)}.`,
                 )
+                if (best.why) lines.push(asSentence(best.why))
             } else {
                 const why: Record<string, string> = {
                     type: `I do not have exactly that type${wants.location ? ` in ${wants.location}` : ''}, but`,
@@ -793,8 +810,9 @@ export async function converse(input: BrainInput): Promise<BrainResult> {
                     bedrooms: 'Nothing has quite that many bedrooms, but',
                     area: `I do not have anything in ${wants.location ?? 'that area'} yet${sig.location && !sig.locationKnown ? ' (if I heard that wrong, just tell me the area again)' : ''}, but elsewhere`,
                     category: 'Nothing matches exactly, but',
+                    amenities: `None of the matching homes lists ${query.amenities?.join(' and ') ?? 'that'}, but as an alternative`,
                 }
-                lines.push(`${why[found.dropped]} I recommend ${describeCard(best)}. I have noted what you asked for so the team can add more like it.`)
+                lines.push(`${why[found.dropped] ?? 'Nothing matches exactly, but'} I recommend ${describeCard(best)}.${best.why ? ` ${asSentence(best.why)}` : ''} I have noted what you asked for so the team can add more like it.`)
             }
         }
         const later = upcomingNote(snap, { category: wants.category, location: wants.location })
