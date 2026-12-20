@@ -86,6 +86,7 @@ import { registerAgentWhatsappOnboardingRoutes } from './gene/agent-whatsapp-onb
 import { registerTourAccessPassRoutes, issuePass } from './gene/tour-access-pass'
 import { registerSimilarPropertiesPassRoutes } from './gene/similar-properties-pass'
 import { registerPersonalAgentRoutes } from './gene/personal-agent'
+import { registerKevinAlertRoutes } from './gene/kevin-alerts'
 import { registerAfricaMediaFeedRoutes } from './gene/africa-media-feed'
 import { registerAiWorkforceRoutes } from './gene/ai-workforce'
 import { registerReferralRewardsRoutes } from './gene/referral-rewards'
@@ -2878,6 +2879,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerTourAccessPassRoutes(app, requireStrictAdmin)
     registerSimilarPropertiesPassRoutes(app)
     registerPersonalAgentRoutes(app)
+    registerKevinAlertRoutes(app)
     registerReferralRewardsRoutes(app, requireStrictAdmin)
     registerListingEarningsRoutes(app, requireStrictAdmin)
     registerBuildingRecommendationRoutes(app)
