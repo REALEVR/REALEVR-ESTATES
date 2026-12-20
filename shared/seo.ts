@@ -6,8 +6,15 @@
  * browser never see different titles/descriptions for the same URL.
  */
 import type { Property } from './schema'
+import { inferListingCountry, isAfricanCountry, listingCity } from './africa'
+import { splitListingLocation, tidyListing } from './listing-text'
 
 export const SITE_NAME = 'RealEVR Estates'
+/**
+ * Open Graph locale for every page. The site is written in British English for visitors across Africa, so en_GB,
+ * which Facebook and other preview bots recognise (en_UG is not on their list and made previews fall back).
+ */
+export const OG_LOCALE = 'en_GB'
 export const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg'
 const MAX_META_DESC = 160
 
@@ -84,15 +91,17 @@ export const CATEGORY_PAGE_META: Record<CategoryPageKey, { path: string; title: 
     },
 }
 
-export function buildPropertyPageTitle(p: Pick<Property, 'title' | 'location'>): string {
+export function buildPropertyPageTitle(raw: Pick<Property, 'title' | 'location'>): string {
+    const p = tidyListing(raw)
     const full = `${p.title} in ${p.location} | ${SITE_NAME}`
     if (full.length <= 72) return full
     return `${truncatePlainText(p.title, 48)} | ${SITE_NAME}`
 }
 
 export function buildPropertyMetaDescription(
-    p: Pick<Property, 'propertyType' | 'bedrooms' | 'bathrooms' | 'location' | 'description'>
+    raw: Pick<Property, 'propertyType' | 'bedrooms' | 'bathrooms' | 'location' | 'description'>
 ): string {
+    const p = tidyListing(raw)
     const snippet = truncatePlainText(p.description, 100)
     const parts = [p.propertyType, `${p.bedrooms} bed, ${p.bathrooms} bath`, p.location, snippet].filter(Boolean)
     return truncatePlainText(parts.join(' · '), MAX_META_DESC)
@@ -102,27 +111,65 @@ export function absolutePropertyImageUrl(base: string, p: Pick<Property, 'imageU
     return toAbsoluteUrl(base, p.imageUrl || '')
 }
 
-export function buildPropertyJsonLd(
-    base: string,
-    p: Pick<
-        Property,
-        | 'title'
-        | 'description'
-        | 'price'
-        | 'currency'
-        | 'isAvailable'
-        | 'location'
-        | 'imageUrl'
-        | 'bedrooms'
-        | 'bathrooms'
-        | 'squareMeters'
-        | 'rating'
-        | 'reviewCount'
-        | 'latitude'
-        | 'longitude'
-    >,
-    propertyPath: string
-): Record<string, unknown> {
+type PropertyJsonLdInput = Pick<
+    Property,
+    | 'title'
+    | 'description'
+    | 'price'
+    | 'currency'
+    | 'isAvailable'
+    | 'location'
+    | 'imageUrl'
+    | 'bedrooms'
+    | 'bathrooms'
+    | 'squareMeters'
+    | 'rating'
+    | 'reviewCount'
+    | 'latitude'
+    | 'longitude'
+> &
+    Partial<Pick<Property, 'category' | 'propertyType' | 'country' | 'monthlyPrice'>>
+
+/** What the price buys: a sale, a monthly rent, or a night's stay (UN/CEFACT unit codes MON and DAY). */
+function offerTerms(p: PropertyJsonLdInput): Record<string, unknown> {
+    const currency = p.currency || 'UGX'
+    if (p.category === 'rental_units') {
+        return {
+            businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
+            priceSpecification: { '@type': 'UnitPriceSpecification', price: p.price, priceCurrency: currency, unitCode: 'MON', unitText: 'month' },
+        }
+    }
+    if (p.category === 'furnished_houses') {
+        return {
+            businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
+            priceSpecification: { '@type': 'UnitPriceSpecification', price: p.price, priceCurrency: currency, unitCode: 'DAY', unitText: 'night' },
+        }
+    }
+    if (p.category === 'for_sale' || p.category === 'bank_sales') {
+        return { businessFunction: 'http://purl.org/goodrelations/v1#Sell' }
+    }
+    return {}
+}
+
+/** A postal address from the tidy place: neighbourhood as the street address, city as the locality, ISO country. */
+function listingAddress(p: PropertyJsonLdInput): Record<string, unknown> {
+    const { area, city } = splitListingLocation(p.location)
+    const countryCode = isAfricanCountry(p.country) ? String(p.country).toUpperCase() : inferListingCountry(p)
+    const locality = city || listingCity(p)?.name || ''
+    return {
+        '@type': 'PostalAddress',
+        ...(area ? { streetAddress: area } : {}),
+        ...(locality ? { addressLocality: locality } : {}),
+        addressCountry: countryCode,
+    }
+}
+
+/**
+ * schema.org markup for a listing page. The page is a RealEstateListing (a WebPage); the home itself is the
+ * Accommodation it is about, which is where its rooms, floor area, address and map pin belong.
+ */
+export function buildPropertyJsonLd(base: string, raw: PropertyJsonLdInput, propertyPath: string): Record<string, unknown> {
+    const p = tidyListing(raw)
     const url = toAbsoluteUrl(base, propertyPath)
     const image = absolutePropertyImageUrl(base, p)
     const reviewCount = p.reviewCount ?? 0
@@ -135,32 +182,32 @@ export function buildPropertyJsonLd(
         name: p.title,
         description: truncatePlainText(p.description, 5000),
         url,
+        inLanguage: 'en',
         ...(image ? { image } : {}),
-        // The accommodation itself, nested — bedrooms/bathrooms/floorSize are
-        // documented Accommodation properties, not RealEstateListing's own.
         about: {
             '@type': 'Accommodation',
+            name: p.title,
+            ...(p.propertyType ? { accommodationCategory: p.propertyType } : {}),
             numberOfBedrooms: p.bedrooms,
             numberOfBathroomsTotal: p.bathrooms,
             ...(p.squareMeters
                 ? { floorSize: { '@type': 'QuantitativeValue', value: p.squareMeters, unitCode: 'MTK' } }
                 : {}),
+            address: listingAddress(p),
+            ...(hasPin ? { geo: { '@type': 'GeoCoordinates', latitude: p.latitude, longitude: p.longitude } } : {}),
+            // Place.aggregateRating — only when a real review exists, never a placeholder.
+            ...(reviewCount > 0 && Number.isFinite(ratingValue)
+                ? { aggregateRating: { '@type': 'AggregateRating', ratingValue, reviewCount } }
+                : {}),
         },
         offers: {
             '@type': 'Offer',
+            url,
             price: p.price,
             priceCurrency: p.currency || 'UGX',
             availability: p.isAvailable !== false ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            ...offerTerms(p),
         },
-        address: {
-            '@type': 'PostalAddress',
-            streetAddress: p.location,
-        },
-        ...(hasPin ? { geo: { '@type': 'GeoCoordinates', latitude: p.latitude, longitude: p.longitude } } : {}),
-        // Place.aggregateRating — only when a real review exists, never a placeholder.
-        ...(reviewCount > 0 && Number.isFinite(ratingValue)
-            ? { aggregateRating: { '@type': 'AggregateRating', ratingValue, reviewCount } }
-            : {}),
     }
 }
 

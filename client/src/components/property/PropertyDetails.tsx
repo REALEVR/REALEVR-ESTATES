@@ -25,6 +25,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Phone, User as UserIcon, Share2 } from 'lucide-react'
 import { Icon } from '@/components/ui/icon'
+import { UsdPrice } from './UsdPrice'
 
 interface PropertyDescriptionProps {
     description: string
@@ -598,6 +599,7 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                     {(property.category === 'furnished_houses' || property.category === 'BnB') && (
                         <span className="text-muted-foreground"> / night</span>
                     )}
+                    <UsdPrice price={property.price} currency={property.currency} className="block text-sm text-muted-foreground" />
                     {/* Optional discounted monthly rate for long-staying BnB
                         guests (PropertyFormNew.tsx) - shown alongside the
                         nightly rate, not instead of it. */}

@@ -7,7 +7,8 @@ import fetch from 'node-fetch'
 import path from 'path'
 import { getTourConfig } from './tour-config'
 import { inferListingCountry, isAfricanCountry } from '../shared/africa'
-import { presentListings } from './place-listings'
+import { presentListings, withTidyListings } from './place-listings'
+import { listingProblems, tidyListing, tidyListingLocation, tidyListingTitle } from '../shared/listing-text'
 import { placePagePaths, populatedPlaces } from './place-pages'
 import * as dropboxStorage from './dropbox-storage'
 import { request as request7 } from 'undici'
@@ -59,6 +60,7 @@ import { registerAuctionRoutes, startAuctionService } from './gene/auctions'
 import { registerPaymentSettingsRoutes } from './gene/payment-settings'
 import { registerPartnerProgramRoutes, startPartnerProgramService } from './gene/partner-program'
 import { registerCryptoBuyRoutes } from './gene/crypto-buy'
+import { registerUsdRateRoutes } from './fx/usd-rates'
 import { startOwnerAssistantService } from './gene/owner-assistant'
 import { registerDataRequestRoutes } from './gene/data-requests'
 import { programForAllCountries } from '../shared/partner-program'
@@ -337,10 +339,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Finished HTML for crawlers (search engines, AI crawlers, link-preview bots) that
     // don't run the SPA's JavaScript. No-ops for everyone else. See
     // server/crawler-pages.ts for why this exists.
-    registerCrawlerRoutes(app, storage)
+    registerCrawlerRoutes(app, withTidyListings(storage))
 
     // Open listings API and MCP server, so AI assistants can search the platform and send people to it (docs/AI_DISCOVERY.md).
-    registerAiDiscoveryRoutes(app, storage)
+    registerAiDiscoveryRoutes(app, withTidyListings(storage))
     registerAndroidAppRoutes(app)
 
     // Apply no-cache middleware to all API routes
@@ -736,7 +738,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 Pragma: 'no-cache',
                 Expires: '0',
-            }).json(recentProperties)
+            }).json(recentProperties.map(tidyListing))
         } catch (error) {
             res.status(500).json({ message: 'Failed to fetch recently added properties' })
         }
@@ -936,7 +938,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 Pragma: 'no-cache',
                 Expires: '0',
-            }).json(property)
+            }).json(tidyListing(property))
         } catch (error) {
             console.error(`[ERROR] Failed to fetch property:`, error)
             res.status(500).json({ message: 'Failed to fetch property' })
@@ -1139,7 +1141,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 Pragma: 'no-cache',
                 Expires: '0',
-            }).json(properties)
+            }).json(properties.map(tidyListing))
         } catch (error) {
             res.status(500).json({ message: 'Failed to filter properties' })
         }
@@ -1651,6 +1653,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (!propertyData.title || !propertyData.location) {
                 return res.status(400).json({ message: 'Title and location are required' })
             }
+            // New listings are saved with a tidy title and place, and checked before they go live.
+            propertyData.title = tidyListingTitle(propertyData.title)
+            propertyData.location = tidyListingLocation(propertyData.location)
+            const problems = listingProblems(propertyData)
+            if (problems.length) {
+                return res.status(400).json({ message: problems[0].message, problems })
+            }
 
             for (const f of ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt', 'videos', 'promoVideo']) delete propertyData[f]
             const property = await storage.createProperty(propertyData)
@@ -1692,8 +1701,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (req.body?.tourUrl && !isSafeTourUrl(req.body.tourUrl)) {
                 return res.status(400).json({ message: 'The tour link must be an https address or one of our own tour files.' })
             }
+            // An edit is checked like a new listing, but only for the fields it changes.
+            const changes = { ...(req.body ?? {}) }
+            if (typeof changes.title === 'string') changes.title = tidyListingTitle(changes.title)
+            if (typeof changes.location === 'string') changes.location = tidyListingLocation(changes.location)
+            const problems = listingProblems(changes, { partial: true })
+            if (problems.length) {
+                return res.status(400).json({ message: problems[0].message, problems })
+            }
             // Ownership, paid placement and the visitor-trust numbers are not for owners to set.
-            const updatedProperty = await storage.updateProperty(id, stripAdminOnlyFields(req.body ?? {}, req.user as any))
+            const updatedProperty = await storage.updateProperty(id, stripAdminOnlyFields(changes, req.user as any))
 
             if (!updatedProperty) {
                 console.log(`[DEBUG] Property with ID ${id} not found for update`)
@@ -2850,6 +2867,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerPaymentSettingsRoutes(app)
     registerPartnerProgramRoutes(app)
     registerCryptoBuyRoutes(app)
+    registerUsdRateRoutes(app)
     startPartnerProgramService()
     startOwnerAssistantService()
     registerDataRequestRoutes(app)

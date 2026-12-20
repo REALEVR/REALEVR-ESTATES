@@ -19,6 +19,7 @@ import type { Express, NextFunction, Request, Response } from 'express'
 import type { storage as storageType } from './storage'
 import {
     CATEGORY_PAGE_META,
+    OG_LOCALE,
     SITE_NAME,
     absoluteAgentImageUrl,
     absolutePropertyImageUrl,
@@ -169,7 +170,7 @@ ${page.video ? `<meta property="og:video" content="${esc(page.video.url)}" />
 <meta property="og:video:width" content="${page.video.width}" />
 <meta property="og:video:height" content="${page.video.height}" />
 ` : ''}${page.oembed ? `<link rel="alternate" type="application/json+oembed" href="${esc(page.oembed)}" />
-` : ''}<meta property="og:locale" content="en_UG" />
+` : ''}<meta property="og:locale" content="${OG_LOCALE}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${t}" />
 <meta name="twitter:description" content="${d}" />
