@@ -8,6 +8,7 @@
 import type { Property } from './schema'
 import { inferListingCountry, isAfricanCountry, listingCity } from './africa'
 import { splitListingLocation, tidyListing } from './listing-text'
+import { displayLocation, displaySquareMeters, displayTitle } from './listing-display'
 
 export const SITE_NAME = 'RealEVR Estates'
 /**
@@ -93,9 +94,10 @@ export const CATEGORY_PAGE_META: Record<CategoryPageKey, { path: string; title: 
 
 export function buildPropertyPageTitle(raw: Pick<Property, 'title' | 'location'>): string {
     const p = tidyListing(raw)
-    const full = `${p.title} in ${p.location} | ${SITE_NAME}`
+    const title = displayTitle(p.title)
+    const full = `${title} in ${displayLocation(p.location)} | ${SITE_NAME}`
     if (full.length <= 72) return full
-    return `${truncatePlainText(p.title, 48)} | ${SITE_NAME}`
+    return `${truncatePlainText(title, 48)} | ${SITE_NAME}`
 }
 
 export function buildPropertyMetaDescription(
@@ -103,7 +105,7 @@ export function buildPropertyMetaDescription(
 ): string {
     const p = tidyListing(raw)
     const snippet = truncatePlainText(p.description, 100)
-    const parts = [p.propertyType, `${p.bedrooms} bed, ${p.bathrooms} bath`, p.location, snippet].filter(Boolean)
+    const parts = [p.propertyType, `${p.bedrooms} bed, ${p.bathrooms} bath`, displayLocation(p.location), snippet].filter(Boolean)
     return truncatePlainText(parts.join(' · '), MAX_META_DESC)
 }
 
@@ -179,19 +181,19 @@ export function buildPropertyJsonLd(base: string, raw: PropertyJsonLdInput, prop
     return {
         '@context': 'https://schema.org',
         '@type': 'RealEstateListing',
-        name: p.title,
+        name: displayTitle(p.title),
         description: truncatePlainText(p.description, 5000),
         url,
         inLanguage: 'en',
         ...(image ? { image } : {}),
         about: {
             '@type': 'Accommodation',
-            name: p.title,
+            name: displayTitle(p.title),
             ...(p.propertyType ? { accommodationCategory: p.propertyType } : {}),
             numberOfBedrooms: p.bedrooms,
             numberOfBathroomsTotal: p.bathrooms,
-            ...(p.squareMeters
-                ? { floorSize: { '@type': 'QuantitativeValue', value: p.squareMeters, unitCode: 'MTK' } }
+            ...(displaySquareMeters(p.squareMeters)
+                ? { floorSize: { '@type': 'QuantitativeValue', value: displaySquareMeters(p.squareMeters), unitCode: 'MTK' } }
                 : {}),
             address: listingAddress(p),
             ...(hasPin ? { geo: { '@type': 'GeoCoordinates', latitude: p.latitude, longitude: p.longitude } } : {}),

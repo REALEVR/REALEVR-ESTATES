@@ -33,8 +33,9 @@ export default function DownloadApp() {
                 className="bg-transparent border border-border rounded-xl py-7 px-5 flex items-center hover:bg-muted hover:border-accent text-foreground h-auto"
               >
                 <Icon name="apple" className="text-2xl mr-3" />
+                {/* There is no iPhone app yet: this button joins the waitlist, so it must not say "Download". */}
                 <div>
-                  <div className="text-xs text-left">Download on the</div>
+                  <div className="text-xs text-left">Coming soon to the</div>
                   <div className="font-medium">App Store</div>
                 </div>
               </Button>

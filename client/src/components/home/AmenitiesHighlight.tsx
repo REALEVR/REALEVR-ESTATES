@@ -1,13 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Amenity } from "@shared/schema";
 import { Icon } from '@/components/ui/icon'
+import { useProperties } from "@/hooks/usePropertyData";
+
+// "Wine cellar" or "basketball court" in a list headed Popular Amenities reads as a promise.
+// Show only amenities that at least one live listing actually offers, matched loosely by name.
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export default function AmenitiesHighlight() {
   const { data: amenities, isLoading, error } = useQuery<Amenity[]>({
     queryKey: ["/api/amenities"],
   });
+  const { data: properties, isLoading: propertiesLoading } = useProperties();
 
-  if (isLoading) {
+  if (isLoading || propertiesLoading) {
     return (
       <section className="py-10 bg-secondary -mx-4 sm:-mx-6 lg:-mx-8">
         <div className="container mx-auto px-6 ann">
@@ -26,12 +32,29 @@ export default function AmenitiesHighlight() {
     );
   }
 
-  if (error || !amenities) {
+  if (error || !amenities || !properties) {
+    return null;
+  }
+
+  const offered = new Set<string>();
+  for (const property of properties) {
+    if (property.isAvailable === false || !Array.isArray(property.amenities)) continue;
+    for (const name of property.amenities) if (typeof name === "string" && name.trim()) offered.add(norm(name));
+  }
+  const offeredAmenities = amenities.filter((a) => {
+    const key = norm(a.name);
+    if (!key) return false;
+    for (const o of Array.from(offered)) if (o === key || o.includes(key) || key.includes(o)) return true;
+    return false;
+  });
+
+  // Nothing real to show yet: leave the section out rather than list amenities no home has.
+  if (offeredAmenities.length === 0) {
     return null;
   }
 
   // Limit to 12 amenities for display
-  const limitedAmenities = amenities.slice(0, 12);
+  const limitedAmenities = offeredAmenities.slice(0, 12);
 
   return (
     <section className="py-10 bg-secondary -mx-4 sm:-mx-6 lg:-mx-8">

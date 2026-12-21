@@ -4,6 +4,7 @@
  * when the listing does not have the fact.
  */
 import type { ListingAnswers } from './listing-questions'
+import { displaySquareMeters } from './listing-display'
 
 export interface GalleryPhoto {
     url: string
@@ -83,8 +84,9 @@ export function buildKeyTerms(
     today: string
 ): KeyTerm[] {
     const terms: KeyTerm[] = []
-    const area = Number(property.squareMeters)
-    if (Number.isFinite(area) && area > 0) {
+    // Sizes too small for any home are typing slips (see listing-display), so they are left out, not shown as fact.
+    const area = displaySquareMeters(property.squareMeters)
+    if (area !== null) {
         terms.push({ id: 'floorArea', label: 'Floor area', value: `${Math.round(area).toLocaleString('en-US')} m² (${Math.round(area * 10.7639).toLocaleString('en-US')} sq ft)` })
     }
     const deposit = answerText(answers.deposit)

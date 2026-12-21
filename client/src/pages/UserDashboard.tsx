@@ -26,6 +26,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import MessagesInbox from '@/components/messaging/MessagesInbox'
 import RentRailReceiptList, { type RentRailReceiptRow } from '@/components/rentrail/RentRailReceiptList'
+import RentLinks from '@/components/rentrail/RentLinks'
 import RewardsPanel from '@/components/rewards/RewardsPanel'
 import MyBookingsList from '@/components/property/MyBookingsList'
 
@@ -392,6 +393,9 @@ function RentPayTab() {
     })
 
     return (
-        <RentRailReceiptList perspective="tenant" rows={myPaymentsQuery.data ?? []} isLoading={myPaymentsQuery.isLoading} />
+        <>
+            <RentLinks />
+            <RentRailReceiptList perspective="tenant" rows={myPaymentsQuery.data ?? []} isLoading={myPaymentsQuery.isLoading} />
+        </>
     )
 }

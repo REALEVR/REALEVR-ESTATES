@@ -78,6 +78,8 @@ import crypto from 'crypto'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
 import { issueServiceFeeInvoice } from './efris'
+import { registerEfrisReceiptHelperRoutes, prepareRentReceipt, type PaymentProof } from './efris-receipt-helper'
+import { registerRentLinkRoutes, findPassForTenant, findConfirmedLandlord, ensurePass, rememberAmount } from './rent-links'
 
 const COLLECTION = 'rentrail_payments'
 const SERVICE_FEE_UGX = 1000
@@ -144,6 +146,25 @@ export interface RentRailPayment {
     efrisInvoiceNumber?: string
     efrisError?: string
     efrisIssuedAt?: string
+    // The LANDLORD's own URA e-receipt for the rent (see ./efris-receipt-helper.ts). RealEVR can't issue it under its own
+    // TIN, so the landlord issues it in URA's EFRIS app or portal from the details their dashboard shows, then types the
+    // receipt number back here and the tenant sees it beside the payment. Typed by the landlord, never checked with URA.
+    landlordEfrisReceiptNo?: string
+    landlordEfrisReceiptAddedAt?: string
+    // Made automatically when rent is collected (prepareRentReceipt): 'awaiting_landlord' until a receipt number exists,
+    // 'issued' once it does, 'landlord_exempt' when the landlord says they're under URA's rent threshold. Source says
+    // whether the number was typed by the landlord or returned by a connected EFRIS provider (./rent-receipt-issuer.ts).
+    landlordEfrisReceiptStatus?: 'awaiting_landlord' | 'issued' | 'landlord_exempt'
+    landlordEfrisReceiptSource?: 'landlord' | 'efris_api'
+    landlordEfrisReceiptError?: string
+    // Screenshots the tenant attached as proof of payment; the files are private (see ./efris-receipt-helper.ts).
+    paymentProofs?: PaymentProof[]
+    // 'move_in' (the default): first rent for a home found on Estates, held until the tenant confirms they moved in.
+    // 'monthly_rent': rent for a home the tenant already lives in (paid from a rent link, or to a landlord who confirmed
+    // the tenant), so it goes to the landlord as soon as it is collected. See ./rent-links.ts.
+    purpose?: 'move_in' | 'monthly_rent'
+    passId?: number
+    externalLandlordId?: number
     // The listing's owner account. Payouts and the landlord dashboard use this, never a phone number typed by the tenant.
     landlordUserId?: number
     heldAt?: string
@@ -391,6 +412,9 @@ async function refreshProcessingPayouts(rows: RentRailPayment[]): Promise<void> 
 }
 
 export function registerRentRailRoutes(app: Express, requireStrictAdmin: RequestHandler): void {
+    registerEfrisReceiptHelperRoutes(app, { loadPayments, savePayments })
+    registerRentLinkRoutes(app, normalizeUgandaPhone)
+
     /**
      * [PUBLIC] Start a rent payment: creates the pending record. Collection
      * itself happens client-side through the shared IoTec gateway modal
@@ -408,23 +432,53 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 })
             }
 
-            const { tenantName, tenantPhone, amount, propertyId, confirmedFullAmount, acceptedPolicy } = req.body ?? {}
+            const { tenantName, tenantPhone, amount, confirmedFullAmount, acceptedPolicy } = req.body ?? {}
+            const payerId = (req.user as any).id as number
 
-            // Who gets paid comes from the listing, never from the payer: the payout number the listing's owner proved they
-            // control with a one-time code (see ./payout-phone.ts).
-            const propertyIdNum = Number(propertyId)
-            if (!Number.isInteger(propertyIdNum) || propertyIdNum <= 0) {
-                return res.status(400).json({ message: 'Choose the home you are paying for.' })
+            // Who gets paid comes from a verified record, never from what the payer types: a listing's payout number its
+            // owner proved with a one-time code (./payout-phone.ts), or a landlord off Estates who confirmed this tenant
+            // from a link sent to their own WhatsApp (./rent-links.ts). A rent link points at one of those two.
+            let propertyIdRaw = req.body?.propertyId
+            let externalLandlordId = Number(req.body?.externalLandlordId) || undefined
+            let passId: number | undefined
+            let purpose: 'move_in' | 'monthly_rent' = 'move_in'
+            if (req.body?.passToken) {
+                const pass = findPassForTenant(String(req.body.passToken), payerId)
+                if (!pass) return res.status(403).json({ message: 'This rent link has been replaced or belongs to another account.' })
+                passId = pass.id
+                purpose = 'monthly_rent'
+                if (pass.kind === 'listing') propertyIdRaw = pass.propertyId
+                else externalLandlordId = pass.externalLandlordId
             }
-            const property: any = await storage.getProperty(propertyIdNum)
-            if (!property) return res.status(404).json({ message: 'That listing was not found.' })
-            if (!property.payoutPhone || !property.payoutPhoneVerifiedAt) {
-                return res.status(409).json({
-                    message: "This landlord hasn't verified a payout number yet, so RealEVR can't take rent for this home. We've let them know.",
-                })
+
+            let normalizedLandlordPhone: string | null
+            let landlordName: string | undefined
+            let propertyIdNum: number | undefined
+            let landlordUserId: number | undefined
+            if (externalLandlordId && propertyIdRaw == null) {
+                const landlord = findConfirmedLandlord(externalLandlordId, payerId)
+                if (!landlord) return res.status(409).json({ message: 'Your landlord has to confirm you before you can pay them through RealEVR.' })
+                normalizedLandlordPhone = landlord.landlordPhone
+                landlordName = landlord.confirmedName || landlord.landlordName
+                purpose = 'monthly_rent'
+                if (!passId) passId = ensurePass({ tenantUserId: payerId, kind: 'external', externalLandlordId, label: landlord.propertyAddress, landlordName }).id
+            } else {
+                externalLandlordId = undefined
+                propertyIdNum = Number(propertyIdRaw)
+                if (!Number.isInteger(propertyIdNum) || propertyIdNum <= 0) {
+                    return res.status(400).json({ message: 'Choose the home you are paying for.' })
+                }
+                const property: any = await storage.getProperty(propertyIdNum)
+                if (!property) return res.status(404).json({ message: 'That listing was not found.' })
+                if (!property.payoutPhone || !property.payoutPhoneVerifiedAt) {
+                    return res.status(409).json({
+                        message: "This landlord hasn't verified a payout number yet, so RealEVR can't take rent for this home. We've let them know.",
+                    })
+                }
+                normalizedLandlordPhone = normalizeUgandaPhone(String(property.payoutPhone))
+                landlordName = property.landlordName || property.payoutName || undefined
+                landlordUserId = property.ownerId != null ? Number(property.ownerId) : undefined
             }
-            const normalizedLandlordPhone = normalizeUgandaPhone(String(property.payoutPhone))
-            const landlordName = property.landlordName || property.payoutName || undefined
             const normalizedTenantPhone = normalizeUgandaPhone(String(tenantPhone ?? ''))
             const amountNum = Number(amount)
 
@@ -457,7 +511,7 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             const rows = loadPayments()
             const id = nextId(rows)
             const txRef = `rentrail-${id}-${crypto.randomBytes(4).toString('hex')}`
-            const tenantUserId = (req.user as any).id as number
+            const tenantUserId = payerId
             const now = nowIso()
 
             const payment: RentRailPayment = {
@@ -468,8 +522,11 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 tenantPhone: normalizedTenantPhone,
                 landlordName: typeof landlordName === 'string' && landlordName.trim() ? landlordName.trim() : undefined,
                 landlordPhone: normalizedLandlordPhone,
-                landlordUserId: property.ownerId != null ? Number(property.ownerId) : undefined,
+                landlordUserId,
                 propertyId: propertyIdNum,
+                purpose,
+                passId,
+                externalLandlordId,
                 amount: amountNum,
                 currency: 'UGX',
                 serviceFee: SERVICE_FEE_UGX,
@@ -483,6 +540,7 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
             }
             rows.push(payment)
             savePayments(rows)
+            if (passId) rememberAmount(passId, amountNum)
 
             res.status(201).json({ paymentId: id, txRef })
         } catch (error: any) {
@@ -561,16 +619,23 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 payment.efrisInvoiceNumber = efrisResult.invoiceNumber
                 payment.efrisError = efrisResult.error
                 payment.efrisIssuedAt = efrisResult.issuedAt
+                // The landlord's URA rent receipt record is made now too: issued automatically if an EFRIS link is
+                // connected, otherwise the landlord is sent the ready-made details (./efris-receipt-helper.ts). Skipped when
+                // the gateway's amount doesn't cover the rent: a person checks that payment first.
+                if (covered) await prepareRentReceipt(payment)
                 // Held, not paid out: the landlord is paid once the tenant confirms they moved in (POST .../confirm-move-in),
                 // or an admin releases it after a dispute is settled.
-                if (covered) {
+                if (covered && payment.purpose === 'monthly_rent') {
+                    // The tenant already lives there, so there is no move-in to wait for: pay the landlord now.
+                    await releaseHeldPayment(payment, 'monthly_rent')
+                } else if (covered) {
                     payment.status = 'held'
                     payment.heldAt = nowIso()
                 }
                 // (as RentRailStatus): see checkAndUpdateDisbursementStatus's
                 // comment on the same pattern — TS narrows across the call.
-                if ((payment.status as RentRailStatus) === 'paid_out') {
-                    await deliverReceipt(payment)
+                if ((payment.status as RentRailStatus) === 'paid_out' && payment.purpose !== 'monthly_rent') {
+                    await deliverReceipt(payment) // releaseHeldPayment above already sent it for monthly rent
                 }
             } else {
                 payment.status = 'collection_failed'
@@ -645,6 +710,15 @@ export function registerRentRailRoutes(app: Express, requireStrictAdmin: Request
                 return res.status(400).json({ message: `This payment is "${payment.status}", not waiting for your confirmation.` })
             }
             await releaseHeldPayment(payment, 'tenant')
+            // The tenant now lives there: give them a rent link for next month (./rent-links.ts).
+            if (payment.propertyId && payment.tenantUserId) {
+                try {
+                    const property: any = await storage.getProperty(Number(payment.propertyId))
+                    ensurePass({ tenantUserId: payment.tenantUserId, kind: 'listing', propertyId: Number(payment.propertyId), label: property?.title || `Home ${payment.propertyId}`, landlordName: payment.landlordName })
+                } catch (err) {
+                    console.error('[gene/rentrail] could not make a rent link:', err)
+                }
+            }
             // The tenant is in: the home is no longer empty, so its monthly promo content pauses.
             if (payment.propertyId) void import('../promo-delivery').then((m) => m.markOccupiedAfterMoveIn(Number(payment.propertyId))).catch(() => {})
             rows[idx] = payment
