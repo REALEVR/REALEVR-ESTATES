@@ -18,6 +18,7 @@ import AboutUsPage from '@/pages/AboutUsPage'
 import HowItWorksPage from '@/pages/HowItWorksPage'
 import TrustSafetyPage from '@/pages/TrustSafetyPage'
 import ContactUsPage from '@/pages/ContactUsPage'
+import AiAssistantsPage from '@/pages/AiAssistantsPage'
 import HelpCenterPage from '@/pages/HelpCenterPage'
 import HostResponsibly from '@/pages/HostResponsibly'
 import RefundPolicy from '@/pages/RefundPolicy'
@@ -44,6 +45,7 @@ const PAGES: Record<string, ComponentType> = {
     '/how-it-works': HowItWorksPage,
     '/trust-safety': TrustSafetyPage,
     '/contact': ContactUsPage,
+    '/ai-assistants': AiAssistantsPage,
     '/help': HelpCenterPage,
     '/host-responsibly': HostResponsibly,
     '/refund-policy': RefundPolicy,

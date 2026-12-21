@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="October 1, 2026"
+      updated="December 20, 2026"
       path="/privacy"
       description="How RealEVR Estates collects, uses, shares and protects personal data worldwide, the legal basis for each use, how long we keep it, and your rights in Uganda, the EU/UK, the US and elsewhere."
     >
@@ -45,6 +45,7 @@ export default function PrivacyPolicy() {
         <li><strong>Auction bidder verification (sensitive):</strong> identity document and number, date of birth, nationality, address, proof of address, proof of funds, source-of-funds and politically-exposed-person declarations, and your bids. Kept privately, seen only by administrators who vet bidders. See the <Link href="/bidder-vetting">Bidder Vetting Policy</Link>.</li>
         <li><strong>Partner data:</strong> business name, registration details, the contact person, and authority documents for a bank or developer.</li>
         <li><strong>Kevin conversations:</strong> what you type or say to Kevin, kept only where it is about properties; chit-chat is not saved. When you switch on listening or tap the microphone, a short clip of what you say (never while the room is quiet) is sent to a speech provider (ElevenLabs, Microsoft Azure or Groq, or your browser's own service) to be turned into text, and Kevin's spoken replies are made by a voice provider from the text of his answer. We do not keep the audio; the provider handles it under its own terms.</li>
+        <li><strong>Searches from AI assistants and the open API:</strong> when you use RealEVR inside Claude, ChatGPT or another AI tool, or someone calls our public listings API, we receive only the search itself (for example a place, a price range or a question) and the network address of the computer that sent it, which is usually the assistant provider's, not yours. We don't receive your name, account or conversation. We keep the address in memory for one minute to limit how many requests one sender can make, and we don't save the searches. The results contain only what the website shows any visitor. See <Link href="/ai-assistants">Use RealEVR in Claude and ChatGPT</Link>.</li>
         <li><strong>Technical data:</strong> IP address, device and browser type, pages viewed, approximate location from your time zone, and precise location only if you allow it.</li>
         <li><strong>Data you send us:</strong> support messages, data requests, complaints.</li>
       </ul>

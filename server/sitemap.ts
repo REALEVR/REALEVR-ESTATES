@@ -75,6 +75,7 @@ const STATIC_PATHS: Array<{ path: string; changefreq: string; priority: string }
     { path: '/how-it-works', changefreq: 'monthly', priority: '0.5' },
     { path: '/help', changefreq: 'monthly', priority: '0.4' },
     { path: '/contact', changefreq: 'monthly', priority: '0.5' },
+    { path: '/ai-assistants', changefreq: 'monthly', priority: '0.5' },
     { path: '/trust-safety', changefreq: 'monthly', priority: '0.4' },
     { path: '/agent/register', changefreq: 'monthly', priority: '0.5' },
     { path: '/cookies', changefreq: 'monthly', priority: '0.3' },

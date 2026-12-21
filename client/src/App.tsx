@@ -41,6 +41,7 @@ const RefundPolicy = lazy(() => import('@/pages/RefundPolicy'))
 const ComingSoonPage = lazy(() => import('@/pages/ComingSoonPage'))
 const RentRail = lazy(() => import('@/pages/RentRail'))
 const Developers = lazy(() => import('@/pages/Developers'))
+const AiAssistantsPage = lazy(() => import('@/pages/AiAssistantsPage'))
 const RentRailCallback = lazy(() => import('@/pages/RentRailCallback'))
 const HostResponsibly = lazy(() => import('@/pages/HostResponsibly'))
 const PropertyManager = lazy(() => import('@/pages/PropertyManager'))
@@ -129,6 +130,7 @@ function Router() {
                 not tied to a RealEVR listing. See server/gene/rentrail.ts. */}
             <Route path="/rentrail" component={RentRail} />
             <Route path="/developers" component={Developers} />
+            <Route path="/ai-assistants" component={AiAssistantsPage} />
             <Route path="/rentrail/callback" component={RentRailCallback} />
 
             {/* Legal and Information Pages */}
