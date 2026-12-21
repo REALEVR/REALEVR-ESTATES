@@ -102,9 +102,9 @@ const en: KevinStrings = {
   whatsapp: 'Message us on WhatsApp',
 }
 
-// Written only for languages where the wording is straightforward and safe.
-// Everything else (Luganda, Kinyarwanda, Somali, typed languages) uses the
-// English interface labels, while Kevin's own words come from the AI.
+// Written only for languages where the wording is straightforward and safe (Luganda is a draft awaiting a
+// native speaker's check). Everything else (Kinyarwanda, Somali, typed languages) uses the English interface
+// labels, while Kevin's own words come from the AI.
 const BY_CODE: Record<string, KevinStrings> = {
   en,
   sw: {
@@ -290,6 +290,30 @@ const BY_CODE: Record<string, KevinStrings> = {
   handsFreeActive: "\"Hey Kevin\" का इंतज़ार",
   tapToHear: 'मेरा जवाब सुनने के लिए कहीं भी टैप करें',
   whatsapp: 'WhatsApp पर संदेश भेजें',
+  },
+  // Luganda: a first draft written for RealEVR, to be checked by a native speaker before release.
+  lg: {
+    placeholder: 'Buuza Kevin kyonna…',
+    listening: 'Nkuwuliriza…',
+    thinking: 'Kevin alowooza…',
+    intro: 'Oli otya! Nze Kevin, omulagirizi wo ku RealEVR Estates. Nkuyambe ntya okufuna ennyumba leero?',
+    error: "Waliwo obuzibu mu kuyunga kati. Gezaako nate oluvannyuma lw'akaseera.",
+    noVoice: 'Kevin tasobola kwogera {lang} mu ddoboozi ku kyuma kino, kale ajja kukuddamu mu buwandiike.',
+    didntCatch: 'Nsonyiwa, saakiwulidde bulungi.',
+    tapToSpeak: 'Nyiga okwogera',
+    micBlocked: "Kevin yeetaaga olukusa lwa maikulofoni okukuwulira. Osobola okulukkiriza mu nteekateeka za browser yo, oba n'owandiika.",
+    talkToKevin: 'Yogera ne Kevin',
+    typeInstead: 'Wandiika',
+    introIntake: 'Oli otya! Nze Kevin, omulagirizi wo ku RealEVR Estates. Nsobola okumanya erinnya lyo, nsobole okukulabirira obulungi?',
+    shareNote: "Ebikwata ku ggwe by'owa bigenda eri ttiimu ya RealEVR basobole okukuyamba.",
+    privacy: 'Ebyekyama',
+    handsFreeOffer: 'Oyagala kwogera bwogezi? Ssaako hands-free, olwo ogambe "Hey Kevin" buli lw\'onneetaaga ng\'omukutu guno muggule. Omuntu yenna bw\'ayogera, akatundu k\'eddoboozi akatono kaweerezebwa ku kampuni ekyusa eddoboozi (ElevenLabs/Microsoft/Groq, oba eya browser yo) okukafuula ebigambo, nsobole okumanya oba ompise. Nnyanukula ebyo byokka ebiddirira erinnya lyange, ebirala bisuulibwa. Tewali kiweerezebwa ng\'ekisenge kisirifu, era osobola okukiggyako essaawa yonna.',
+    handsFreeOn: 'Ssaako hands-free',
+    handsFreeNotNow: 'Si kati',
+    handsFreeLabel: 'Hands-free',
+    handsFreeActive: 'Nnindiridde "Hey Kevin"',
+    tapToHear: 'Nyiga wonna owulire okuddamu kwange',
+    whatsapp: 'Tuwandiikire ku WhatsApp',
   },
 }
 

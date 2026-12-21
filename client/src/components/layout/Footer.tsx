@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { WHATSAPP_NUMBERS, whatsAppLink, SOCIAL_LINKS } from "@/lib/siteLinks";
 import logoPath from '../../assets/logo.webp';
 import { Icon } from '@/components/ui/icon'
+import { useHasBankSales } from "@/hooks/usePropertyData";
 
 /** A quiet row of building silhouettes along the footer's top edge: the buildings the site is about, in the footer's own tone. */
 function Skyline() {
@@ -47,6 +48,7 @@ function PlaceLinks() {
 }
 
 export default function Footer() {
+  const hasBankSales = useHasBankSales();
   const currentYear = new Date().getFullYear();
 
   return (
@@ -63,8 +65,9 @@ export default function Footer() {
           <div className="md:col-span-2">
             <img src={logoPath} alt="RealEVR Estates Logo" height={48} loading="lazy" decoding="async" className="h-12 w-auto mb-4 brightness-0 invert" />
             <p className="text-sm text-muted-foreground max-w-xs leading-relaxed">
-              Immersive virtual tours for rentals, BnBs, homes for sale, and bank auction
-              properties across Africa.
+              {hasBankSales
+                ? "Immersive virtual tours for rentals, BnBs, homes for sale, and bank auction properties across Africa."
+                : "Immersive virtual tours for rentals, BnBs and homes for sale across Africa."}
             </p>
           </div>
 

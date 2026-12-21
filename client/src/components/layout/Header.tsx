@@ -19,12 +19,15 @@ import NotificationCenter from "@/components/NotificationCenter";
 const AuthModal = lazy(() => import("@/components/auth/AuthModal"));
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
 import { Icon } from '@/components/ui/icon'
+import { useHasBankSales } from "@/hooks/usePropertyData";
 
 export default function Header() {
   const [location, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const { user, logoutMutation } = useAuth();
+  // The bank auctions link waits until there is a live bank sale behind it.
+  const hasBankSales = useHasBankSales();
 
   // Search goes to the property list, which filters by the words typed (title, place, type).
   const handleSearch = (e: React.FormEvent) => {
@@ -149,9 +152,11 @@ export default function Header() {
                 <DropdownMenuItem asChild>
                   <Link href="/bnbs">Furnished Houses</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/bank-sales">Bank Sales Auctions</Link>
-                </DropdownMenuItem>
+                {hasBankSales && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/bank-sales">Bank Sales Auctions</Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
                   <Link href="/rental-units">Rental Units</Link>
                 </DropdownMenuItem>

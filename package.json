@@ -9,7 +9,7 @@
     "build": "vite build && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist --external:../vite.config.ts --external:@vitejs/* && mkdir -p dist/templates && cp -R server/templates/. dist/templates/ && (node scripts/build-ssr.mjs || true)",
     "start": "cross-env NODE_ENV=production node dist/index.js",
     "check": "tsc",
-    "test:aries": "tsx --test --test-force-exit server/aries/__tests__/*.test.ts",
+    "test:aries": "tsx --test --test-force-exit server/aries/__tests__/*.test.ts server/gene/__tests__/*.test.ts",
     "db:push": "drizzle-kit push",
     "dynamodb:setup": "cross-env NODE_ENV=development tsx server/setup-dynamodb.ts",
     "dynamodb:migrate-from-json": "cross-env NODE_ENV=development tsx server/migrate-to-dynamodb.ts from-json",

@@ -16,6 +16,8 @@ import HeroNewsSlide from './HeroNewsSlide';
 import HeroTourOrbit from './HeroTourOrbit';
 import { useProperties } from '@/hooks/usePropertyData';
 import { Icon } from '@/components/ui/icon'
+import { filtersToSearch } from '@shared/property-filters';
+import { useHasBankSales } from '@/hooks/usePropertyData';
 
 // Custom hook for mobile detection
 const useIsMobile = () => {
@@ -55,6 +57,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
   // replaced with another number — there's no real survey/rating data
   // behind it anywhere in this codebase to report honestly.
   const { data: heroProperties } = useProperties();
+  // Bank auctions are named in the headline only once there is one to see.
+  const hasBankSales = useHasBankSales();
   const liveHeroListings = (heroProperties ?? []).filter((p) => p.title && p.title.trim() !== '');
   const liveListingCount = liveHeroListings.length;
   // The tour card on the hero photo: a real listing that has a tour, never a placeholder.
@@ -225,20 +229,26 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
     }));
   };
 
-  const handleSearch = () => {
-    // Build query parameters
-    const params = new URLSearchParams();
-    
-    if (searchFilters.location) params.append('location', searchFilters.location);
-    if (searchFilters.propertyType) params.append('type', searchFilters.propertyType);
-    if (searchFilters.priceRange) params.append('price', searchFilters.priceRange);
-    if (searchFilters.bedrooms) params.append('bedrooms', searchFilters.bedrooms);
-    if (searchFilters.bathrooms) params.append('bathrooms', searchFilters.bathrooms);
+  // The hero's price bands are in Ugandan shillings; each becomes a real min/max on the list page.
+  const PRICE_BANDS: Record<string, { minPrice?: number; maxPrice?: number }> = {
+    low: { maxPrice: 500_000 },
+    medium: { minPrice: 500_000, maxPrice: 1_500_000 },
+    high: { minPrice: 1_500_000 },
+  };
 
-    // Navigate to rental units page with search parameters
-    // This is the most general property category
-    const searchUrl = `/rental-units?${params.toString()}`;
-    setLocation(searchUrl);
+  // Sends the choices to /properties, which filters by exactly these (see shared/property-filters.ts).
+  const handleSearch = () => {
+    const band = PRICE_BANDS[searchFilters.priceRange];
+    const type = searchFilters.propertyType.toLowerCase();
+    const search = filtersToSearch({
+      location: searchFilters.location || undefined,
+      // "Villa" is a kind of house to the filter.
+      propertyType: type === 'villa' ? 'house' : type || undefined,
+      ...(band ? { ...band, currency: 'UGX' } : {}),
+      bedrooms: parseInt(searchFilters.bedrooms, 10) || undefined,
+      bathrooms: parseInt(searchFilters.bathrooms, 10) || undefined,
+    });
+    setLocation(search ? `/properties?${search}` : '/properties');
   };
 
   const handleVideoLoad = () => {
@@ -367,8 +377,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
                 <span className="text-accent">before you arrive.</span>
               </motion.h1>
               <motion.p variants={riseIn} className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/80">
-                Tour real homes on your phone, tablet or headset, then message the owner on WhatsApp. Rentals, BnBs, homes for sale and bank
-                auctions.
+                Tour real homes on your phone, tablet or headset, then message the owner on WhatsApp.{' '}
+                {hasBankSales ? 'Rentals, BnBs, homes for sale and bank auctions.' : 'Rentals, BnBs and homes for sale.'}
               </motion.p>
               <motion.div variants={riseIn} className="mt-8 flex flex-wrap items-center gap-3">
                 <a
