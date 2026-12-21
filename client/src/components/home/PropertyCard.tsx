@@ -10,6 +10,7 @@ import { Star, Rocket, Heart, Share2, Play, Orbit } from 'lucide-react'
 import { useActiveBoostedPropertyIds } from '@/hooks/useActiveBoosts'
 import { useActiveCountrySpots } from '@/hooks/useCountrySpots'
 import BuyWithBitcoinButton from '@/components/crypto/BuyWithBitcoinButton'
+import { UsdPrice } from '@/components/property/UsdPrice'
 
 interface PropertyCardProps {
     property: Property
@@ -184,6 +185,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                             </span>
                             {property.price != null && perUnit && <span className="text-sm text-muted-foreground">{perUnit}</span>}
                         </p>
+                        <UsdPrice price={property.price} currency={property.currency} className="block text-xs text-muted-foreground" />
                         {/* Every home for sale can be bought with Bitcoin: renders nothing for rentals and stays. */}
                         <BuyWithBitcoinButton property={property} variant="card" />
                         {/* A BnB can offer a discounted monthly rate for long stays, shown beside the nightly one. */}

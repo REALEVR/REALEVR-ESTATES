@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { getSiteUrl } from '@/lib/siteUrl'
-import { DEFAULT_OG_IMAGE_PATH, SITE_NAME } from '@shared/seo'
+import { DEFAULT_OG_IMAGE_PATH, OG_LOCALE, SITE_NAME } from '@shared/seo'
 
 export type PageSeoProps = {
     title: string
@@ -91,7 +91,7 @@ export function PageSeo({ title, description, canonicalPath, image, imageAlt, ty
         ensureMetaProperty('og:image:width', '1200')
         ensureMetaProperty('og:image:height', '630')
         ensureMetaProperty('og:image:alt', imageAlt || title)
-        ensureMetaProperty('og:locale', 'en_UG')
+        ensureMetaProperty('og:locale', OG_LOCALE)
 
         // Twitter Card
         ensureMetaName('twitter:card', 'summary_large_image')

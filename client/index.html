@@ -17,7 +17,7 @@
     <meta property="og:image" content="/og-default.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="en_UG" />
+    <meta property="og:locale" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="RealEVR Estates | Virtual Property Tours" />
     <meta name="twitter:description" content="Discover rental units, vacation BnBs, properties for sale, and bank sales with virtual tours on RealEVR Estates." />
@@ -29,14 +29,9 @@
     <link rel="apple-touch-icon" href="/favicon.ico" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Two faces only: Montserrat for text and the interface, Space Grotesk for display headlines. Each is requested as one
-         variable-weight range (400-700, the weights the site uses) rather than five separate weights. -->
-    <!-- The font stylesheet no longer blocks the first paint: the page shows in a system font at once and the web fonts
-         swap in when they arrive (display=swap is in the URL). -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..700&family=Space+Grotesk:wght@400..700&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..700&family=Space+Grotesk:wght@400..700&display=swap"></noscript>
+    <!-- Fonts: Montserrat for text and the interface, Space Grotesk for display headlines. Both are served from this site
+         (client/src/fonts.css), and the build adds a preload for their basic Latin files (vite.config.ts), so text never waits
+         on another server. The page shows in a system font at once and swaps when the files arrive. -->
     <!-- Icons are inline SVG (client/src/components/ui/icon.tsx), so there is no icon font to wait for. -->
     <!-- Critical first-paint styles: the page background, a header bar and a few shimmering blocks show at once, so a slow or
          dropped stylesheet on mobile data never leaves a blank or unstyled page. React replaces #root's contents when it starts. -->

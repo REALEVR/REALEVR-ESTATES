@@ -19,6 +19,7 @@ import type { Express, NextFunction, Request, Response } from 'express'
 import type { storage as storageType } from './storage'
 import {
     CATEGORY_PAGE_META,
+    OG_LOCALE,
     SITE_NAME,
     absoluteAgentImageUrl,
     absolutePropertyImageUrl,
@@ -34,6 +35,7 @@ import {
 import { PAGE_FAQS, faqJsonLd, type FaqPage } from '../shared/seo-faq'
 import { cityBySlug, countryBySlug, inferListingCountry, listingCity } from '../shared/africa'
 import { getCanonicalBaseUrl } from './sitemap'
+import { buildAreas, listingArea, listingsInArea, summarizeArea } from '../shared/areas'
 import { getPublicAgentPortfolio } from './gene/agent-portfolio'
 
 /** Search engines, AI crawlers and link-preview bots. Real people and unknown clients never match. */
@@ -87,6 +89,7 @@ const NAV: Array<[string, string]> = [
 const FOOTER: Array<[string, string]> = [
     ['/fees', 'Fees'],
     ['/partners', 'Partners'],
+    ['/ai-assistants', 'Use in Claude and ChatGPT'],
     ['/careers', 'Careers'],
     ['/trust-safety', 'Trust and safety'],
     ['/host-responsibly', 'Host responsibly'],
@@ -169,7 +172,7 @@ ${page.video ? `<meta property="og:video" content="${esc(page.video.url)}" />
 <meta property="og:video:width" content="${page.video.width}" />
 <meta property="og:video:height" content="${page.video.height}" />
 ` : ''}${page.oembed ? `<link rel="alternate" type="application/json+oembed" href="${esc(page.oembed)}" />
-` : ''}<meta property="og:locale" content="en_UG" />
+` : ''}<meta property="og:locale" content="${OG_LOCALE}" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${t}" />
 <meta name="twitter:description" content="${d}" />
@@ -423,6 +426,36 @@ async function placePage(countrySlug: string, citySlug: string | undefined, stor
     }
 }
 
+/** A neighbourhood guide for search engines and AI crawlers: the same facts as /areas/:country/:area, counted from the listings. */
+async function areaPage(countrySlug: string, areaSlug: string, storage: typeof storageType, base: string): Promise<CrawlerPage | null> {
+    const listings = ((await storage.getAllProperties()) as unknown as any[]).filter((p) => p.isAvailable !== false)
+    const here = listingsInArea(listings, countrySlug, areaSlug)
+    const ref = here.length ? listingArea(here[0]) : undefined
+    if (!ref) return null
+    const s = summarizeArea(ref, here)
+    const where = s.city ? `${s.name}, ${s.city}` : `${s.name}, ${s.countryName}`
+    const description = `${s.count} ${s.count === 1 ? 'home' : 'homes'} listed in ${s.name}, with prices, a map and virtual tours.`
+    const prices = s.prices.map((r) => `<li>${esc(r.category.replace(/_/g, ' '))}: ${esc(r.currency)} ${r.min.toLocaleString('en-US')}${r.max !== r.min ? ` to ${r.max.toLocaleString('en-US')}` : ''} (${r.count})</li>`).join('')
+    const body =
+        `<h1>Homes in ${esc(where)}</h1><p>${esc(description)}</p>` +
+        (prices ? `<h2>What do homes in ${esc(s.name)} cost?</h2><p>Asking prices of the homes listed today:</p><ul>${prices}</ul>` : '') +
+        `<h2>Homes listed in ${esc(s.name)}</h2>${listHtml(here as Prop[])}<p><a href="/areas">All neighbourhood guides</a> · <a href="/map">Map search</a></p>`
+    return {
+        title: `Homes in ${where}: rent, BnBs and for sale | ${SITE_NAME}`,
+        description,
+        path: s.path,
+        body,
+        jsonLd: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: `Homes in ${where}`, description, url: `${base}${s.path}` }],
+    }
+}
+
+async function areasIndexPage(storage: typeof storageType): Promise<CrawlerPage> {
+    const listings = ((await storage.getAllProperties()) as unknown as any[]).filter((p) => p.isAvailable !== false)
+    const areas = buildAreas(listings)
+    const body = `<h1>Neighbourhood guides</h1><p>Homes listed by neighbourhood, with prices and a map.</p><ul>${areas.map((a) => `<li><a href="${a.path}">${esc(a.name)}${a.city ? `, ${esc(a.city)}` : ''}</a> (${a.count})</li>`).join('')}</ul>`
+    return { title: `Neighbourhood guides: homes by area | ${SITE_NAME}`, description: 'Homes listed by neighbourhood, with prices and a map.', path: '/areas', body }
+}
+
 async function agentPage(username: string, base: string): Promise<CrawlerPage | null> {
     const data = await getPublicAgentPortfolio(username)
     if (!data) return null
@@ -450,6 +483,9 @@ export async function buildCrawlerPage(urlPath: string, storage: typeof storageT
     if (m) return propertyPage(Number(m[1]), storage, base)
     m = /^\/homes\/([^/]+)(?:\/([^/]+))?$/.exec(p)
     if (m) return placePage(m[1], m[2], storage, base)
+    if (p === '/areas') return areasIndexPage(storage)
+    m = /^\/areas\/([^/]+)\/([^/]+)$/.exec(p)
+    if (m) return areaPage(decodeURIComponent(m[1]), decodeURIComponent(m[2]), storage, base)
     m = /^\/agent\/([^/]+)$/.exec(p)
     if (m && m[1] !== 'register' && m[1] !== 'dashboard') return agentPage(decodeURIComponent(m[1]), base)
     return staticPage(p, base)

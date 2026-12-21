@@ -14,6 +14,7 @@ import type { Express, Request, Response, NextFunction } from 'express'
 import { storage } from './storage'
 import { rateLimit } from './lib/security'
 import { listingUrl, priceLabel, availabilityLabel, shareCaption, publicBaseUrl } from './promo-video'
+import { tidyListingLocation, tidyListingTitle } from '../shared/listing-text'
 
 const CATEGORIES = new Set(['rental_units', 'for_sale', 'bank_sales', 'bnbs'])
 
@@ -30,10 +31,10 @@ export function toPublicListing(p: any, ref = '') {
     const videos = Array.isArray(p.videos) ? p.videos : []
     return {
         id: p.id,
-        title: String(p.title || '').trim(),
+        title: tidyListingTitle(p.title),
         category: p.category,
         propertyType: p.propertyType ?? null,
-        location: p.location,
+        location: tidyListingLocation(p.location),
         country: p.country ?? null,
         latitude: p.latitude ?? null,
         longitude: p.longitude ?? null,

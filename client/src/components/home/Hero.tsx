@@ -1,15 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { useLocation, Link } from 'wouter';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import "../Hero.css"
 
 import houseImg from '../../assets/images/hero-house.webp';
-import mansionBg from '../../assets/images/hero-mansion.jpg';
+import mansionBg from '../../assets/images/hero-mansion.webp';
+import mansionBgSmall from '../../assets/images/hero-mansion-720.webp';
+import houseImgSmall from '../../assets/images/hero-house-720.webp';
 import FilterBar from './FilterBar';
 import WalkingFigure from './WalkingFigure';
 import CountUp from '@/components/motion/CountUp';
 import VRBadge from '@/components/property/VRBadge';
-import ExploreFiltersDialog from './ExploreFiltersDialog';
+const ExploreFiltersDialog = lazy(() => import('./ExploreFiltersDialog'));
 import HeroNewsSlide from './HeroNewsSlide';
 import HeroTourOrbit from './HeroTourOrbit';
 import { useProperties } from '@/hooks/usePropertyData';
@@ -337,8 +339,11 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
         className="relative -mx-4 hidden overflow-hidden sm:-mx-6 md:block lg:-mx-8"
         aria-label="Search homes"
       >
+        {/* Same 720 px copy as the phone layout below at small widths, so a phone that loads both images fetches one file. */}
         <motion.img
           src={mansionBg}
+          srcSet={`${mansionBgSmall} 720w, ${mansionBg} 1260w`}
+          sizes="100vw"
           alt=""
           aria-hidden="true"
           fetchPriority="high"
@@ -525,7 +530,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           Phone: no wall of text. One line of headline, then straight to
           browsing, the way people expect from a home-search app. */}
       <section className="relative -mx-4 overflow-hidden px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 md:hidden">
-        <img src={mansionBg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
+        {/* Phones get a 720 px copy (about 37 KB instead of 160 KB); this photo is what a phone paints first. */}
+        <img src={mansionBgSmall} alt="" aria-hidden="true" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/15 to-background/90" />
         <WalkingFigure />
         <HeroTourOrbit labels={false} className="absolute -right-8 -top-3 h-[104px] w-[104px] opacity-80" />
@@ -562,7 +568,7 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
                 suppressed while the tap-to-play facade is showing, since nothing is loading yet then. */}
             {isVideoLoading && !showYoutubeFacade && (
               <div className="absolute inset-0 z-10">
-                <img src={houseImg} alt="" aria-hidden="true" className="h-full w-full object-cover" />
+                <img src={houseImg} srcSet={`${houseImgSmall} 720w, ${houseImg} 1280w`} sizes="(min-width: 768px) 90vw, 100vw" alt="" aria-hidden="true" decoding="async" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
                 <div role="status" className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-sm text-white backdrop-blur-sm">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -649,6 +655,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           <div className="relative w-full aspect-[4/3] md:aspect-auto md:h-[520px] lg:h-[600px] rounded-3xl shadow-[0_8px_30px_-8px_rgba(24, 24, 27,0.35)] overflow-hidden">
             <motion.img
               src={houseImg}
+              srcSet={`${houseImgSmall} 720w, ${houseImg} 1280w`}
+              sizes="(min-width: 768px) 90vw, 100vw"
               alt="Modern house"
               width={1280}
               height={1043}
@@ -734,7 +742,11 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
       </div>
       </section>
 
-      <ExploreFiltersDialog isOpen={isMobileSearchOpen} onClose={() => setIsMobileSearchOpen(false)} />
+      {isMobileSearchOpen && (
+        <Suspense fallback={null}>
+          <ExploreFiltersDialog isOpen={isMobileSearchOpen} onClose={() => setIsMobileSearchOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -6,7 +6,9 @@ import { useLocation } from 'wouter'
 import { useAuth } from '@/hooks/use-auth'
 import { usePropertyViews } from '@/hooks/usePropertyViews'
 import OwnerContactDetails from './OwnerContactDetails'
-import ListingTrust from './ListingTrust'
+import ListingTrust, { VerifiedBadge, useTrustFacts } from './ListingTrust'
+import ListingKeyTerms from './ListingKeyTerms'
+import ListingWhatsAppButton, { useListingWhatsApp } from './ListingWhatsAppButton'
 import ReviewsSection from './ReviewsSection'
 import BookingCalendarModal from './BookingCalendarModal'
 import VirtualTourModal from './VirtualTourModal'
@@ -25,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Phone, User as UserIcon, Share2 } from 'lucide-react'
 import { Icon } from '@/components/ui/icon'
+import { UsdPrice } from './UsdPrice'
 
 interface PropertyDescriptionProps {
     description: string
@@ -110,6 +113,8 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
     // Viewing is free for everyone: no tour fee. Rentals instead offer safe rent payment through RealEVR.
     const isRental = property.category === 'rental_units' && !isBnB
     const requiresTourPayment = false
+    const trustFacts = useTrustFacts(property.id)
+    const whatsapp = useListingWhatsApp({ property, owner: propertyOwner, isBnB, bookingConfirmed })
 
     // Tells the floating buttons (Kevin, sound) to sit above the phone booking bar below.
     useEffect(() => {
@@ -237,6 +242,11 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
             <div className="flex justify-between items-start">
                 <div>
                     <h1 className="text-2xl font-display font-medium text-foreground">{property.title}</h1>
+                    {trustFacts?.listing?.verifiedAt && (
+                        <div className="mt-1.5">
+                            <VerifiedBadge verifiedAt={trustFacts.listing.verifiedAt} />
+                        </div>
+                    )}
                     <p className="text-muted-foreground mb-2">{property.location}</p>
                     {/* No reviews yet is not worth announcing as "0 reviews": show the stars only once there is something to show. */}
                     {Number(property.reviewCount) > 0 ? (
@@ -327,18 +337,8 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                                         <Icon name="bath" className="w-6" />
                                         <span>{property.bathrooms} Bathrooms</span>
                                     </li>
-                                    {/* Square meters is no longer collected on the upload form —
-                                        only shown for older listings that already have a real
-                                        value, never a fabricated "0 sq m". */}
-                                    {property.squareMeters ? (
-                                        <li className="flex items-center">
-                                            <Icon name="vector-square" className="w-6" />
-                                            <span>
-                                                {property.squareMeters} sq m ({Math.round(property.squareMeters / 0.093)} sq
-                                                ft)
-                                            </span>
-                                        </li>
-                                    ) : null}
+                                    {/* Floor area, when the listing has a real one, sits in the key terms
+                                        strip by the price (ListingKeyTerms), never a fabricated "0 sq m". */}
                                     <li className="flex items-center">
                                         <Icon name="building" className="w-6" />
                                         <span>{property.propertyType}</span>
@@ -581,6 +581,9 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
             </Tabs>
             )}
 
+            {/* Floor area, deposit, rent upfront, minimum lease and opening date: only the ones this listing has. */}
+            <ListingKeyTerms property={property} />
+
             {/* Display price differently for BnBs (per night) vs other properties (per month) */}
             <div className="flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-y-3 mb-3">
                 <div className="mb-4 md:mb-0">
@@ -598,6 +601,7 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                     {(property.category === 'furnished_houses' || property.category === 'BnB') && (
                         <span className="text-muted-foreground"> / night</span>
                     )}
+                    <UsdPrice price={property.price} currency={property.currency} className="block text-sm text-muted-foreground" />
                     {/* Optional discounted monthly rate for long-staying BnB
                         guests (PropertyFormNew.tsx) - shown alongside the
                         nightly rate, not instead of it. */}
@@ -609,6 +613,7 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                         )}
                 </div>
                 <div className="hidden flex-wrap gap-3 md:flex">
+                    {whatsapp && <ListingWhatsAppButton property={property} contact={whatsapp} isBnB={isBnB} />}
                     {property.ownerId && user?.id !== property.ownerId && (
                         <Button variant="outline" className="border-foreground/30" onClick={() => setIsMessageAgentModalOpen(true)}>
                             Message Agent
@@ -640,10 +645,16 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
                         {property.category === 'rental_units' ? 'per month' : isBnB ? 'per night' : 'asking price'}
                     </div>
                 </div>
-                {property.ownerId && user?.id !== property.ownerId && (
-                    <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-full border-foreground/30" onClick={() => setIsMessageAgentModalOpen(true)} aria-label="Message the agent">
-                        <Icon name="comment-dots" />
-                    </Button>
+                {/* WhatsApp is how most visitors here reach a landlord, so it takes this one icon slot when there is a number
+                    (the bar has no room for both); "Message Agent" stays in the action row on larger screens. */}
+                {whatsapp ? (
+                    <ListingWhatsAppButton property={property} contact={whatsapp} isBnB={isBnB} variant="icon" />
+                ) : (
+                    property.ownerId && user?.id !== property.ownerId && (
+                        <Button variant="outline" size="icon" className="h-11 w-11 shrink-0 rounded-full border-foreground/30" onClick={() => setIsMessageAgentModalOpen(true)} aria-label="Message the agent">
+                            <Icon name="comment-dots" />
+                        </Button>
+                    )
                 )}
                 <Button variant="outline" className="h-11 shrink-0 rounded-full border-foreground/30 px-4" onClick={handleScheduleVisit}>
                     {isBnB ? 'Book' : 'Visit'}
@@ -681,7 +692,7 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
             </p>
 
             {/* Facts a visitor can check (account age, listing and tour counts) and a visible report button. */}
-            <ListingTrust propertyId={property.id} propertyTitle={property.title} />
+            <ListingTrust propertyId={property.id} propertyTitle={property.title} ownerId={property.ownerId} isAvailable={property.isAvailable} />
 
             {/* Show owner contact details section for BnBs */}
             {isBnB && (

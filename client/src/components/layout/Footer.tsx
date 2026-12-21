@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import FxSwitch from "@/components/fx/FxSwitch";
 import { useQuery } from "@tanstack/react-query";
 import { WHATSAPP_NUMBERS, whatsAppLink, SOCIAL_LINKS } from "@/lib/siteLinks";
-import logoPath from '../../assets/logo.png';
+import logoPath from '../../assets/logo.webp';
 import { Icon } from '@/components/ui/icon'
 import { useHasBankSales } from "@/hooks/usePropertyData";
 
@@ -89,6 +89,8 @@ export default function Footer() {
               <li><Link href="/#featured" className="hover:text-accent transition-colors">Virtual Tours</Link></li>
               <li><Link href="/featured-properties" className="hover:text-accent transition-colors">Featured Properties</Link></li>
               <li><Link href="/properties" className="hover:text-accent transition-colors">Building Types</Link></li>
+              <li><Link href="/map" className="hover:text-accent transition-colors">Map Search</Link></li>
+              <li><Link href="/areas" className="hover:text-accent transition-colors">Neighbourhood Guides</Link></li>
               <li><Link href="/rentrail" className="hover:text-accent transition-colors">Pay Rent (RentRail)</Link></li>
               <li><Link href="/recommend-a-place" className="hover:text-accent transition-colors">Recommend Your Building</Link></li>
             </ul>
@@ -98,6 +100,7 @@ export default function Footer() {
               <li><Link href="/admin/properties" className="hover:text-accent transition-colors">Add Your Property</Link></li>
               <li><Link href="/list-your-property" className="hover:text-accent transition-colors">List a Property Free</Link></li>
               <li><Link href="/developers" className="hover:text-accent transition-colors">API &amp; Embeds for Partners</Link></li>
+              <li><Link href="/ai-assistants" className="hover:text-accent transition-colors">Use in Claude &amp; ChatGPT</Link></li>
               <li><Link href="/promotions" className="hover:text-accent transition-colors">Promote in Your Country</Link></li>
                             <li><Link href="/host-responsibly" className="hover:text-accent transition-colors">Host Responsibly</Link></li>
               <li><Link href="/how-it-works" className="hover:text-accent transition-colors">How Listing Works</Link></li>

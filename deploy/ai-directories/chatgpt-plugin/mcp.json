@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "realevr-estates": {
+      "type": "streamable-http",
+      "url": "https://estates.realevr.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": { "type": "none" }
+        }
+      }
+    }
+  }
+}

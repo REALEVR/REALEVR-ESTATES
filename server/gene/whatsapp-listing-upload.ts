@@ -35,6 +35,7 @@
 import { randomBytes } from 'crypto'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
+import { tidyListingLocation, tidyListingTitle } from '../../shared/listing-text'
 import { sendWhatsAppMessage } from './whatsapp'
 import { uploadFileToS3, getS3FileUrl } from '../s3-util'
 import { graphBase } from './meta-graph'
@@ -333,8 +334,8 @@ async function handleField(draft: ListingDraft, rawText: string): Promise<void> 
 async function finalizeDraft(draft: ListingDraft): Promise<void> {
     try {
         const property = await storage.createProperty({
-            title: draft.title!,
-            location: draft.location!,
+            title: tidyListingTitle(draft.title!) || draft.title!,
+            location: tidyListingLocation(draft.location!) || draft.location!,
             price: draft.price!,
             currency: 'UGX',
             description: draft.description!,
