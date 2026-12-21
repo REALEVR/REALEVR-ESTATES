@@ -124,6 +124,21 @@ export async function sendPushToAdmins(title: string, body: string, url?: string
     return sendPushToRows(adminRows, title, body, url)
 }
 
+/** Has this user allowed notifications on at least one device (and is push set up at all)? */
+export function userHasPush(userId: number): boolean {
+    return isPushConfigured() && readCollection<PushSubscriptionRecord>(COLLECTION).some((r) => r.userId === userId)
+}
+
+/** One user's devices only (e.g. a new-listing alert they asked Kevin for). */
+export async function sendPushToUser(userId: number, title: string, body: string, url?: string): Promise<{ sent: number; failed: number; pruned: number; reason?: string }> {
+    if (!isPushConfigured()) {
+        return { sent: 0, failed: 0, pruned: 0, reason: 'Push notifications are not configured (VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY unset).' }
+    }
+    const rows = readCollection<PushSubscriptionRecord>(COLLECTION).filter((r) => r.userId === userId)
+    if (rows.length === 0) return { sent: 0, failed: 0, pruned: 0 }
+    return sendPushToRows(rows, title, body, url)
+}
+
 export function registerWebPushRoutes(app: Express, requireStrictAdmin: RequestHandler): void {
     // GET /api/gene/push/vapid-public-key — [PUBLIC] the client needs this
     // to call PushManager.subscribe(). Returns null (not an error) if unset.
