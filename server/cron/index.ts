@@ -8,6 +8,7 @@ import { runTourHealth } from '../gene/tour-health'
 import { finalizeDueAuctions } from '../gene/auctions'
 import { sendPendingInvites } from '../gene/partner-program'
 import { runKnowledgeIngest } from '../gene/kevin-knowledge'
+import { runKevinAlerts } from '../gene/kevin-alerts'
 
 let initialized = false
 
@@ -72,6 +73,14 @@ export function initCronJobs(): void {
         setTimeout(() => {
             runKnowledgeIngest().catch((err) => console.error('[Cron] first Kevin knowledge run failed:', err))
         }, 90_000)
+    }
+
+    // New-listing alerts visitors asked Kevin for: once an hour, each new listing is checked against every visitor who
+    // switched alerts on (see gene/kevin-alerts.ts). KEVIN_ALERTS_CRON changes the schedule, KEVIN_ALERTS=off stops it.
+    if (process.env.KEVIN_ALERTS !== 'off') {
+        cron.schedule(process.env.KEVIN_ALERTS_CRON || '37 * * * *', () => {
+            void runKevinAlerts()
+        }, { timezone: 'UTC' })
     }
 
     // Every virtual tour is opened the way a visitor's browser would, every six hours; broken ones are reported

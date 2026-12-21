@@ -29,6 +29,7 @@ import { storage } from '../storage'
 import { DynamoDBUtils, TABLES } from '../dynamodb'
 import { readCollection, writeCollection, nowIso } from './store'
 import { notifyAdminsEverywhere } from './admin-notify'
+import { withAlerts, type LeadAlerts } from './kevin-alerts'
 
 const COLLECTION = 'kevin_leads'
 const ID_PREFIX = 'kevin-lead:'
@@ -69,6 +70,8 @@ export interface KevinLead {
     accountEmail?: string
     consentNotice: string
     notified?: { contact?: boolean; need?: boolean; mover?: boolean }
+    /** New-listing alerts the visitor asked Kevin for (see kevin-alerts.ts). Only ever switched on by their own words. */
+    alerts?: LeadAlerts
     createdAt: string
     updatedAt: string
 }
@@ -93,6 +96,8 @@ export interface LeadUpdate {
     /** Internal: a different kind of home was asked for, so the old bedrooms, budget and type no longer apply. */
     resetWants?: boolean
     declined?: boolean
+    /** Internal, set only from the visitor's own message (never from the AI's token): switch new-listing alerts on or off. */
+    alerts?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -221,7 +226,7 @@ export function mergeLead(existing: KevinLead, update: LeadUpdate): KevinLead {
     if (update.declined && !isContactable(next)) next.declined = true
     if (isContactable(next)) next.declined = false
     next.updatedAt = nowIso()
-    return next
+    return typeof update.alerts === 'boolean' ? withAlerts(next, update.alerts, next.updatedAt) : next
 }
 
 /** What Kevin knows and still needs, in words for his instructions. */

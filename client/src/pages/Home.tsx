@@ -18,7 +18,7 @@ import CountrySpotsStrip from '@/components/home/CountrySpotsStrip'
 import AmenitiesHighlight from '@/components/home/AmenitiesHighlight'
 import HowItWorks from '@/components/home/HowItWorks'
 import DownloadApp from '@/components/home/DownloadApp'
-import { useProperties } from '@/hooks/usePropertyData'
+import { useHasBankSales, useProperties } from '@/hooks/usePropertyData'
 import type { Property } from '@shared/schema'
 import { PageSeo } from '@/components/seo/PageSeo'
 import { getSiteUrl } from '@/lib/siteUrl'
@@ -39,6 +39,7 @@ const FIRST_SCREEN_CARDS = 6
 
 export default function Home() {
     const [activeTab, setActiveTab] = useState('all')
+    const hasBankSales = useHasBankSales()
     // Defaults to the house background image; an admin-configured video (set via
     // /admin/properties) overrides it once /api/video-settings resolves.
     const [heroVideoUrl, setHeroVideoUrl] = useState('')
@@ -209,12 +210,12 @@ export default function Home() {
                                     Units" / "Furnished Houses") — a visitor filtering by icon
                                     in the hero and then scrolling to this tab bar was seeing
                                     two different label sets for the same four categories. */}
-                                <TabsList className="flex md:grid md:grid-cols-5 w-full mb-8 overflow-x-auto hide-scrollbar justify-start md:justify-center gap-1 md:gap-0">
+                                <TabsList className={`flex md:grid ${hasBankSales ? 'md:grid-cols-5' : 'md:grid-cols-4'} w-full mb-8 overflow-x-auto hide-scrollbar justify-start md:justify-center gap-1 md:gap-0`}>
                                     <TabsTrigger value="all" className="flex-shrink-0">All Properties</TabsTrigger>
                                     <TabsTrigger value="rental_units" className="flex-shrink-0">For Rent</TabsTrigger>
                                     <TabsTrigger value="furnished_houses" className="flex-shrink-0">BnBs</TabsTrigger>
                                     <TabsTrigger value="for_sale" className="flex-shrink-0">For Sale</TabsTrigger>
-                                    <TabsTrigger value="bank_sales" className="flex-shrink-0">Bank Sales</TabsTrigger>
+                                    {hasBankSales && <TabsTrigger value="bank_sales" className="flex-shrink-0">Bank Sales</TabsTrigger>}
                                 </TabsList>
 
                                 {Object.entries(propertyCategories).map(([category, categoryProperties]) => (

@@ -7,6 +7,7 @@ import { PARTNERS } from "@shared/partners";
 import { WHATSAPP_NUMBERS, whatsAppLink } from "@/lib/siteLinks";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { SITE_NAME } from "@shared/seo";
+import { useHasBankSales } from "@/hooks/usePropertyData";
 
 const monogram = (name: string) =>
   name
@@ -17,6 +18,7 @@ const monogram = (name: string) =>
     .join("");
 
 export default function PartnersPage() {
+  const hasBankSales = useHasBankSales();
   const jsonLd = useMemo(() => {
     const site = getSiteUrl();
     return {
@@ -124,9 +126,11 @@ export default function PartnersPage() {
               <MessageCircle className="mr-2 h-4 w-4" aria-hidden="true" /> List a bank sale
             </a>
           </Button>
-          <Button asChild variant="outline" className="rounded-full">
-            <Link href="/bank-sales">See live auctions</Link>
-          </Button>
+          {hasBankSales && (
+            <Button asChild variant="outline" className="rounded-full">
+              <Link href="/bank-sales">See live auctions</Link>
+            </Button>
+          )}
           <Button asChild variant="ghost" className="rounded-full">
             <Link href="/auction-terms">Auction terms</Link>
           </Button>
