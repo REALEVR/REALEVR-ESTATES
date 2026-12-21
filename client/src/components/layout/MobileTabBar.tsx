@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '@/hooks/use-auth'
-import AuthModal from '@/components/auth/AuthModal'
+const AuthModal = lazy(() => import('@/components/auth/AuthModal'))
 import LiquidGlass from '@/components/fx/LiquidGlass'
 import { Compass, Building2, PlusCircle, Receipt, UserCircle2 } from 'lucide-react'
 
@@ -48,7 +48,11 @@ export default function MobileTabBar() {
                 </div>
             </LiquidGlass>
 
-            <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+            {authModalOpen && (
+                <Suspense fallback={null}>
+                    <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />
+                </Suspense>
+            )}
         </>
     )
 }

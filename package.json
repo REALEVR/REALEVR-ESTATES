@@ -25,6 +25,8 @@
     "@aws-sdk/lib-dynamodb": "^3.821.0",
     "@aws-sdk/s3-request-presigner": "^3.864.0",
     "@aws-sdk/util-dynamodb": "^3.821.0",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@google/genai": "^1.0.0",
     "@hookform/resolvers": "^3.10.0",
     "@jridgewell/trace-mapping": "^0.3.25",
