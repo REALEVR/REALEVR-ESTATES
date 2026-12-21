@@ -99,6 +99,9 @@ const LegalCenter = lazy(() => import('@/pages/LegalCenter'))
 const PartnersPage = lazy(() => import('@/pages/PartnersPage'))
 const AdminRecommendations = lazy(() => import('@/pages/AdminRecommendations'))
 const PlaceHomesPage = lazy(() => import('@/pages/PlaceHomesPage'))
+const MapSearchPage = lazy(() => import('@/pages/MapSearchPage'))
+const AreasIndexPage = lazy(() => import('@/pages/AreasIndexPage'))
+const AreaGuidePage = lazy(() => import('@/pages/AreaGuidePage'))
 const RecommendPlacePage = lazy(() => import('@/pages/RecommendPlacePage'))
 const AdminAnalytics = lazy(() => import('@/pages/AdminAnalytics'))
 const AdminBroadcast = lazy(() => import('@/pages/AdminBroadcast'))
@@ -197,6 +200,9 @@ function Router() {
             <Route path="/list-your-property" component={ListYourPropertyPage} />
             <Route path="/recommend-a-place" component={RecommendPlacePage} />
             <Route path="/homes/:country/:city?" component={PlaceHomesPage} />
+            <Route path="/map" component={MapSearchPage} />
+            <Route path="/areas" component={AreasIndexPage} />
+            <Route path="/areas/:country/:area" component={AreaGuidePage} />
 
             <Route path="/dashboard" component={UserDashboard} />
 

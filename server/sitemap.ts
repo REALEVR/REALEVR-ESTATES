@@ -81,6 +81,8 @@ const STATIC_PATHS: Array<{ path: string; changefreq: string; priority: string }
     { path: '/cookies', changefreq: 'monthly', priority: '0.3' },
     { path: '/refund-policy', changefreq: 'monthly', priority: '0.3' },
     { path: '/properties', changefreq: 'daily', priority: '0.7' },
+    { path: '/map', changefreq: 'daily', priority: '0.6' },
+    { path: '/areas', changefreq: 'daily', priority: '0.6' },
     { path: '/guides', changefreq: 'weekly', priority: '0.7' },
     { path: '/compare', changefreq: 'monthly', priority: '0.6' },
 ]
