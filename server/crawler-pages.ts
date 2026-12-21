@@ -333,6 +333,8 @@ async function categoryPage(p: string, storage: typeof storageType, base: string
         description: meta.description,
         path: meta.path,
         body,
+        // Bank sales is the one list that can sit empty for a long time: keep it out of the index until it has an auction.
+        noindex: p === '/bank-sales' && list.length === 0,
         jsonLd: [
             {
                 '@context': 'https://schema.org',

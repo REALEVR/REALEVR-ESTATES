@@ -10,7 +10,7 @@
     "start": "cross-env NODE_ENV=production node dist/index.js",
     "check": "tsc",
     "test:listings": "tsx --test --test-force-exit shared/__tests__/*.test.ts",
-    "test:aries": "tsx --test --test-force-exit server/aries/__tests__/*.test.ts",
+    "test:aries": "tsx --test --test-force-exit server/aries/__tests__/*.test.ts server/gene/__tests__/*.test.ts",
     "db:push": "drizzle-kit push",
     "dynamodb:setup": "cross-env NODE_ENV=development tsx server/setup-dynamodb.ts",
     "dynamodb:migrate-from-json": "cross-env NODE_ENV=development tsx server/migrate-to-dynamodb.ts from-json",

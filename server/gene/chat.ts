@@ -47,6 +47,8 @@ import {
 } from './kevin-leads'
 import { toCard } from './kevin-actions'
 import { kevinRecommend } from '../aries/kevin'
+import { alertsAddress, alertsConfirmation, stopsAlerts, wantsAlerts } from './kevin-alerts'
+import { userHasPush } from './web-push'
 import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseSignals, wantsFrom, type BrainResult } from './kevin-brain'
 import { getAdminWhatsappNumbers, notifyAdminsEverywhere } from './admin-notify'
 import { detectUrgent, urgentReply } from '../../shared/urgent'
@@ -429,12 +431,12 @@ async function runKevinAction(
         (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${c.currency} ${c.price}${c.why ? ` (${c.why})` : ''}`
     )
     const facts = !total
-        ? 'A search for the visitor just ran and found no matching homes. Say so in one short sentence and suggest widening the search (another area, a higher budget or fewer bedrooms).'
+        ? 'A search for the visitor just ran and found no matching homes. Say so in one short sentence and suggest widening the search (another area, a higher budget or fewer bedrooms), or offer to let them know when a match is listed (they only need to say "alert me").'
         : found.exact
           ? `A search for the visitor just ran and found ${total} matching homes. The best ${cards.length} are now on their screen:\n${lines.join('\n')}\n` +
             'Tell them what you found in one or two short sentences: the count, and only the first home (name, area, price) and why it matches, using only the reason given in brackets. They can see the others, so do not read them out.'
           : `A search for the visitor just ran and found NO exact match. These ${cards.length} are ALTERNATIVES found by loosening their ${found.dropped ?? 'search'}, now on their screen:\n${lines.join('\n')}\n` +
-            'In one or two short sentences, say clearly that nothing matched exactly, then offer the first alternative (name, area, price) and say how it differs, using only the reason given in brackets. Never call these exact matches.'
+            'In one or two short sentences, say clearly that nothing matched exactly, then offer the first alternative (name, area, price) and say how it differs, using only the reason given in brackets. Never call these exact matches. You may add that they can say "alert me" to hear when an exact match is listed.'
     const second = await getReply(history, message, acceptLanguage, { ...options, facts, shown: undefined })
     const secondText = second ? extractKevinAction(extractHandoffToken(second).text).text : ''
     const fallback = !total ? "I couldn't find a match, but I can look again if you widen the search." : found.exact ? "Here's what I found." : 'Nothing matched exactly, so here are the closest alternatives.'
@@ -858,10 +860,19 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
             // Remember what Kevin learned (and keep any email or phone typed in, even if
             // the model forgot to say so) and tie it to the visitor's account.
             let lead: KevinLead | null = null
+            // New-listing alerts: switched on or off only by the visitor's own words, never by the AI's token.
+            const alertsAsked = persona === 'kevin' ? (stopsAlerts(message) ? false : wantsAlerts(message) ? true : undefined) : undefined
             if (persona === 'kevin') {
                 const typed = detectContactUpdate(message)
-                const merged = leadUpdate || typed ? { ...(typed ?? {}), ...(leadUpdate ?? {}) } : null
+                const base = leadUpdate || typed ? { ...(typed ?? {}), ...(leadUpdate ?? {}) } : null
+                const merged = alertsAsked === undefined ? base : { ...(base ?? {}), alerts: alertsAsked }
                 lead = await recordLeadTurn({ sessionId, update: merged, signedIn, language: chosenLanguage?.name, search: search ? { query: search.query as Record<string, unknown>, total: search.total } : undefined })
+                // Say plainly that alerts are on (and where they go) or off: the AI's reply may not have mentioned it.
+                if (lead && alertsAsked !== undefined) {
+                    reply = `${reply} ${alertsConfirmation(lead, !!lead.userId && userHasPush(lead.userId))}`.trim()
+                } else if (lead?.alerts?.on && typed?.email && !alertsAddress({ ...lead, email: undefined })) {
+                    reply = `${reply} I will send new matches to ${typed.email}.`.trim()
+                }
                 if (signedIn && lead) {
                     try {
                         syncProfileFromKevin(signedIn.id, {
