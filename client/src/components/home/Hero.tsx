@@ -1,19 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { useLocation, Link } from 'wouter';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import "../Hero.css"
 
 import houseImg from '../../assets/images/hero-house.webp';
-import mansionBg from '../../assets/images/hero-mansion.jpg';
+import mansionBg from '../../assets/images/hero-mansion.webp';
+import mansionBgSmall from '../../assets/images/hero-mansion-720.webp';
+import houseImgSmall from '../../assets/images/hero-house-720.webp';
 import FilterBar from './FilterBar';
 import WalkingFigure from './WalkingFigure';
 import CountUp from '@/components/motion/CountUp';
 import VRBadge from '@/components/property/VRBadge';
-import ExploreFiltersDialog from './ExploreFiltersDialog';
+const ExploreFiltersDialog = lazy(() => import('./ExploreFiltersDialog'));
 import HeroNewsSlide from './HeroNewsSlide';
 import HeroTourOrbit from './HeroTourOrbit';
 import { useProperties } from '@/hooks/usePropertyData';
 import { Icon } from '@/components/ui/icon'
+import { filtersToSearch } from '@shared/property-filters';
+import { useHasBankSales } from '@/hooks/usePropertyData';
 
 // Custom hook for mobile detection
 const useIsMobile = () => {
@@ -53,6 +57,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
   // replaced with another number — there's no real survey/rating data
   // behind it anywhere in this codebase to report honestly.
   const { data: heroProperties } = useProperties();
+  // Bank auctions are named in the headline only once there is one to see.
+  const hasBankSales = useHasBankSales();
   const liveHeroListings = (heroProperties ?? []).filter((p) => p.title && p.title.trim() !== '');
   const liveListingCount = liveHeroListings.length;
   // The tour card on the hero photo: a real listing that has a tour, never a placeholder.
@@ -223,20 +229,26 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
     }));
   };
 
-  const handleSearch = () => {
-    // Build query parameters
-    const params = new URLSearchParams();
-    
-    if (searchFilters.location) params.append('location', searchFilters.location);
-    if (searchFilters.propertyType) params.append('type', searchFilters.propertyType);
-    if (searchFilters.priceRange) params.append('price', searchFilters.priceRange);
-    if (searchFilters.bedrooms) params.append('bedrooms', searchFilters.bedrooms);
-    if (searchFilters.bathrooms) params.append('bathrooms', searchFilters.bathrooms);
+  // The hero's price bands are in Ugandan shillings; each becomes a real min/max on the list page.
+  const PRICE_BANDS: Record<string, { minPrice?: number; maxPrice?: number }> = {
+    low: { maxPrice: 500_000 },
+    medium: { minPrice: 500_000, maxPrice: 1_500_000 },
+    high: { minPrice: 1_500_000 },
+  };
 
-    // Navigate to rental units page with search parameters
-    // This is the most general property category
-    const searchUrl = `/rental-units?${params.toString()}`;
-    setLocation(searchUrl);
+  // Sends the choices to /properties, which filters by exactly these (see shared/property-filters.ts).
+  const handleSearch = () => {
+    const band = PRICE_BANDS[searchFilters.priceRange];
+    const type = searchFilters.propertyType.toLowerCase();
+    const search = filtersToSearch({
+      location: searchFilters.location || undefined,
+      // "Villa" is a kind of house to the filter.
+      propertyType: type === 'villa' ? 'house' : type || undefined,
+      ...(band ? { ...band, currency: 'UGX' } : {}),
+      bedrooms: parseInt(searchFilters.bedrooms, 10) || undefined,
+      bathrooms: parseInt(searchFilters.bathrooms, 10) || undefined,
+    });
+    setLocation(search ? `/properties?${search}` : '/properties');
   };
 
   const handleVideoLoad = () => {
@@ -327,8 +339,11 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
         className="relative -mx-4 hidden overflow-hidden sm:-mx-6 md:block lg:-mx-8"
         aria-label="Search homes"
       >
+        {/* Same 720 px copy as the phone layout below at small widths, so a phone that loads both images fetches one file. */}
         <motion.img
           src={mansionBg}
+          srcSet={`${mansionBgSmall} 720w, ${mansionBg} 1260w`}
+          sizes="100vw"
           alt=""
           aria-hidden="true"
           fetchPriority="high"
@@ -362,8 +377,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
                 <span className="text-accent">before you arrive.</span>
               </motion.h1>
               <motion.p variants={riseIn} className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/80">
-                Tour real homes on your phone, tablet or headset, then message the owner on WhatsApp. Rentals, BnBs, homes for sale and bank
-                auctions.
+                Tour real homes on your phone, tablet or headset, then message the owner on WhatsApp.{' '}
+                {hasBankSales ? 'Rentals, BnBs, homes for sale and bank auctions.' : 'Rentals, BnBs and homes for sale.'}
               </motion.p>
               <motion.div variants={riseIn} className="mt-8 flex flex-wrap items-center gap-3">
                 <a
@@ -515,7 +530,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           Phone: no wall of text. One line of headline, then straight to
           browsing, the way people expect from a home-search app. */}
       <section className="relative -mx-4 overflow-hidden px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 md:hidden">
-        <img src={mansionBg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
+        {/* Phones get a 720 px copy (about 37 KB instead of 160 KB); this photo is what a phone paints first. */}
+        <img src={mansionBgSmall} alt="" aria-hidden="true" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
         <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/15 to-background/90" />
         <WalkingFigure />
         <HeroTourOrbit labels={false} className="absolute -right-8 -top-3 h-[104px] w-[104px] opacity-80" />
@@ -552,7 +568,7 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
                 suppressed while the tap-to-play facade is showing, since nothing is loading yet then. */}
             {isVideoLoading && !showYoutubeFacade && (
               <div className="absolute inset-0 z-10">
-                <img src={houseImg} alt="" aria-hidden="true" className="h-full w-full object-cover" />
+                <img src={houseImg} srcSet={`${houseImgSmall} 720w, ${houseImg} 1280w`} sizes="(min-width: 768px) 90vw, 100vw" alt="" aria-hidden="true" decoding="async" className="h-full w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
                 <div role="status" className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-black/55 px-3 py-1.5 text-sm text-white backdrop-blur-sm">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -639,6 +655,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           <div className="relative w-full aspect-[4/3] md:aspect-auto md:h-[520px] lg:h-[600px] rounded-3xl shadow-[0_8px_30px_-8px_rgba(24, 24, 27,0.35)] overflow-hidden">
             <motion.img
               src={houseImg}
+              srcSet={`${houseImgSmall} 720w, ${houseImg} 1280w`}
+              sizes="(min-width: 768px) 90vw, 100vw"
               alt="Modern house"
               width={1280}
               height={1043}
@@ -724,7 +742,11 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
       </div>
       </section>
 
-      <ExploreFiltersDialog isOpen={isMobileSearchOpen} onClose={() => setIsMobileSearchOpen(false)} />
+      {isMobileSearchOpen && (
+        <Suspense fallback={null}>
+          <ExploreFiltersDialog isOpen={isMobileSearchOpen} onClose={() => setIsMobileSearchOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -7,8 +7,11 @@ import fetch from 'node-fetch'
 import path from 'path'
 import { getTourConfig } from './tour-config'
 import { inferListingCountry, isAfricanCountry } from '../shared/africa'
-import { presentListings } from './place-listings'
+import { presentListings, withTidyListings } from './place-listings'
+import { listingProblems, tidyListing, tidyListingLocation, tidyListingTitle } from '../shared/listing-text'
 import { placePagePaths, populatedPlaces } from './place-pages'
+import { areaPagePaths, buildAreas } from '../shared/areas'
+import { NOINDEX_HEADER_VALUE, hasLiveBankSales, partnerCountryHasContent, partnerCountryParam } from './thin-pages'
 import * as dropboxStorage from './dropbox-storage'
 import { request as request7 } from 'undici'
 
@@ -57,11 +60,13 @@ import { registerKevinKnowledgeRoutes } from './gene/kevin-knowledge'
 import { registerTourHealthRoutes, scheduleTourHealthAtStartup } from './gene/tour-health'
 import { registerAuctionRoutes, startAuctionService } from './gene/auctions'
 import { registerPaymentSettingsRoutes } from './gene/payment-settings'
-import { registerPartnerProgramRoutes, startPartnerProgramService } from './gene/partner-program'
+import { countriesWithPublicPartners, registerPartnerProgramRoutes, startPartnerProgramService } from './gene/partner-program'
 import { registerCryptoBuyRoutes } from './gene/crypto-buy'
+import { registerUsdRateRoutes } from './fx/usd-rates'
 import { startOwnerAssistantService } from './gene/owner-assistant'
 import { registerDataRequestRoutes } from './gene/data-requests'
 import { programForAllCountries } from '../shared/partner-program'
+import { worldCountryByParam } from '../shared/world'
 import { registerGeneIngestionRoutes } from './gene/ingestion'
 import { registerGeneAnalyticsRoutes } from './gene/analytics'
 import { registerGeneLearningLoopRoutes } from './gene/learning-loop'
@@ -86,6 +91,7 @@ import { registerAgentWhatsappOnboardingRoutes } from './gene/agent-whatsapp-onb
 import { registerTourAccessPassRoutes, issuePass } from './gene/tour-access-pass'
 import { registerSimilarPropertiesPassRoutes } from './gene/similar-properties-pass'
 import { registerPersonalAgentRoutes } from './gene/personal-agent'
+import { registerKevinAlertRoutes } from './gene/kevin-alerts'
 import { registerAfricaMediaFeedRoutes } from './gene/africa-media-feed'
 import { registerAiWorkforceRoutes } from './gene/ai-workforce'
 import { registerReferralRewardsRoutes } from './gene/referral-rewards'
@@ -100,6 +106,7 @@ import { registerSelfServeListingRoutes } from './gene/self-serve-listing'
 import { registerWhatsappGrowthRoutes } from './gene/whatsapp-growth'
 import { registerBoostPlacementRoutes, getActiveBoostsSortedByAmount } from './gene/boost-placement'
 import { registerListingTrustRoutes } from './gene/listing-trust'
+import { registerListingPhotoRoutes } from './gene/listing-photos'
 import { registerRumRoutes } from './gene/rum'
 import { registerCountrySpotRoutes, startCountrySpotService } from './gene/country-spots'
 import { registerSuccessFeeRoutes } from './gene/success-fee'
@@ -272,11 +279,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
     })
 
+    // GET /api/areas: the neighbourhoods named in listings' own locations, with facts counted from those listings (area guides, map search).
+    app.get('/api/areas', async (_req, res) => {
+        try {
+            const properties = (await storage.getAllProperties()).filter(isPubliclyVisibleProperty)
+            res.set('Cache-Control', 'public, max-age=300').json(buildAreas(properties))
+        } catch (error) {
+            console.error('[areas] Failed to build areas:', error)
+            res.status(500).json({ message: 'Failed to load areas' })
+        }
+    })
+
     // Every public page we want found: the sitemap and the IndexNow submitter both use this list.
     async function publicSitemapEntries() {
         const base = getCanonicalBaseUrl()
-        const staticEntries = getStaticSitemapEntries(base)
         const properties = (await storage.getAllProperties()).filter(isPubliclyVisibleProperty)
+        // The bank-sales list is only worth indexing once it has an auction on it.
+        const showBankSales = hasLiveBankSales(properties)
+        const staticEntries = getStaticSitemapEntries(base).filter((e) => showBankSales || !e.loc.endsWith('/bank-sales'))
         const propertyEntries = properties.filter((p) => isValidSitemapPropertyId(p.id)).map((p) =>
             propertyToSitemapEntry(base, {
                 id: p.id,
@@ -290,9 +310,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             changefreq: 'daily',
             priority: '0.8',
         }))
-        // One page per country for the partner programme: its own fee, requirements and laws.
-        const partnerEntries = programForAllCountries().map((c) => ({ loc: `${base}/become-a-partner/${c.slug}`, changefreq: 'monthly', priority: '0.4' }))
-        return [...staticEntries, ...placeEntries, ...partnerEntries, ...propertyEntries]
+        // One guide per neighbourhood that really has homes (/areas/uganda/kyanja).
+        const areaEntries = areaPagePaths(buildAreas(properties)).map((path) => ({ loc: `${base}${path}`, changefreq: 'daily', priority: '0.7' }))
+        // The partner programme has a page for every country, but only the ones with partners or homes have anything of
+        // their own to say; the other couple of hundred are near-copies and stay out of the sitemap (see server/thin-pages.ts).
+        const partnerCountries = countriesWithPublicPartners()
+        const homeCountries = new Set(populatedPlaces(properties).map((c) => c.code))
+        const partnerEntries = programForAllCountries()
+            .filter((c) => partnerCountryHasContent(c.code, partnerCountries, homeCountries))
+            .map((c) => ({ loc: `${base}/become-a-partner/${c.slug}`, changefreq: 'monthly', priority: '0.4' }))
+        return [...staticEntries, ...placeEntries, ...areaEntries, ...partnerEntries, ...propertyEntries]
     }
 
     app.get('/sitemap.xml', async (_req, res) => {
@@ -337,10 +364,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Finished HTML for crawlers (search engines, AI crawlers, link-preview bots) that
     // don't run the SPA's JavaScript. No-ops for everyone else. See
     // server/crawler-pages.ts for why this exists.
-    registerCrawlerRoutes(app, storage)
+    // Thin pages stay open to people but ask search engines not to index them (server/thin-pages.ts). Runs before the
+    // crawler pages and the app, so the header goes out with whichever of them answers.
+    app.use(async (req: Request, res: Response, next: NextFunction) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+        try {
+            const param = partnerCountryParam(req.path)
+            if (param !== null) {
+                const country = worldCountryByParam(param)
+                const properties = (await storage.getAllProperties()).filter(isPubliclyVisibleProperty)
+                const homeCountries = new Set(populatedPlaces(properties).map((c) => c.code))
+                if (!country || !partnerCountryHasContent(country.code, countriesWithPublicPartners(), homeCountries)) res.set('X-Robots-Tag', NOINDEX_HEADER_VALUE)
+            } else if (req.path.replace(/\/+$/, '') === '/bank-sales') {
+                const properties = (await storage.getAllProperties()).filter(isPubliclyVisibleProperty)
+                if (!hasLiveBankSales(properties)) res.set('X-Robots-Tag', NOINDEX_HEADER_VALUE)
+            }
+        } catch (err) {
+            // Never block a page over this; it just goes out without the header.
+            console.error('[thin-pages] could not check page content:', err)
+        }
+        next()
+    })
+    registerCrawlerRoutes(app, withTidyListings(storage))
 
     // Open listings API and MCP server, so AI assistants can search the platform and send people to it (docs/AI_DISCOVERY.md).
-    registerAiDiscoveryRoutes(app, storage)
+    registerAiDiscoveryRoutes(app, withTidyListings(storage))
     registerAndroidAppRoutes(app)
 
     // Apply no-cache middleware to all API routes
@@ -736,7 +784,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 Pragma: 'no-cache',
                 Expires: '0',
-            }).json(recentProperties)
+            }).json(recentProperties.map(tidyListing))
         } catch (error) {
             res.status(500).json({ message: 'Failed to fetch recently added properties' })
         }
@@ -936,7 +984,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 Pragma: 'no-cache',
                 Expires: '0',
-            }).json(property)
+            }).json(tidyListing(property))
         } catch (error) {
             console.error(`[ERROR] Failed to fetch property:`, error)
             res.status(500).json({ message: 'Failed to fetch property' })
@@ -1139,7 +1187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 'Cache-Control': 'no-cache, no-store, must-revalidate',
                 Pragma: 'no-cache',
                 Expires: '0',
-            }).json(properties)
+            }).json(properties.map(tidyListing))
         } catch (error) {
             res.status(500).json({ message: 'Failed to filter properties' })
         }
@@ -1651,6 +1699,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (!propertyData.title || !propertyData.location) {
                 return res.status(400).json({ message: 'Title and location are required' })
             }
+            // New listings are saved with a tidy title and place, and checked before they go live.
+            propertyData.title = tidyListingTitle(propertyData.title)
+            propertyData.location = tidyListingLocation(propertyData.location)
+            const problems = listingProblems(propertyData)
+            if (problems.length) {
+                return res.status(400).json({ message: problems[0].message, problems })
+            }
 
             for (const f of ['payoutPhone', 'payoutName', 'payoutPhoneVerifiedAt', 'videos', 'promoVideo']) delete propertyData[f]
             const property = await storage.createProperty(propertyData)
@@ -1692,8 +1747,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (req.body?.tourUrl && !isSafeTourUrl(req.body.tourUrl)) {
                 return res.status(400).json({ message: 'The tour link must be an https address or one of our own tour files.' })
             }
+            // An edit is checked like a new listing, but only for the fields it changes.
+            const changes = { ...(req.body ?? {}) }
+            if (typeof changes.title === 'string') changes.title = tidyListingTitle(changes.title)
+            if (typeof changes.location === 'string') changes.location = tidyListingLocation(changes.location)
+            const problems = listingProblems(changes, { partial: true })
+            if (problems.length) {
+                return res.status(400).json({ message: problems[0].message, problems })
+            }
             // Ownership, paid placement and the visitor-trust numbers are not for owners to set.
-            const updatedProperty = await storage.updateProperty(id, stripAdminOnlyFields(req.body ?? {}, req.user as any))
+            const updatedProperty = await storage.updateProperty(id, stripAdminOnlyFields(changes, req.user as any))
 
             if (!updatedProperty) {
                 console.log(`[DEBUG] Property with ID ${id} not found for update`)
@@ -2850,6 +2913,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerPaymentSettingsRoutes(app)
     registerPartnerProgramRoutes(app)
     registerCryptoBuyRoutes(app)
+    registerUsdRateRoutes(app)
     startPartnerProgramService()
     startOwnerAssistantService()
     registerDataRequestRoutes(app)
@@ -2878,6 +2942,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerTourAccessPassRoutes(app, requireStrictAdmin)
     registerSimilarPropertiesPassRoutes(app)
     registerPersonalAgentRoutes(app)
+    registerKevinAlertRoutes(app)
     registerReferralRewardsRoutes(app, requireStrictAdmin)
     registerListingEarningsRoutes(app, requireStrictAdmin)
     registerBuildingRecommendationRoutes(app)
@@ -2894,6 +2959,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // an existing route or table.
     registerBoostPlacementRoutes(app, requireStrictAdmin)
     registerListingTrustRoutes(app, requireStrictAdmin)
+    registerListingPhotoRoutes(app)
     registerRumRoutes(app)
     registerCountrySpotRoutes(app)
     startCountrySpotService()

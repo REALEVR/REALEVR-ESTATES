@@ -8,31 +8,32 @@ import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import AnimatedLayout from '@/components/layout/AnimatedLayout'
 import Home from '@/pages/Home'
-import PropertyPage from '@/pages/PropertyPage'
-import BnBsPage from '@/pages/BnBsPage'
-import RentalUnitsPage from '@/pages/RentalUnitsPage'
-import ForSalePage from '@/pages/ForSalePage'
-import BankSalesPage from '@/pages/BankSalesPage'
-import NotFound from '@/pages/not-found'
-import AuthPage from '@/pages/auth-page'
-import TestPage from '@/pages/TestPage' // Added test page
 import { AuthProvider, useAuth } from '@/hooks/use-auth'
 import { PaymentProvider } from '@/contexts/PaymentContext'
 import { ProtectedAdminRoute } from './lib/protected-admin-route'
-import Hero from './components/home/Hero'
 import ScrollToTop from './components/ui/ScrollToTop'
-import IoTecGateway, { IoTecGatewayLight } from './components/payment/io-tech/layoutGate'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { paymentEmitter } from './lib/iotec-paymentpatch'
-import IotechMetricCounterPaymentHandle from './components/payment/sio-iotech'
 import FxRoot from './components/fx/FxRoot'
 import ErrorBoundary from '@/components/layout/ErrorBoundary'
 import CookieConsentBanner from '@/components/layout/CookieConsentBanner'
 import PlaceBar from '@/components/PlaceBar'
 import { PlaceProvider } from '@/lib/place'
 import MobileTabBar from '@/components/layout/MobileTabBar'
+import WhenIdle from '@/components/layout/WhenIdle'
 
-// Pages are fetched when someone goes to them, so the first visit downloads only what it needs.
+// Pages are fetched when someone goes to them, so the first visit downloads only what it needs. Only the home page is in
+// the first download; every other page, including the listing pages, arrives as its own small file.
+const PropertyPage = lazy(() => import('@/pages/PropertyPage'))
+const BnBsPage = lazy(() => import('@/pages/BnBsPage'))
+const RentalUnitsPage = lazy(() => import('@/pages/RentalUnitsPage'))
+const ForSalePage = lazy(() => import('@/pages/ForSalePage'))
+const BankSalesPage = lazy(() => import('@/pages/BankSalesPage'))
+const NotFound = lazy(() => import('@/pages/not-found'))
+const AuthPage = lazy(() => import('@/pages/auth-page'))
+const TestPage = lazy(() => import('@/pages/TestPage'))
+// The payment sheet only appears after someone starts paying.
+const IoTecGatewayLight = lazy(() => import('./components/payment/io-tech/layoutGate').then((m) => ({ default: m.IoTecGatewayLight })))
 const MembershipPage = lazy(() => import('@/pages/MembershipPage'))
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'))
 const TermsOfService = lazy(() => import('@/pages/TermsOfService'))
@@ -41,6 +42,7 @@ const RefundPolicy = lazy(() => import('@/pages/RefundPolicy'))
 const ComingSoonPage = lazy(() => import('@/pages/ComingSoonPage'))
 const RentRail = lazy(() => import('@/pages/RentRail'))
 const Developers = lazy(() => import('@/pages/Developers'))
+const AiAssistantsPage = lazy(() => import('@/pages/AiAssistantsPage'))
 const RentRailCallback = lazy(() => import('@/pages/RentRailCallback'))
 const RentRailLandlordConfirm = lazy(() => import('@/pages/RentRailLandlordConfirm'))
 const HostResponsibly = lazy(() => import('@/pages/HostResponsibly'))
@@ -98,6 +100,9 @@ const LegalCenter = lazy(() => import('@/pages/LegalCenter'))
 const PartnersPage = lazy(() => import('@/pages/PartnersPage'))
 const AdminRecommendations = lazy(() => import('@/pages/AdminRecommendations'))
 const PlaceHomesPage = lazy(() => import('@/pages/PlaceHomesPage'))
+const MapSearchPage = lazy(() => import('@/pages/MapSearchPage'))
+const AreasIndexPage = lazy(() => import('@/pages/AreasIndexPage'))
+const AreaGuidePage = lazy(() => import('@/pages/AreaGuidePage'))
 const RecommendPlacePage = lazy(() => import('@/pages/RecommendPlacePage'))
 const AdminAnalytics = lazy(() => import('@/pages/AdminAnalytics'))
 const AdminBroadcast = lazy(() => import('@/pages/AdminBroadcast'))
@@ -133,6 +138,7 @@ function Router() {
             <Route path="/pay-rent/:token" component={RentRail} />
             <Route path="/rentrail/landlord/:token" component={RentRailLandlordConfirm} />
             <Route path="/developers" component={Developers} />
+            <Route path="/ai-assistants" component={AiAssistantsPage} />
             <Route path="/rentrail/callback" component={RentRailCallback} />
 
             {/* Legal and Information Pages */}
@@ -198,6 +204,9 @@ function Router() {
             <Route path="/list-your-property" component={ListYourPropertyPage} />
             <Route path="/recommend-a-place" component={RecommendPlacePage} />
             <Route path="/homes/:country/:city?" component={PlaceHomesPage} />
+            <Route path="/map" component={MapSearchPage} />
+            <Route path="/areas" component={AreasIndexPage} />
+            <Route path="/areas/:country/:area" component={AreaGuidePage} />
 
             <Route path="/dashboard" component={UserDashboard} />
 
@@ -345,34 +354,37 @@ function AppShell() {
                 </main>
                 {/* <IotechMetricCounterPaymentHandle/> */}
                 {gateway && (
+                    <Suspense fallback={null}>
                     <IoTecGatewayLight
                         source={gateway.source}
                         accessToken={gateway.accessToken}
                         amount={gateway.amount}
                         onClose={() => setGateway(null)}
                     />
+                    </Suspense>
                 )}
                 <Footer />
             </div>
-            {/* Floating helpers load after the page itself, so they never hold up the first paint. */}
-            <Suspense fallback={null}>
+            {/* Floating helpers wait until the page and its photos have loaded (WhenIdle), so on slow mobile data they
+                never compete with what the visitor came to see. */}
+            <WhenIdle>
                 <AgentLauncher />
-            </Suspense>
+            </WhenIdle>
             <FxRoot />
-            <Suspense fallback={null}>
+            <WhenIdle>
                 <KevinOrb />
                 <WhatsAppFab />
-            </Suspense>
+            </WhenIdle>
             <ScrollToTop />
-            <Suspense fallback={null}>
+            <WhenIdle>
                 <WhatsAppNumberPrompt />
                 <SignupNudgeGate />
-            </Suspense>
+            </WhenIdle>
             <CookieConsentBanner />
             <MobileTabBar />
-            <Suspense fallback={null}>
+            <WhenIdle>
                 <AmbientSoundToggle />
-            </Suspense>
+            </WhenIdle>
         </>
     )
 }

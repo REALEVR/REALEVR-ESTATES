@@ -7,7 +7,13 @@
 // so this never caches API responses (anything under /api/). It only
 // caches a small shell of static assets, network-first, so a stale asset
 // never blocks a real update.
-const CACHE_NAME = "realevr-shell-v1";
+const CACHE_NAME = "realevr-shell-v2";
+// Built files under /assets/ have a content hash in their name, so a given address never changes. They are served from
+// this cache first: a returning visitor on slow mobile data opens the site without downloading the scripts, styles, fonts
+// and pictures again. A new deploy has new names, which are fetched once and cached. Old ones are trimmed so the cache
+// stays small on a cheap phone.
+const ASSET_CACHE = "realevr-assets-v1";
+const MAX_ASSET_ENTRIES = 120;
 const SHELL_ASSETS = ["/", "/favicon.ico", "/site.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +27,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== ASSET_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -66,6 +72,11 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
   if (event.request.method !== "GET") return;
 
+  if (url.origin === self.location.origin && url.pathname.startsWith("/assets/")) {
+    event.respondWith(cacheFirstAsset(event.request));
+    return;
+  }
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -88,3 +99,22 @@ self.addEventListener("fetch", (event) => {
       })
   );
 });
+
+async function cacheFirstAsset(request) {
+  const cache = await caches.open(ASSET_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  // Only keep complete, successful answers; a 404 or an error page must never be served later as a script.
+  if (response.ok && response.status === 200) {
+    cache.put(request, response.clone()).then(() => trimAssetCache(cache)).catch(() => {});
+  }
+  return response;
+}
+
+async function trimAssetCache(cache) {
+  const keys = await cache.keys();
+  const excess = keys.length - MAX_ASSET_ENTRIES;
+  // cache.keys() lists entries oldest first, so the files of earlier deploys go first.
+  for (let i = 0; i < excess; i++) await cache.delete(keys[i]);
+}

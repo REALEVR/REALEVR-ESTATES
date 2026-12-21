@@ -65,6 +65,7 @@ import type { Express, Request, Response } from 'express'
 import { nanoid } from 'nanoid'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
+import { tidyListingLocation, tidyListingTitle } from '../../shared/listing-text'
 import { hashPassword } from '../auth'
 import { sendWhatsAppMessage } from './whatsapp'
 import { normalizePhone, findLinkByPhone, linkPhoneToUser } from './whatsapp-concierge'
@@ -479,8 +480,8 @@ export function registerSelfServeListingRoutes(app: Express): void {
             const { userId, isNewAccount } = await getOrCreateAgentUser(submission)
 
             const property = await storage.createProperty({
-                title: submission.draft.title,
-                location: submission.draft.location,
+                title: tidyListingTitle(submission.draft.title) || submission.draft.title,
+                location: tidyListingLocation(submission.draft.location) || submission.draft.location,
                 price: submission.draft.price,
                 currency: submission.draft.currency ?? 'UGX',
                 country: submission.draft.country ?? DEFAULT_COUNTRY,

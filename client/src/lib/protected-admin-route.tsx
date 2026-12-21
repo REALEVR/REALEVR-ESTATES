@@ -1,8 +1,9 @@
 import { useAuth } from '@/hooks/use-auth'
 import { Loader2 } from 'lucide-react'
-import { useEffect } from 'react'
+import { lazy, useEffect } from 'react'
 import { Redirect, Route } from 'wouter'
-import AdminDashboardLayout from '@/components/admin/AdminDashboardLayout'
+// The admin chrome only loads for signed-in admins and agents, inside the router's Suspense boundary.
+const AdminDashboardLayout = lazy(() => import('@/components/admin/AdminDashboardLayout'))
 
 export function ProtectedAdminRoute({
     path,

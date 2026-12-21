@@ -7,6 +7,7 @@ import { openKevin } from "@/components/kevin/kevinEvents";
 import GoogleMapFrame from "@/components/maps/GoogleMapFrame";
 import { directionsUrl, hasPin, openUrl } from "@/lib/googleMaps";
 import PropertyDetails from "@/components/property/PropertyDetails";
+import PhotoGallery from "@/components/property/PhotoGallery";
 import { Button } from "@/components/ui/button";
 import { useProperty, trackPropertyView } from "@/hooks/usePropertyData";
 import { queryClient } from "@/lib/queryClient";
@@ -298,6 +299,8 @@ export default function PropertyPage() {
                 {showMap ? "360° tour" : "Map"}
               </button>
             </div>
+            {/* Every photo of the home (cover plus the room photos its tour holds), when there is more than one. */}
+            <PhotoGallery propertyId={propertyId} title={(property as Property).title} />
           </div>
           
           <div className="lg:w-1/2">

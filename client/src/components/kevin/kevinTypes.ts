@@ -9,6 +9,10 @@ export interface KevinCard {
   bedrooms: number
   category: string
   imageUrl: string
+  /** Optional (ARIES): one sentence on why this home was picked, from its own listing details. */
+  why?: string
+  /** Optional (ARIES): 'alternative' when it was found by loosening what the visitor asked for. */
+  match?: 'exact' | 'alternative'
 }
 
 /** What Kevin did besides talking (server/gene/kevin-actions.ts KevinAction). */

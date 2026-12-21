@@ -19,7 +19,7 @@ import { useKevinVoice } from './useKevinVoice'
 import { regionalTag } from './propertyTalk'
 import { usePlace } from '@/lib/place'
 import { useAmbientListening } from './useAmbientListening'
-import { isAboutProperties, isWakePhrase, isWakeOnly, isSmallTalk } from './propertyTalk'
+import { isWakePhrase, isWakeOnly, isSmallTalk } from './propertyTalk'
 import { describeFilters, filtersToSearch, hasFilters, type PropertyFilters } from '@shared/property-filters'
 import { interestText, recordInterest, useKevinWhatsapp, whatsappHref } from './useKevinWhatsapp'
 import Orb from './Orb'
@@ -63,8 +63,9 @@ const ASKED_KEY = 'realevr_kevin_asked_language' // per browser session: has he 
 const LANGUAGE_QUESTION = 'Hello, I’m Kevin, your guide to RealEVR Estates. Which language would you like to speak?'
 const MUTED_KEY = 'realevr_kevin_muted'
 const SESSION_KEY = 'realevr_gene_chat_session_id' // shared with the older widget so a thread survives
-const HANDSFREE_KEY = 'realevr_kevin_handsfree' // '0' once the visitor switched hands-free off; otherwise it starts on arrival
-const MIC_ASKED_KEY = 'realevr_kevin_mic_asked' // '1' once we have opened the microphone (so the browser's question is asked once, ever)
+/** After Kevin speaks (or "Talk to Kevin" is pressed), how long the visitor may carry on without saying his name again. */
+const FOLLOW_UP_MS = 90_000
+const HANDSFREE_KEY = 'realevr_kevin_handsfree' // '1' once the visitor turned hands-free on, '0' once they turned it off; it never starts on its own
 const INTAKE_KEY = 'realevr_kevin_intake' // 'done' once he has what he needs from this visitor (or they said no)
 
 // Same rule the server applies before putting a language name into the AI's
@@ -713,6 +714,9 @@ export default function KevinOrb() {
     }
     writeStore(HANDSFREE_KEY, '1')
     setHandsFreeOn(true)
+    // Pressing "Talk to Kevin" is calling him: the next sentence needs no "Hey Kevin".
+    exchangedRef.current = true
+    lastKevinAtRef.current = Date.now()
     setTouched(true) // this press is the gesture that lets sound play
     setConsentOpen(false)
     setChangingLanguage(false)
@@ -813,25 +817,19 @@ export default function KevinOrb() {
   }, [say])
 
   // ---- Hands-free ----------------------------------------------------------
-  // Listening starts on arrival, and the browser's microphone question is asked ONCE: the first time
-  // we open the microphone we note it (MIC_ASKED_KEY), and on every later visit we start only if the
-  // browser has already said yes, so nobody is asked again (or sees a prompt on a "not now"). A blocked
-  // microphone is left alone. It reacts only to talk about property or to his name (see
-  // useAmbientListening), the server keeps only real-estate conversation (see server/gene/chat.ts),
-  // the orb's badge shows whenever the microphone is open, and the toggle turns it off for good.
+  // Opt-in, like a "Hey Siri" switch: the microphone never opens on arrival for someone who has not turned hands-free on
+  // (the toggle, the consent card, "Talk to Kevin" or the command centre). Once they have (HANDSFREE_KEY = '1'), later
+  // visits resume it only if the browser already allows the microphone, so nobody sees a surprise prompt. While on,
+  // Kevin wakes only when called by name ("Hey Kevin", see useAmbientListening below), the orb's badge shows whenever
+  // the microphone is open, and the toggle turns it off for good.
   useEffect(() => {
-    if (readStore(HANDSFREE_KEY) === '0') return
+    if (readStore(HANDSFREE_KEY) !== '1') return
     if (!voice.canListen) return
     let cancelled = false
-    const startOnce = () => {
-      if (cancelled) return
-      if (readStore(MIC_ASKED_KEY) === '1') return // asked on an earlier visit and not allowed since: never again
-      writeStore(MIC_ASKED_KEY, '1')
-      setHandsFreeOn(true) // the browser asks here, once
-    }
     const permissions = (navigator as any).permissions
     if (!permissions?.query) {
-      startOnce()
+      // No way to ask quietly: wait for their first tap (see retryAfterTap) rather than prompting on load.
+      retryAfterTap.current = true
       return
     }
     permissions
@@ -839,9 +837,11 @@ export default function KevinOrb() {
       .then((status: PermissionStatus) => {
         if (cancelled) return
         if (status.state === 'granted') setHandsFreeOn(true)
-        else if (status.state === 'prompt') startOnce()
+        else if (status.state === 'prompt') retryAfterTap.current = true
       })
-      .catch(() => startOnce())
+      .catch(() => {
+        retryAfterTap.current = true
+      })
     return () => {
       cancelled = true
     }
@@ -868,7 +868,7 @@ export default function KevinOrb() {
       setNeedsTap(false)
       say(waiting.text, waiting.target)
     }
-    if (retryAfterTap.current && readStore(HANDSFREE_KEY) !== '0') {
+    if (retryAfterTap.current && readStore(HANDSFREE_KEY) === '1') {
       retryAfterTap.current = false
       setHandsFreeOn(true)
     }
@@ -940,8 +940,9 @@ export default function KevinOrb() {
 
   const ambient = useAmbientListening({
     enabled: handsFreeOn && voice.canListen,
-    // About property, or a follow-up within a minute and a half of something he said. The server still decides whether to answer.
-    relevant: (text) => isWakePhrase(text) || isAboutProperties(text) || (exchangedRef.current && Date.now() - lastKevinAtRef.current < 90_000),
+    // Called by name ("Hey Kevin, ..."), or a follow-up within a minute and a half of something he said (or of the visitor
+    // pressing "Talk to Kevin"), or anything while the command centre is open. Other talk in the room is let go.
+    relevant: (text) => isWakePhrase(text) || hudOpenRef.current || (exchangedRef.current && Date.now() - lastKevinAtRef.current < FOLLOW_UP_MS),
     // Kevin is already in the middle of something (hearing you, thinking, talking): the mic is his.
     paused: busy || voice.speaking || voice.listening || phase !== 'idle',
     bcp47: tagFor(lang ?? languageFromBrowser()),

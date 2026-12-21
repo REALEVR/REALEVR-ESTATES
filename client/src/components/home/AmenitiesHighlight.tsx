@@ -44,7 +44,7 @@ export default function AmenitiesHighlight() {
   const offeredAmenities = amenities.filter((a) => {
     const key = norm(a.name);
     if (!key) return false;
-    for (const o of offered) if (o === key || o.includes(key) || key.includes(o)) return true;
+    for (const o of Array.from(offered)) if (o === key || o.includes(key) || key.includes(o)) return true;
     return false;
   });
 

@@ -31,7 +31,7 @@ export function securityHeaders(): RequestHandler {
 // Cross-origin access
 // ---------------------------------------------------------------------------
 
-function allowedOrigins(): Set<string> {
+export function allowedOrigins(): Set<string> {
     const set = new Set<string>(['https://estates.realevr.com', 'https://realevr.com', 'https://www.realevr.com'])
     for (const v of [process.env.BASE_URL, process.env.PUBLIC_URL, process.env.SITE_URL]) {
         try {

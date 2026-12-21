@@ -1,0 +1,36 @@
+{
+  "name": "realevr-estates",
+  "version": "1.1.0",
+  "description": "Search real, available homes in Africa, each with a 360° virtual tour: rentals, furnished BnBs, homes for sale and bank sales.",
+  "author": {
+    "name": "RealEVR Estates",
+    "email": "support@realevr.com",
+    "url": "https://estates.realevr.com"
+  },
+  "homepage": "https://estates.realevr.com/ai-assistants",
+  "keywords": ["real estate", "rentals", "homes", "Africa", "Uganda", "Kenya", "virtual tour"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RealEVR Estates",
+        "shortDescription": "Find homes with 360° tours",
+        "longDescription": "Search the homes that are available on RealEVR Estates right now: long-term rentals, furnished short stays (BnBs), homes for sale and bank sales across Uganda, Kenya and other African countries. Ask in plain words, such as \"a two bedroom apartment in Kololo under 3 million shillings a month\", and get real listings with price, place, rooms and amenities. Every home links to its RealEVR page, where you can walk through the 360° virtual tour, see the photos and map, and contact the owner. You can also ask which cities have homes, and general questions about renting, buying and property rules in African countries, answered from published sources. Free, and no account is needed. It only reads listings: it cannot book, pay or message anyone.",
+        "developerName": "RealEVR Estates",
+        "category": "Lifestyle",
+        "capabilities": ["Search available homes", "Listing details", "Places with homes", "Property facts and news"],
+        "websiteURL": "https://estates.realevr.com",
+        "supportURL": "https://estates.realevr.com/contact",
+        "privacyPolicyURL": "https://estates.realevr.com/privacy",
+        "termsOfServiceURL": "https://estates.realevr.com/terms",
+        "defaultPrompt": [
+          "Find a two bedroom apartment in Kololo under 3 million shillings a month",
+          "Show me furnished BnBs in Nairobi",
+          "Which cities have homes listed?"
+        ],
+        "brandColor": "#111111",
+        "composerIcon": "./assets/composer-icon.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}

@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Home, Landmark, LayoutGrid, Sparkles, Star, SlidersHorizontal, Sofa, Tag } from "lucide-react";
-import ExploreFiltersDialog from "./ExploreFiltersDialog";
+import { useHasBankSales } from "@/hooks/usePropertyData";
+// Loaded only when first opened, so it is not part of the first download.
+const ExploreFiltersDialog = lazy(() => import("./ExploreFiltersDialog"));
 
 /**
  * The browse row: icon over label, swipeable on a phone, an underline on the one you are in
@@ -22,12 +24,15 @@ const CHIPS = [
 export default function FilterBar() {
   const [location] = useLocation();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // No chip for bank sales until one is live: an empty auction page is a dead end.
+  const hasBankSales = useHasBankSales();
+  const chips = CHIPS.filter((c) => c.href !== "/bank-sales" || hasBankSales);
 
   return (
     <section className="sticky top-16 z-30 -mx-4 border-b border-border bg-background/90 backdrop-blur-xl sm:-mx-6 md:top-20 lg:-mx-8" aria-label="Browse by type">
       <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-4 md:px-8">
         <nav className="chip-nav min-w-0 flex-1" aria-label="Kinds of home">
-          {CHIPS.map(({ href, label, icon: Icon }) => {
+          {chips.map(({ href, label, icon: Icon }) => {
             const active = location === href;
             return (
               <Link
@@ -56,7 +61,11 @@ export default function FilterBar() {
           <span className="sr-only sm:hidden">Filters</span>
         </button>
       </div>
-      <ExploreFiltersDialog isOpen={filtersOpen} onClose={() => setFiltersOpen(false)} />
+      {filtersOpen && (
+        <Suspense fallback={null}>
+          <ExploreFiltersDialog isOpen={filtersOpen} onClose={() => setFiltersOpen(false)} />
+        </Suspense>
+      )}
     </section>
   );
 }
