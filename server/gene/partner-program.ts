@@ -321,6 +321,17 @@ function allListings(includeClosed = false) {
     return [...custom.sort((a, b) => b.id - a.id), ...builtIn]
 }
 
+/** ISO codes of the countries that have at least one approved partner shown publicly (their country page has real content). */
+export function countriesWithPublicPartners(): Set<string> {
+    const now = Date.now()
+    return new Set(
+        rows
+            .apps()
+            .filter((a) => a.status === 'approved' && a.publicListing && (!a.activeUntil || Date.parse(a.activeUntil) > now))
+            .map((a) => a.country),
+    )
+}
+
 function publicPartnersIn(code: string) {
     const now = Date.now()
     return rows

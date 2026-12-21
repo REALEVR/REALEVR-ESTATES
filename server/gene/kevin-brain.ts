@@ -719,7 +719,7 @@ export async function converse(input: BrainInput): Promise<BrainResult> {
     if (place && !lead?.country) update.country = place.country
     if (sig.usdBudget && !update.budget) update.budget = message.match(/(?:\$|usd)\s?[\d,]+(?:\.\d+)?|[\d,]+(?:\.\d+)?\s?(?:usd|dollars?)/i)?.[0]?.trim()
 
-    const merged: Partial<KevinLead> = { ...lead, ...update, ...wants }
+    const merged: Partial<KevinLead> = { ...lead, ...update, alerts: lead?.alerts, ...wants }
     const asked = { ...(lead?.asks ?? {}) }
     const result: BrainResult = { reply: '', update, action: null, results: [], whatsapp: false, handoff: false }
     const lines: string[] = []
@@ -790,7 +790,7 @@ export async function converse(input: BrainInput): Promise<BrainResult> {
         result.search = { query, total: found.dropped ? 0 : found.total }
         if (!found.total) {
             lines.push(
-                `I do not have anything like that right now. ${overview(snap, money)} I have noted exactly what you are after so the team can add it.`,
+                `I do not have anything like that right now. ${overview(snap, money)} I have noted exactly what you are after so the team can add it.${lead?.alerts?.on ? '' : ' Say "alert me" and I will let you know when one is listed.'}`,
             )
         } else {
             result.results = found.cards
@@ -812,7 +812,7 @@ export async function converse(input: BrainInput): Promise<BrainResult> {
                     category: 'Nothing matches exactly, but',
                     amenities: `None of the matching homes lists ${query.amenities?.join(' and ') ?? 'that'}, but as an alternative`,
                 }
-                lines.push(`${why[found.dropped] ?? 'Nothing matches exactly, but'} I recommend ${describeCard(best)}.${best.why ? ` ${asSentence(best.why)}` : ''} I have noted what you asked for so the team can add more like it.`)
+                lines.push(`${why[found.dropped] ?? 'Nothing matches exactly, but'} I recommend ${describeCard(best)}.${best.why ? ` ${asSentence(best.why)}` : ''} I have noted what you asked for so the team can add more like it.${lead?.alerts?.on ? '' : ' Say "alert me" and I will tell you when an exact match is listed.'}`)
             }
         }
         const later = upcomingNote(snap, { category: wants.category, location: wants.location })

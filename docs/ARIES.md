@@ -126,3 +126,24 @@ npm run build
 npm run check:links
 npm run dev          # needs the usual DynamoDB/AWS env; Kevin's search then runs through ARIES
 ```
+
+## New-listing alerts (Kevin remembers)
+
+Kevin already remembers what each visitor wants: per chat session in the lead record (`kevin-leads.ts`, DynamoDB
+settings table plus a local copy), and for signed-in visitors in their My Agent profile. `server/gene/kevin-alerts.ts`
+adds opt-in alerts on top of that memory:
+
+- **Switching on and off:** only the visitor's own words do this ("alert me", "let me know when one comes up", "stop
+  alerts"). The AI's `[[LEAD]]` token can't. Kevin confirms where the alerts will go, or asks for an email address.
+  When a search has no exact match, he offers alerts.
+- **Matching:** ARIES `meetsRequirements` against the remembered area, category, type, bedrooms and budget (in the
+  visitor's currency). Exact matches only, never relaxed alternatives. A lead with no area, category or type gets no
+  alerts, because it would match everything.
+- **Delivery:** existing channels only. Email goes through `sendEmail` (Resend or SMTP) with a one-tap stop link
+  (`GET /api/kevin/alerts/stop?token=…`, a random token for each visitor). Browser push goes through `sendPushToUser`
+  for signed-in visitors who have allowed notifications. WhatsApp is not used, because Meta only allows approved
+  templates outside the 24-hour window.
+- **Schedule:** hourly at minute 37 (`KEVIN_ALERTS_CRON`; `KEVIN_ALERTS=off` stops it). The job remembers the highest
+  listing id it has seen (`data/gene/kevin_alert_state.json`). The first run only records that starting point, so
+  existing listings are never sent as new. Each home is sent to a visitor at most once, at most three per message.
+- **Tests:** `server/gene/__tests__/kevin-alerts.test.ts`, run by `npm run test:aries`.

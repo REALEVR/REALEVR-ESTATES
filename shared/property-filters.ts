@@ -17,6 +17,8 @@ export interface PropertyFilters {
   currency?: string
   /** Amenity words the listing must list ("parking", "wifi"). Matched loosely against the listing's own amenities. */
   amenities?: string[]
+  /** At least this many bathrooms. */
+  bathrooms?: number
 }
 
 export const TYPE_SYNONYMS: Record<string, string[]> = {
@@ -48,6 +50,21 @@ export const AMENITY_SYNONYMS: Record<string, string[]> = {
   pets: ['pet', 'pets'],
   elevator: ['elevator', 'lift'],
 }
+
+/** The amenities offered as ticks in the search form: the key that travels in the address, and the word people see. */
+export const COMMON_AMENITIES: ReadonlyArray<{ key: string; label: string }> = [
+  { key: 'parking', label: 'Parking' },
+  { key: 'security', label: 'Security' },
+  { key: 'wifi', label: 'Wi-Fi' },
+  { key: 'furnished', label: 'Furnished' },
+  { key: 'water', label: 'Water' },
+  { key: 'generator', label: 'Backup power' },
+  { key: 'garden', label: 'Garden' },
+  { key: 'balcony', label: 'Balcony' },
+  { key: 'pool', label: 'Pool' },
+  { key: 'gym', label: 'Gym' },
+  { key: 'air conditioning', label: 'Air conditioning' },
+]
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^$()|[\]{}\\/]/g, '\\$&')
 /** A whole word (optionally plural), so "ac" does not match "back" and "pool" does not match "Liverpool". */
@@ -106,7 +123,7 @@ const num = (v: string | null): number | undefined => {
 }
 
 export function hasFilters(f: PropertyFilters): boolean {
-  return !!(f.location || f.minPrice || f.maxPrice || f.bedrooms || f.category || f.propertyType || f.amenities?.length)
+  return !!(f.location || f.minPrice || f.maxPrice || f.bedrooms || f.bathrooms || f.category || f.propertyType || f.amenities?.length)
 }
 
 /** The part after "?" of the page address for these filters ("" when there are none). */
@@ -116,6 +133,7 @@ export function filtersToSearch(f: PropertyFilters): string {
   if (f.minPrice) p.set('min', String(f.minPrice))
   if (f.maxPrice) p.set('max', String(f.maxPrice))
   if (f.bedrooms) p.set('beds', String(f.bedrooms))
+  if (f.bathrooms) p.set('baths', String(f.bathrooms))
   if (f.category && FILTER_CATEGORIES.includes(f.category)) p.set('cat', f.category)
   if (f.propertyType && TYPE_SYNONYMS[f.propertyType]) p.set('type', f.propertyType)
   if (f.currency && f.currency !== 'UGX' && /^[A-Z]{3}$/.test(f.currency)) p.set('cur', f.currency)
@@ -133,6 +151,7 @@ export function filtersFromSearch(p: URLSearchParams): PropertyFilters {
     minPrice: num(p.get('min')),
     maxPrice: num(p.get('max')),
     bedrooms: num(p.get('beds')),
+    bathrooms: num(p.get('baths')),
     category: FILTER_CATEGORIES.includes(cat) ? cat : undefined,
     propertyType: TYPE_SYNONYMS[type] ? type : undefined,
     currency: /^[A-Z]{3}$/.test(cur) ? cur : undefined,
@@ -154,6 +173,7 @@ export function matchesFilters(p: Record<string, any>, f: PropertyFilters): bool
     if (f.minPrice && !(Number(p.price) >= f.minPrice)) return false
   }
   if (f.bedrooms && (Number(p.bedrooms) || 0) < f.bedrooms) return false
+  if (f.bathrooms && (Number(p.bathrooms) || 0) < f.bathrooms) return false
   if (f.propertyType) {
     const text = `${p.propertyType ?? ''} ${p.title ?? ''}`.toLowerCase()
     if (!(TYPE_SYNONYMS[f.propertyType] ?? [f.propertyType]).some((w) => text.includes(w))) return false
@@ -182,6 +202,7 @@ export function describeFilters(f: PropertyFilters): string {
   if (f.minPrice && f.maxPrice) s += `, ${money(f.minPrice, cur)} to ${money(f.maxPrice, cur)}`
   else if (f.maxPrice) s += `, up to ${money(f.maxPrice, cur)}`
   else if (f.minPrice) s += `, from ${money(f.minPrice, cur)}`
+  if (f.bathrooms) s += `, ${f.bathrooms}+ bathrooms`
   if (f.amenities?.length) s += ` with ${f.amenities.join(' and ')}`
   return s
 }
