@@ -37,6 +37,9 @@ import GuidesPage from '@/pages/GuidesPage'
 import GuideArticlePage from '@/pages/GuideArticlePage'
 import ComparePage from '@/pages/ComparePage'
 import CompareIndexPage from '@/pages/CompareIndexPage'
+import OffPlanPage from '@/pages/OffPlanPage'
+import OffPlanProjectPage from '@/pages/OffPlanProjectPage'
+import { OFF_PLAN_CITIES, OFF_PLAN_PROJECTS, offPlanPath } from '@shared/off-plan'
 import { GUIDES } from '@shared/guides'
 import { COMPARISONS } from '@shared/compare'
 
@@ -62,7 +65,10 @@ const PAGES: Record<string, ComponentType> = {
     '/partner-terms': PartnerTerms,
     '/guides': GuidesPage,
     '/compare': CompareIndexPage,
+    '/off-plan': OffPlanPage,
 }
+for (const city of Object.keys(OFF_PLAN_CITIES)) PAGES[`/off-plan/${city}`] = OffPlanPage
+for (const p of OFF_PLAN_PROJECTS) PAGES[offPlanPath(p)] = OffPlanProjectPage
 for (const g of GUIDES) PAGES[`/guides/${g.slug}`] = GuideArticlePage
 for (const c of COMPARISONS) PAGES[`/compare/${c.slug}`] = ComparePage
 

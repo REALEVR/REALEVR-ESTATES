@@ -2,6 +2,7 @@
  * Dynamic sitemap generation (sitemaps.org + Google image extension).
  */
 
+import { OFF_PLAN_CHECKED, OFF_PLAN_PROJECTS, offPlanPath } from '../shared/off-plan'
 import { GUIDES } from '../shared/guides'
 import { COMPARE_REVIEWED, COMPARISONS } from '../shared/compare'
 
@@ -53,6 +54,9 @@ const STATIC_PATHS: Array<{ path: string; changefreq: string; priority: string }
     { path: '/bnbs', changefreq: 'daily', priority: '0.9' },
     { path: '/rental-units', changefreq: 'daily', priority: '0.9' },
     { path: '/for-sale', changefreq: 'daily', priority: '0.9' },
+    { path: '/off-plan', changefreq: 'weekly', priority: '0.9' },
+    { path: '/off-plan/kampala', changefreq: 'weekly', priority: '0.8' },
+    { path: '/off-plan/nairobi', changefreq: 'weekly', priority: '0.8' },
     { path: '/bank-sales', changefreq: 'daily', priority: '0.9' },
     { path: '/featured-properties', changefreq: 'daily', priority: '0.9' },
     { path: '/membership', changefreq: 'weekly', priority: '0.6' },
@@ -96,7 +100,8 @@ export function getStaticSitemapEntries(base: string): SitemapUrlEntry[] {
     // Guides carry their own last-updated date, which search engines use to decide when to come back.
     const guides = GUIDES.map((g) => ({ loc: pathToLoc(base, `/guides/${g.slug}`), lastmod: g.updated, changefreq: 'monthly', priority: '0.7' }))
     const compares = COMPARISONS.map((c) => ({ loc: pathToLoc(base, `/compare/${c.slug}`), lastmod: COMPARE_REVIEWED, changefreq: 'monthly', priority: '0.6' }))
-    return [...pages, ...guides, ...compares]
+    const offPlan = OFF_PLAN_PROJECTS.map((p) => ({ loc: pathToLoc(base, offPlanPath(p)), lastmod: OFF_PLAN_CHECKED, changefreq: 'monthly', priority: '0.6' }))
+    return [...pages, ...guides, ...compares, ...offPlan]
 }
 
 /** Rejects ids that would produce broken URLs such as /property/NaN. */

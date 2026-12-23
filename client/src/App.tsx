@@ -28,6 +28,8 @@ const PropertyPage = lazy(() => import('@/pages/PropertyPage'))
 const BnBsPage = lazy(() => import('@/pages/BnBsPage'))
 const RentalUnitsPage = lazy(() => import('@/pages/RentalUnitsPage'))
 const ForSalePage = lazy(() => import('@/pages/ForSalePage'))
+const OffPlanPage = lazy(() => import('@/pages/OffPlanPage'))
+const OffPlanProjectPage = lazy(() => import('@/pages/OffPlanProjectPage'))
 const BankSalesPage = lazy(() => import('@/pages/BankSalesPage'))
 const NotFound = lazy(() => import('@/pages/not-found'))
 const AuthPage = lazy(() => import('@/pages/auth-page'))
@@ -123,6 +125,9 @@ function Router() {
             <Route path="/bank-sales" component={BankSalesPage} />
             <Route path="/rental-units" component={RentalUnitsPage} />
             <Route path="/for-sale" component={ForSalePage} />
+            <Route path="/off-plan" component={OffPlanPage} />
+            <Route path="/off-plan/:city" component={OffPlanPage} />
+            <Route path="/off-plan/:city/:slug" component={OffPlanProjectPage} />
             <Route path="/guides" component={GuidesPage} />
             <Route path="/guides/:slug" component={GuideArticlePage} />
             <Route path="/compare" component={CompareIndexPage} />
