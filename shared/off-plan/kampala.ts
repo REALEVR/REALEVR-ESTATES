@@ -37,12 +37,12 @@ export const KAMPALA_PROJECTS: OffPlanProject[] = [
     },
     {
         slug: 'the-bridge-kololo', name: 'The Bridge Kololo', city: 'kampala', area: 'Kololo', road: 'Impala Avenue', kind: 'apartment',
-        developer: 'VAAL Real Estate', priceFrom: usd(86_000), prices: { 0: 86_000, 1: 125_000, 2: 254_000 }, beds: [0, 1, 2],
+        developer: 'VAAL Real Estate', priceFrom: usd(86_000), prices: { 0: 86_000, 1: 127_000, 2: 254_000 }, beds: [0, 1, 2],
         completion: { label: 'December 2028', year: 2028, month: 12 }, floors: 12, towers: 2, skybridge: true,
         amenities: ['Skybridge café and lounge', 'Heated pool', 'Private cinema', 'Rooftop sunset deck', 'Co-working space', 'Gym'],
         note: 'The developer’s own pages give slightly different starting prices, so confirm the current one.',
         sources: [
-            { name: 'VAAL Real Estate, prices', url: 'https://vaal.co.ug/bridge-the-gap-find-both-luxury-and-simplicity-at-the-bridge-studio-apartments/' },
+            { name: 'VAAL Real Estate, prices', url: 'https://vaal.co.ug/apartments/1-bedroom-apartment-the-bridge-kololo/' },
             { name: 'VAAL Real Estate, project comparison', url: 'https://vaal.co.ug/cadenza-residence-vs-the-bridge-kololo/' },
         ],
     },
