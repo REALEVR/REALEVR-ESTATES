@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, DoorOpen, Loader2, Minus, Plus } from 'lucide-react'
-import { bedsName, type OffPlanProject } from '@shared/off-plan'
+import { bedsName, offPlanTypePrice, type OffPlanProject } from '@shared/off-plan'
 import { buildingModel, type BuildingModel, type HomeSlot } from '@shared/off-plan/layout'
 import { REALEVR_WHATSAPP, waLink } from '@shared/whatsapp-contacts'
 import { Button } from '@/components/ui/button'
@@ -90,6 +90,7 @@ export default function OffPlanExplorer({ project }: { project: OffPlanProject }
     const where = stage.at === 'building' ? '' : levelName(model, stage.tower, stage.level)
     const back = () => setStage((s) => (s.at === 'inside' ? { at: 'floor', tower: s.tower, level: s.level, homeId: s.homeId } : { at: 'building' }))
     const noun = project.kind === 'office' ? 'office' : 'home'
+    const typePrice = home && project.beds.length ? offPlanTypePrice(project, home.beds) : undefined
     const place = `${project.name}, ${project.area}`
     const message = home
         ? `Hi RealEVR, I'm interested in ${place}: ${homeType(project, home).toLowerCase()}, around ${where.toLowerCase()}. Is one available, and at what price?`
@@ -128,7 +129,8 @@ export default function OffPlanExplorer({ project }: { project: OffPlanProject }
                 {home && (
                     <>
                         <HomePlanDrawing home={home} roomId={stage.at === 'inside' ? stage.roomId : undefined} />
-                        {project.sizes?.[home.beds] && <p className="text-sm">Published size: {project.sizes[home.beds]} m²</p>}
+                        {typePrice && <p className="font-display text-xl font-semibold">{typePrice}</p>}
+                        {project.sizes?.[home.beds] && <p className="text-sm">Published size: from {project.sizes[home.beds]} m²</p>}
                     </>
                 )}
                 {stage.at === 'inside' && home && (

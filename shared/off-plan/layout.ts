@@ -32,6 +32,10 @@ const BACK = HOME_DEPTH - FRONT - HALL
 const LIVING_W = 4.8
 const BED_W = 3.4
 const DOOR = 1
+/** How far a home may be narrowed or widened to match a published size before rooms stop making sense. */
+const STRETCH = { min: 0.85, max: 1.6 }
+const STUDIO_W = 6
+const OFFICE_W = 7.5
 const TYPICAL_FLOORS = 14
 const TYPICAL_HOMES = 6
 const MAX_HOMES = 8
@@ -51,8 +55,7 @@ function shell(w: number, doorX: number): Wall[] {
     return [...wallWithDoor(0, 0, w, 0, doorX), { x1: 0, z1: 0, x2: 0, z2: d, kind: 'solid' }, { x1: w, z1: 0, x2: w, z2: d, kind: 'solid' }]
 }
 
-function openPlan(kind: 'studio' | 'office'): HomePlan {
-    const w = kind === 'studio' ? 6 : 7.5
+function openPlan(kind: 'studio' | 'office', w: number): HomePlan {
     const bathW = 2.2
     const front = BACK + HALL
     return {
@@ -74,44 +77,51 @@ function openPlan(kind: 'studio' | 'office'): HomePlan {
 }
 
 /** Living and kitchen run front to back on one side; bedrooms sit along the windows, reached by a hall with bathrooms behind it. */
-function bedroomPlan(beds: number): HomePlan {
-    const w = LIVING_W + beds * BED_W
+function bedroomPlan(beds: number, stretch: number): HomePlan {
+    const livingW = LIVING_W * stretch
+    const bedW = BED_W * stretch
+    const w = livingW + beds * bedW
     const hallZ = BACK
     const bedZ = BACK + HALL
     const hallMid = hallZ + HALL / 2
     const baths = beds > 1 ? 2 : 1
-    const bathW = (w - LIVING_W) / baths
+    const bathW = (w - livingW) / baths
     const bedrooms: Room[] = Array.from({ length: beds }, (_, i) => {
-        const x = LIVING_W + i * BED_W
-        return { id: `bed-${i + 1}`, name: beds === 1 ? 'Bedroom' : i === beds - 1 ? 'Main bedroom' : `Bedroom ${i + 2}`, kind: 'bedroom', x, z: bedZ, w: BED_W, d: FRONT, door: { x: x + 0.8, z: bedZ } }
+        const x = livingW + i * bedW
+        return { id: `bed-${i + 1}`, name: beds === 1 ? 'Bedroom' : i === beds - 1 ? 'Main bedroom' : `Bedroom ${i + 2}`, kind: 'bedroom', x, z: bedZ, w: bedW, d: FRONT, door: { x: x + 0.8, z: bedZ } }
     })
     const bathrooms: Room[] = Array.from({ length: baths }, (_, i) => {
-        const x = LIVING_W + i * bathW
+        const x = livingW + i * bathW
         return { id: `bath-${i + 1}`, name: baths === 1 ? 'Bathroom' : `Bathroom ${i + 1}`, kind: 'bathroom', x, z: 0, w: bathW, d: BACK, door: { x: x + bathW / 2, z: BACK } }
     })
     return {
         beds, w, d: HOME_DEPTH,
         rooms: [
-            { id: 'living', name: 'Living room', kind: 'living', x: 0, z: bedZ, w: LIVING_W, d: FRONT, door: { x: LIVING_W, z: hallMid } },
-            { id: 'kitchen', name: 'Kitchen', kind: 'kitchen', x: 0, z: 0, w: LIVING_W, d: bedZ, door: { x: LIVING_W, z: hallMid } },
-            { id: 'hall', name: 'Hall', kind: 'hall', x: LIVING_W, z: hallZ, w: w - LIVING_W, d: HALL, door: { x: LIVING_W, z: hallMid } },
+            { id: 'living', name: 'Living room', kind: 'living', x: 0, z: bedZ, w: livingW, d: FRONT, door: { x: livingW, z: hallMid } },
+            { id: 'kitchen', name: 'Kitchen', kind: 'kitchen', x: 0, z: 0, w: livingW, d: bedZ, door: { x: livingW, z: hallMid } },
+            { id: 'hall', name: 'Hall', kind: 'hall', x: livingW, z: hallZ, w: w - livingW, d: HALL, door: { x: livingW, z: hallMid } },
             ...bedrooms, ...bathrooms,
         ],
         walls: [
-            ...shell(w, LIVING_W / 2),
-            ...wallWithDoor(LIVING_W, 0, LIVING_W, HOME_DEPTH, hallMid, HALL),
+            ...shell(w, livingW / 2),
+            ...wallWithDoor(livingW, 0, livingW, HOME_DEPTH, hallMid, HALL),
             ...bedrooms.flatMap((r) => wallWithDoor(r.x, bedZ, r.x + r.w, bedZ, r.door.x)),
             ...bedrooms.slice(1).map((r): Wall => ({ x1: r.x, z1: bedZ, x2: r.x, z2: HOME_DEPTH, kind: 'solid' })),
             ...bathrooms.flatMap((r) => wallWithDoor(r.x, BACK, r.x + r.w, BACK, r.door.x, 0.9)),
             ...bathrooms.slice(1).map((r): Wall => ({ x1: r.x, z1: 0, x2: r.x, z2: BACK, kind: 'solid' })),
-            { x1: 0, z1: HOME_DEPTH, x2: LIVING_W, z2: HOME_DEPTH, kind: 'window' },
+            { x1: 0, z1: HOME_DEPTH, x2: livingW, z2: HOME_DEPTH, kind: 'window' },
             ...bedrooms.map((r): Wall => ({ x1: r.x, z1: HOME_DEPTH, x2: r.x + r.w, z2: HOME_DEPTH, kind: 'window' })),
         ],
     }
 }
 
-export const homePlan = (beds: number, kind: OffPlanProject['kind'] = 'apartment'): HomePlan =>
-    kind === 'office' ? openPlan('office') : beds <= 0 ? openPlan('studio') : bedroomPlan(Math.min(beds, 5))
+/** A home for this many bedrooms, as wide as its published floor area needs. */
+export function homePlan(beds: number, kind: OffPlanProject['kind'] = 'apartment', area?: number): HomePlan {
+    const usual = kind === 'office' ? OFFICE_W : beds <= 0 ? STUDIO_W : LIVING_W + Math.min(beds, 5) * BED_W
+    const stretch = area ? Math.min(STRETCH.max, Math.max(STRETCH.min, area / HOME_DEPTH / usual)) : 1
+    if (kind === 'office') return openPlan('office', usual * stretch)
+    return beds <= 0 ? openPlan('studio', usual * stretch) : bedroomPlan(Math.min(beds, 5), stretch)
+}
 
 function homesPerFloor(p: OffPlanProject, floors: number, towers: number): number {
     const wanted = p.units && p.floors ? Math.round(p.units / (floors * towers)) : TYPICAL_HOMES
@@ -119,19 +129,19 @@ function homesPerFloor(p: OffPlanProject, floors: number, towers: number): numbe
 }
 
 /** Puts homes on both sides of a corridor, always filling the shorter side next, so the plate stays compact. */
-function placeHomes(bedsList: number[], kind: OffPlanProject['kind']): { homes: HomeSlot[]; width: number } {
+function placeHomes(bedsList: number[], planFor: (beds: number) => HomePlan): { homes: HomeSlot[]; width: number } {
     const rows: [number[], number[]] = [[], []]
     const widths = [0, 0]
     for (const beds of [...bedsList].sort((a, b) => b - a)) {
         const row = widths[0] <= widths[1] ? 0 : 1
         rows[row].push(beds)
-        widths[row] += homePlan(beds, kind).w
+        widths[row] += planFor(beds).w
     }
     const width = Math.max(...widths)
     const homes = rows.flatMap((row, r) => {
         let x = (width - widths[r]) / 2
         return row.map((beds) => {
-            const plan = homePlan(beds, kind)
+            const plan = planFor(beds)
             const slot = { id: '', beds, plan, x, z: r === 0 ? HOME_DEPTH + CORRIDOR : 0, flipped: r === 1 }
             x += plan.w
             return slot
@@ -146,7 +156,7 @@ export function buildingModel(p: OffPlanProject): BuildingModel {
     const floors = villa ? 1 : p.floors ?? TYPICAL_FLOORS
     const types = p.beds.length ? p.beds : p.kind === 'office' ? [0] : [1, 2]
     const count = villa ? 1 : Math.max(types.length, homesPerFloor(p, floors, towers))
-    const { homes, width } = placeHomes(Array.from({ length: count }, (_, i) => types[i % types.length]), p.kind)
+    const { homes, width } = placeHomes(Array.from({ length: count }, (_, i) => types[i % types.length]), (beds) => homePlan(beds, p.kind, p.sizes?.[beds]))
     return {
         villas: villa, towers, floors, floorsPublished: villa || p.floors !== undefined, width,
         depth: villa ? HOME_DEPTH : HOME_DEPTH * 2 + CORRIDOR,

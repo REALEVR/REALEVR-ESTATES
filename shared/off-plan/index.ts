@@ -61,13 +61,21 @@ export function offPlanAreas(city?: OffPlanCity): Array<{ area: string; count: n
     return Array.from(counts, ([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count || a.area.localeCompare(b.area))
 }
 
-export function offPlanPrice(p: Pick<OffPlanProject, 'priceFrom'>): string {
-    if (!p.priceFrom) return 'Price on request'
-    const { amount, currency } = p.priceFrom
-    if (currency === 'USD') return `From US$${amount.toLocaleString('en-GB')}`
+type Currency = NonNullable<OffPlanProject['priceFrom']>['currency']
+
+function money(amount: number, currency: Currency): string {
+    if (currency === 'USD') return `US$${amount.toLocaleString('en-GB')}`
     const symbol = currency === 'KES' ? 'KSh' : 'USh'
     const text = amount >= 1e9 ? `${+(amount / 1e9).toFixed(2)}B` : `${+(amount / 1e6).toFixed(2)}M`
-    return `From ${symbol} ${text}`
+    return `${symbol} ${text}`
+}
+
+export const offPlanPrice = (p: Pick<OffPlanProject, 'priceFrom'>) => (p.priceFrom ? `From ${money(p.priceFrom.amount, p.priceFrom.currency)}` : 'Price on request')
+
+/** The published starting price for one size of home, if there is one. */
+export function offPlanTypePrice(p: Pick<OffPlanProject, 'priceFrom' | 'prices'>, beds: number): string | undefined {
+    const amount = p.prices?.[beds]
+    return amount && p.priceFrom ? `From ${money(amount, p.priceFrom.currency)}` : undefined
 }
 
 export const bedsName = (n: number) => (n === 0 ? 'Studio' : n === 1 ? '1 bedroom' : `${n} bedrooms`)

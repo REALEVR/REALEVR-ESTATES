@@ -70,7 +70,7 @@ test('walking between any two rooms never crosses a wall', () => {
         const side = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
         return side(p.x, p.z, q.x, q.z, w.x1, w.z1) * side(p.x, p.z, q.x, q.z, w.x2, w.z2) < -EPS && side(w.x1, w.z1, w.x2, w.z2, p.x, p.z) * side(w.x1, w.z1, w.x2, w.z2, q.x, q.z) < -EPS
     }
-    const plans = [0, 1, 2, 3, 4, 5].map((b) => homePlan(b)).concat(homePlan(0, 'office'))
+    const plans = [0, 1, 2, 3, 4, 5].flatMap((b) => [homePlan(b), homePlan(b, 'apartment', 1), homePlan(b, 'apartment', 999)]).concat(homePlan(0, 'office'))
     for (const plan of plans) for (const a of plan.rooms) for (const b of plan.rooms) {
         const route = [viewpoint(a), ...walkRoute(plan, a.id, b.id)]
         for (let i = 1; i < route.length; i++) for (const w of plan.walls) assert.ok(!crosses(route[i - 1], route[i], w), `${plan.beds}: ${a.id} to ${b.id}`)
@@ -104,4 +104,11 @@ test('developer images are published only with recorded permission and working d
     assert.deepEqual(mediaProblems('x', good), [])
     assert.equal(mediaProblems('x', { ...good, permission: { grantedBy: '', date: '' } }).length, 1)
     assert.equal(mediaProblems('x', { ...good, stops: [{ ...good.stops[0], src: 'https://elsewhere.example/a.jpg' }] }).length, 2)
+})
+
+test('a home is as large as its published size, within sensible limits', () => {
+    const area = (beds: number, size: number) => { const h = homePlan(beds, 'apartment', size); return h.w * h.d }
+    assert.ok(Math.abs(area(1, 63) - 63) < 0.01)
+    assert.ok(Math.abs(area(2, 107) - 107) < 0.01)
+    assert.ok(area(0, 10) > 40, 'never squeezed until furniture overlaps')
 })

@@ -1,7 +1,7 @@
 import { useRoute } from 'wouter'
 import { ExternalLink } from 'lucide-react'
 import {
-    OFF_PLAN_CHECKED, OFF_PLAN_CITIES, OFF_PLAN_KINDS, bedsName, filterOffPlan, findOffPlanProject, offPlanBeds, offPlanPath, offPlanPrice,
+    OFF_PLAN_CHECKED, OFF_PLAN_CITIES, OFF_PLAN_KINDS, bedsName, filterOffPlan, findOffPlanProject, offPlanBeds, offPlanPath, offPlanPrice, offPlanTypePrice,
     type OffPlanProject,
 } from '@shared/off-plan'
 import Breadcrumbs from '@/components/seo/Breadcrumbs'
@@ -29,7 +29,9 @@ function facts(p: OffPlanProject): Array<[string, string]> {
         ['Storeys', p.floors && `${p.floors}`],
         ['Towers', p.towers && `${p.towers}`],
         ['Total homes', p.units && `${p.units}`],
-        ['Published sizes', sizes || undefined],
+        ['Prices', Object.keys(p.prices ?? {}).map((b) => `${bedsName(Number(b))} ${offPlanTypePrice(p, Number(b))?.replace('From', 'from')}`).join('; ') || undefined],
+        ['Smallest sizes', sizes || undefined],
+        ['Amenities', p.amenities?.join(', ')],
     ].map(([k, v]) => [k as string, v ? String(v) : undefined])
     return rows.filter((r): r is [string, string] => Boolean(r[1]))
 }

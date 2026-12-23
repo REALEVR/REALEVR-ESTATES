@@ -26,8 +26,11 @@ export interface OffPlanProject {
     units?: number
     /** Share of the price asked up front, in percent. */
     depositPct?: number
-    /** Published sizes, in square metres, by number of bedrooms. */
+    /** Published sizes in square metres by number of bedrooms; the smallest when a range is given. */
     sizes?: Record<number, number>
+    /** Starting price for each number of bedrooms, in the currency of `priceFrom`. */
+    prices?: Record<number, number>
+    amenities?: string[]
     /** Anything a buyer should know, such as two sources that disagree. */
     note?: string
     sources: OffPlanSource[]

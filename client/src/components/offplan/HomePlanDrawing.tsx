@@ -8,7 +8,7 @@ export default function HomePlanDrawing({ home, roomId }: { home: HomeSlot; room
     const { plan } = home
     const flat = { ...home, x: 0, z: 0, flipped: true }
     return (
-        <svg viewBox={`${-PAD} ${-PAD} ${plan.w + PAD * 2} ${plan.d + PAD * 2}`} className="max-h-56 w-full" role="img" aria-label={`Example floor plan: ${plan.rooms.map((r) => r.name).join(', ')}`}>
+        <svg viewBox={`${-PAD} ${-PAD} ${plan.w + PAD * 2} ${plan.d + PAD * 2}`} className="h-48 w-full shrink-0" role="img" aria-label={`Example floor plan: ${plan.rooms.map((r) => r.name).join(', ')}`}>
             {plan.rooms.map((r) => {
                 const { x, z } = toPlate(flat, r.x, r.z + r.d)
                 return <rect key={r.id} x={x} y={z} width={r.w} height={r.d} className={FILL[r.kind]} />

@@ -8,24 +8,32 @@ const ugx = (millions: number) => ({ amount: millions * 1_000_000, currency: 'UG
 export const KAMPALA_PROJECTS: OffPlanProject[] = [
     {
         slug: 'cadenza-residence', name: 'Cadenza Residence', city: 'kampala', area: 'Nakasero', road: 'Plot 1 Katonga Road', kind: 'apartment',
-        developer: 'VAAL Real Estate', priceFrom: usd(144_000), beds: [0, 1, 2], completion: { label: 'December 2027', year: 2027, month: 12 },
-        floors: 24, units: 306, depositPct: 30,
-        note: 'The price is for a one-bedroom home; ask for the studio price. The number of homes was reported at launch in 2024. The developer has also described the tower as 25 storeys.',
+        developer: 'VAAL Real Estate', priceFrom: usd(107_000), prices: { 0: 107_000, 1: 144_000, 2: 267_000 }, beds: [0, 1, 2], sizes: { 1: 63 },
+        completion: { label: 'December 2027', year: 2027, month: 12 }, floors: 24, units: 306, depositPct: 30,
+        amenities: ['Heated swimming pool', 'Gym', 'Running track', 'Sauna and steam rooms', 'Children’s play area', 'Concierge'],
+        note: 'The developer describes the tower as 24 storeys on some pages and 25 on others. The number of homes was reported at launch in 2024.',
         sources: [
-            { name: 'VAAL Real Estate', url: 'https://vaal.co.ug/cadenza-residence-what-you-need-to-know/' },
+            { name: 'VAAL Real Estate, project page', url: 'https://vaal.co.ug/cadenza/' },
+            { name: 'VAAL Real Estate, buyer guide', url: 'https://vaal.co.ug/cadenza-residence-what-you-need-to-know/' },
+            { name: 'VAAL Real Estate, home sizes', url: 'https://vaal.co.ug/the-best-life-in-cadenza-residence/' },
             { name: 'Daily Monitor', url: 'https://www.monitor.co.ug/uganda/magazines/homes-and-property/tallest-residential-property-in-kampala-underway-4562506' },
         ],
     },
     {
         slug: 'the-bridge-kololo', name: 'The Bridge Kololo', city: 'kampala', area: 'Kololo', road: 'Impala Avenue', kind: 'apartment',
-        developer: 'VAAL Real Estate', beds: [], floors: 12, towers: 2,
-        note: 'Two towers joined by a skybridge café and lounge.',
-        sources: [{ name: 'VAAL Real Estate', url: 'https://vaal.co.ug/whats-being-built-in-kololo-and-nakasero/' }],
+        developer: 'VAAL Real Estate', priceFrom: usd(86_000), prices: { 0: 86_000, 1: 125_000, 2: 254_000 }, beds: [0, 1, 2],
+        completion: { label: 'December 2028', year: 2028, month: 12 }, floors: 12, towers: 2,
+        amenities: ['Skybridge café and lounge', 'Heated pool', 'Private cinema', 'Rooftop sunset deck', 'Co-working space', 'Gym'],
+        note: 'The developer’s own pages give slightly different starting prices, so confirm the current one.',
+        sources: [
+            { name: 'VAAL Real Estate, prices', url: 'https://vaal.co.ug/bridge-the-gap-find-both-luxury-and-simplicity-at-the-bridge-studio-apartments/' },
+            { name: 'VAAL Real Estate, project comparison', url: 'https://vaal.co.ug/cadenza-residence-vs-the-bridge-kololo/' },
+        ],
     },
     {
         slug: 'skyrise-apartments', name: 'Skyrise Apartments', city: 'kampala', area: 'Kololo', kind: 'apartment', developer: 'RF Developers',
-        beds: [2, 3], units: 72, note: 'Reservation fee advertised at US$5,000.',
-        sources: [{ name: 'RF Developers', url: 'https://rfdevelopers.ug/insight/off-plan-vs-ready-apartments-in-kampala-which-is-better-for-investors' }],
+        beds: [2, 3], units: 72, sizes: { 2: 125, 3: 200 }, note: 'Three-bedroom homes come in 200 and 241 m². Reservation fee advertised at US$5,000.',
+        sources: [{ name: 'RF Developers', url: 'https://rfdevelopers.ug/project/skyrise-apartments' }],
     },
     {
         slug: 'vantage-rise-kololo', name: 'Vantage Rise', city: 'kampala', area: 'Kololo', kind: 'apartment', developer: 'Vantage Property Developers',
@@ -33,8 +41,11 @@ export const KAMPALA_PROJECTS: OffPlanProject[] = [
         sources: [{ name: 'Vantage Property Developers', url: 'https://vantagepropertydevelopers.com/' }],
     },
     {
-        slug: 'vanta-house', name: 'Vanta House', city: 'kampala', area: 'Naguru', kind: 'apartment', priceFrom: usd(53_800), beds: [1, 2, 3],
-        completion: { label: 'October 2027', year: 2027, month: 10 }, depositPct: 30, note: 'The balance is advertised over a 20-month plan.', sources: [BRIGHT],
+        slug: 'vanta-house', name: 'Vanta House', city: 'kampala', area: 'Naguru', road: 'Plot 3 Naguru Vale Road', kind: 'apartment', developer: 'Blackstone Real Estate',
+        priceFrom: usd(53_800), beds: [1, 2, 3], sizes: { 1: 52 }, completion: { label: 'October 2027', year: 2027, month: 10 }, floors: 12, depositPct: 30,
+        amenities: ['Swimming pool', 'Gym', 'Rooftop lounge bar', 'Courtyard gardens', 'Basement parking', 'Back-up generators'],
+        note: 'Ten of the 12 storeys are homes. The balance is advertised over 20 months.',
+        sources: [{ name: 'Bright Properties, listing agent', url: 'https://shinebebright.com/properties/vanta-house-one-bedroom/' }],
     },
     {
         slug: 'naguru-tower-facing-kololo', name: 'Naguru tower facing Kololo', city: 'kampala', area: 'Naguru', kind: 'apartment', priceFrom: usd(91_245),
@@ -61,7 +72,8 @@ export const KAMPALA_PROJECTS: OffPlanProject[] = [
     },
     {
         slug: 'aquamarine-heights', name: 'Aquamarine Heights', city: 'kampala', area: 'Munyonyo', road: '5a Angella Ssemukutu Close', kind: 'apartment',
-        developer: 'HK Properties', priceFrom: usd(156_000), beds: [3], completion: { label: 'August 2027', year: 2027, month: 8 }, sizes: { 3: 205 },
+        developer: 'HK Properties', priceFrom: usd(155_700), beds: [3], completion: { label: 'August 2027', year: 2027, month: 8 }, sizes: { 3: 205 },
+        amenities: ['Swimming pool', 'Fitness centre', 'Business centre', 'Rooftop', 'Lifts', 'Backup generator'], note: 'Reported 68% built.',
         sources: [{ name: 'Rehani', url: 'https://www.rehanisoko.com/projects/aquamarine-heights-munyonyo-UG-00012' }],
     },
     {

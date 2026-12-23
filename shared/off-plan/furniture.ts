@@ -51,7 +51,7 @@ const working = (r: Room): Draft[] =>
 
 export function furnish(room: Room, studio: boolean): Piece[] {
     const drafts =
-        room.kind === 'living' ? [...sitting(room), ...(studio ? [[3.9, 0.1, 2.3, 1.5, 0.4, 1.95, 'linen'], [3.9, 0.5, 2.3, 1.5, 0.03, 1, 'gold']] as Draft[] : [])]
+        room.kind === 'living' ? [...sitting(room), ...(studio ? [[room.w - 1.95, 0.1, 2.3, 1.5, 0.4, 1.95, 'linen'], [room.w - 1.95, 0.5, 2.3, 1.5, 0.03, 1, 'gold']] as Draft[] : [])]
             : room.kind === 'bedroom' ? sleeping(room)
                 : room.kind === 'kitchen' ? cooking(room)
                     : room.kind === 'bathroom' ? washing(room)
