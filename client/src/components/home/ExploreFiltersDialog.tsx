@@ -13,6 +13,7 @@ const KINDS = [
   { label: "Rental units", href: "/rental-units" },
   { label: "BnBs", href: "/bnbs" },
   { label: "For sale", href: "/for-sale" },
+  { label: "Off-plan", href: "/off-plan" },
   { label: "Bank sales", href: "/bank-sales" },
 ];
 
