@@ -7,7 +7,9 @@ import {
 import Breadcrumbs from '@/components/seo/Breadcrumbs'
 import { PageSeo } from '@/components/seo/PageSeo'
 import OffPlanCard from '@/components/offplan/OffPlanCard'
+import DeveloperWalkthrough from '@/components/offplan/DeveloperWalkthrough'
 import OffPlanExplorer from '@/components/offplan/OffPlanExplorer'
+import { OFF_PLAN_MEDIA } from '@shared/off-plan/media'
 import { getSiteUrl } from '@/lib/siteUrl'
 import NotFound from '@/pages/not-found'
 
@@ -42,6 +44,7 @@ export default function OffPlanProjectPage() {
     const p = findOffPlanProject(params?.city, params?.slug)
     if (!p) return <NotFound />
     const place = OFF_PLAN_CITIES[p.city]
+    const media = OFF_PLAN_MEDIA[p.slug]
     const url = `${getSiteUrl()}${offPlanPath(p)}`
     return (
         <div className="container mx-auto px-4 py-10 sm:px-6">
@@ -60,6 +63,7 @@ export default function OffPlanProjectPage() {
                 <p className="font-display text-2xl font-semibold">{offPlanPrice(p)}</p>
             </div>
 
+            {media && <DeveloperWalkthrough key={`walk-${p.slug}`} media={media} projectName={p.name} />}
             <OffPlanExplorer key={p.slug} project={p} />
 
             <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">

@@ -11,6 +11,7 @@
     "check": "tsc",
     "test:listings": "tsx --test --test-force-exit shared/__tests__/*.test.ts",
     "test:off-plan": "tsx --test --test-force-exit shared/__tests__/off-plan.test.ts",
+    "off-plan:media": "tsx scripts/prepare-off-plan-media.ts",
     "test:areas": "tsx --test --test-force-exit shared/__tests__/areas.test.ts",
     "test:aries": "tsx --test --test-force-exit server/aries/__tests__/*.test.ts server/gene/__tests__/*.test.ts",
     "test:listing": "tsx --test --test-force-exit shared/__tests__/listing-page.test.ts",

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { OFF_PLAN_PROJECTS, filterOffPlan, findOffPlanProject, isOffPlanCity, offPlanAreas, offPlanBeds, offPlanPath, offPlanPrice } from '../off-plan'
 import { buildingModel, homePlan, toPlate, viewpoint, walkRoute } from '../off-plan/layout'
 
+import { OFF_PLAN_MEDIA, mediaProblems, type OffPlanMedia } from '../off-plan/media'
+
 const EPS = 1e-6
 
 test('every project has a unique address and at least one https source', () => {
@@ -89,4 +91,17 @@ test('every project gets a building whose homes fit the floor and match what is 
             }
         }
     }
+})
+
+test('developer images are published only with recorded permission and working doors', () => {
+    for (const [slug, media] of Object.entries(OFF_PLAN_MEDIA)) {
+        assert.ok(OFF_PLAN_PROJECTS.some((p) => p.slug === slug), slug)
+        assert.deepEqual(mediaProblems(slug, media), [], slug)
+    }
+    const good: OffPlanMedia = { permission: { grantedBy: 'Example Ltd', date: '2026-12-23' }, stops: [
+        { id: 'a', name: 'A', src: '/off-plan-media/x/a.jpg', doors: [{ to: 'b', x: 50, y: 50 }] }, { id: 'b', name: 'B', src: '/off-plan-media/x/b.jpg', doors: [] },
+    ] }
+    assert.deepEqual(mediaProblems('x', good), [])
+    assert.equal(mediaProblems('x', { ...good, permission: { grantedBy: '', date: '' } }).length, 1)
+    assert.equal(mediaProblems('x', { ...good, stops: [{ ...good.stops[0], src: 'https://elsewhere.example/a.jpg' }] }).length, 2)
 })
