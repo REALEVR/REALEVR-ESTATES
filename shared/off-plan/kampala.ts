@@ -7,6 +7,22 @@ const ugx = (millions: number) => ({ amount: millions * 1_000_000, currency: 'UG
 
 export const KAMPALA_PROJECTS: OffPlanProject[] = [
     {
+        slug: 'diamond-court', name: 'Diamond Court', city: 'kampala', area: 'Kira', road: 'Mulawa', kind: 'apartment', developer: 'Knightsbridge Avenues',
+        priceFrom: ugx(145), beds: [1, 2, 3], floors: 4, units: 32, depositPct: 40,
+        homeTypes: [
+            { name: 'One bedroom, type A', beds: 1, size: 63.6, price: 170_000_000 }, { name: 'One bedroom, type B', beds: 1, size: 52, price: 155_000_000 },
+            { name: 'One bedroom, type C', beds: 1, size: 49.1, price: 145_000_000 }, { name: 'Two bedrooms, type A', beds: 2, size: 111.9, price: 320_000_000 },
+            { name: 'Two bedrooms, type B', beds: 2, size: 73.9, price: 255_000_000 }, { name: 'Two bedrooms, type C', beds: 2, size: 82.4, price: 265_000_000 },
+            { name: 'Three bedrooms, type A', beds: 3, size: 134, price: 380_000_000 }, { name: 'Three bedrooms, type B', beds: 3, size: 106, price: 345_000_000 },
+        ],
+        amenities: ['Gym', 'Rooftop running track', 'Lift', 'Barbecue area', 'Games room', 'Children’s play area', 'Covered parking'],
+        note: 'The brochure estimated completion in April 2026, so ask how far the building has got. The balance is advertised over 12 months, interest free.',
+        sources: [
+            { name: 'Knightsbridge Avenues, prices', url: 'https://knightsbridgeavenues.com/apartments/' },
+            { name: 'Knightsbridge Avenues, brochure', url: 'https://knightsbridgeavenues.com/wp-content/uploads/2025/01/knightsbridge-Brochure_FINAL2-2025-1.pdf' },
+        ],
+    },
+    {
         slug: 'cadenza-residence', name: 'Cadenza Residence', city: 'kampala', area: 'Nakasero', road: 'Plot 1 Katonga Road', kind: 'apartment',
         developer: 'VAAL Real Estate', priceFrom: usd(107_000), prices: { 0: 107_000, 1: 144_000, 2: 267_000 }, beds: [0, 1, 2], sizes: { 1: 63 },
         completion: { label: 'December 2027', year: 2027, month: 12 }, floors: 24, units: 306, depositPct: 30,
@@ -22,7 +38,7 @@ export const KAMPALA_PROJECTS: OffPlanProject[] = [
     {
         slug: 'the-bridge-kololo', name: 'The Bridge Kololo', city: 'kampala', area: 'Kololo', road: 'Impala Avenue', kind: 'apartment',
         developer: 'VAAL Real Estate', priceFrom: usd(86_000), prices: { 0: 86_000, 1: 125_000, 2: 254_000 }, beds: [0, 1, 2],
-        completion: { label: 'December 2028', year: 2028, month: 12 }, floors: 12, towers: 2,
+        completion: { label: 'December 2028', year: 2028, month: 12 }, floors: 12, towers: 2, skybridge: true,
         amenities: ['Skybridge café and lounge', 'Heated pool', 'Private cinema', 'Rooftop sunset deck', 'Co-working space', 'Gym'],
         note: 'The developer’s own pages give slightly different starting prices, so confirm the current one.',
         sources: [

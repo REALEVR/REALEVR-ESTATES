@@ -1,12 +1,14 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { STOREY, toPlate, viewpoint, walkRoute, type BuildingModel, type HomeSlot } from '@shared/off-plan/layout'
-import { COLOURS, buildHome, buildSurroundings, buildTowers, type Towers } from './sceneParts'
+import { STOREY, homesOn, toPlate, viewpoint, walkRoute, type BuildingModel, type HomeSlot } from '@shared/off-plan/layout'
+import { COLOURS, buildHome, buildSkybridge, buildSurroundings, buildTowers, type Towers } from './sceneParts'
 
 export type Stage =
     | { at: 'building' }
     | { at: 'floor'; tower: number; level: number; homeId?: string }
     | { at: 'inside'; tower: number; level: number; homeId: string; roomId: string }
+
+export interface SceneStyle { skybridge?: boolean; flatRoof?: boolean }
 
 export interface SceneEvents {
     onFloor: (tower: number, level: number) => void
@@ -33,6 +35,7 @@ export class OffPlanScene {
     private towers: Towers
     private offsets: THREE.Vector3[]
     private detail = new THREE.Group()
+    private link = new THREE.Group()
     private plates: THREE.Mesh[] = []
     private stage: Stage = { at: 'building' }
     private frame = 0
@@ -42,7 +45,7 @@ export class OffPlanScene {
     private resizer: ResizeObserver
     private still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-    constructor(private host: HTMLElement, private model: BuildingModel, private events: SceneEvents) {
+    constructor(private host: HTMLElement, private model: BuildingModel, private events: SceneEvents, style: SceneStyle = {}) {
         this.renderer = new THREE.WebGLRenderer({ antialias: true })
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
         this.renderer.shadowMap.enabled = true
@@ -56,12 +59,13 @@ export class OffPlanScene {
         const cols = Math.ceil(Math.sqrt(model.towers))
         const rows = Math.ceil(model.towers / cols)
         this.offsets = Array.from({ length: model.towers }, (_, i) => new THREE.Vector3(((i % cols) - (cols - 1) / 2) * (model.width + GAP), 0, (Math.floor(i / cols) - (rows - 1) / 2) * (model.depth + GAP)))
-        this.towers = buildTowers(model, this.offsets, model.villas)
+        this.towers = buildTowers(model, this.offsets, model.villas && !style.flatRoof)
+        if (style.skybridge && model.towers > 1) this.link.add(buildSkybridge(model, this.offsets[0], this.offsets[1]))
         this.sun.castShadow = true
         this.sun.shadow.mapSize.set(2048, 2048)
         this.sun.shadow.bias = -0.0004
         this.sun.shadow.normalBias = 0.05
-        this.scene.add(this.towers.group, buildSurroundings(this.radius()), this.detail, this.sun, this.sun.target, this.fill)
+        this.scene.add(this.link, this.towers.group, buildSurroundings(this.radius()), this.detail, this.sun, this.sun.target, this.fill)
 
         this.controls = new OrbitControls(this.camera, this.renderer.domElement)
         this.controls.enableDamping = !this.still
@@ -84,13 +88,17 @@ export class OffPlanScene {
 
     private radius = () => Math.max(...this.offsets.map((o) => Math.hypot(o.x, o.z))) + Math.hypot(this.model.width, this.model.depth) / 2
     private height = () => this.model.floors * STOREY
-    private home = (id: string): HomeSlot => this.model.homes.find((h) => h.id === id) ?? this.model.homes[0]
+    private home = (id: string): HomeSlot => {
+        const homes = homesOn(this.model, this.stage.at === 'building' ? 0 : this.stage.level)
+        return homes.find((h) => h.id === id) ?? homes[0]
+    }
     /** The corner a floor plate is measured from, in the world. */
     private corner = (tower: number, level: number) => new THREE.Vector3(this.offsets[tower].x - this.model.width / 2, level * STOREY, this.offsets[tower].z - this.model.depth / 2)
 
     show(next: Stage) {
         const prev = this.stage
         this.stage = next
+        this.link.visible = next.at === 'building'
         const sameFloor = prev.at !== 'building' && next.at !== 'building' && prev.tower === next.tower && prev.level === next.level
         if (next.at === 'building') return this.showBuilding()
         if (next.at === 'floor') return sameFloor && prev.at === 'floor' ? this.pickHome(next.homeId) : this.showFloor(next, prev.at === 'building')
@@ -124,7 +132,7 @@ export class OffPlanScene {
         this.towers.group.visible = true
         const corner = this.corner(s.tower, s.level)
         this.detail.position.copy(corner)
-        for (const h of this.model.homes) {
+        for (const h of homesOn(this.model, s.level)) {
             const { group, plate } = buildHome(h, true)
             this.detail.add(group)
             this.plates.push(plate)
@@ -144,7 +152,7 @@ export class OffPlanScene {
     }
 
     private pickHome(id?: string) {
-        for (const p of this.plates) (p.material as THREE.MeshStandardMaterial).color.set(p.userData.homeId === id ? COLOURS.gold : COLOURS.floor)
+        for (const p of this.plates) (p.material as THREE.MeshStandardMaterial).color.set(p.userData.homeId === id && !this.model.villas ? COLOURS.gold : COLOURS.floor)
         this.wake()
     }
 

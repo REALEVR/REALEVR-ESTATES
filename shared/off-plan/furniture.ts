@@ -38,6 +38,13 @@ function cooking(r: Room): Draft[] {
     return r.w < 4.5 ? pieces : [...pieces, [3.45, 0.7, 0.7, 0.9, 0.05, 1.5, 'wood'], [3.8, 0, 1.2, 0.2, 0.7, 0.5, 'dark'], [4.38, 0, 0.8, 0.36, 0.85, 0.42, 'fabric'], [4.38, 0, 1.6, 0.36, 0.85, 0.42, 'fabric']]
 }
 
+/** A straight flight along the outside wall, going up from the kitchen or down from the landing. */
+const STEPS = 10
+const stairs = (r: Room): Draft[] => [
+    ...Array.from({ length: STEPS }, (_, i): Draft => [0.08, 0, 0.3 + i * 0.3, 1, 0.12 + i * 0.13, 0.3, 'wood']),
+    [1.1, 0, 0.3, 0.04, 1, STEPS * 0.3, 'dark'], [r.w - 1, 0, 0.2, 0.8, 0.9, 0.35, 'white'],
+]
+
 const washing = (r: Room): Draft[] => [
     [0.12, 0, 0.1, 0.75, 0.08, 0.95, 'white'], [0.86, 0.08, 0.1, 0.03, 1.9, 0.9, 'steel'],
     [r.w - 0.75, 0.2, 0.08, 0.68, 0.55, 0.46, 'wood'], [r.w - 0.77, 0.75, 0.08, 0.72, 0.08, 0.5, 'white'], [r.w - 0.58, 1.1, 0.08, 0.46, 0.75, 0.04, 'steel'],
@@ -54,6 +61,7 @@ export function furnish(room: Room, studio: boolean): Piece[] {
         room.kind === 'living' ? [...sitting(room), ...(studio ? [[room.w - 1.95, 0.1, 2.3, 1.5, 0.4, 1.95, 'linen'], [room.w - 1.95, 0.5, 2.3, 1.5, 0.03, 1, 'gold']] as Draft[] : [])]
             : room.kind === 'bedroom' ? sleeping(room)
                 : room.kind === 'kitchen' ? cooking(room)
+                    : room.kind === 'landing' ? stairs(room)
                     : room.kind === 'bathroom' ? washing(room)
                         : room.kind === 'office' ? working(room) : []
     return drafts.map(([x, y, z, w, h, d, finish]) => ({ x: room.x + x, y, z: room.z + z, w, h, d, finish }))

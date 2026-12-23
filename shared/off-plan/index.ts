@@ -2,7 +2,10 @@ import type { OffPlanCity, OffPlanKind, OffPlanProject } from './types'
 import { KAMPALA_PROJECTS } from './kampala'
 import { NAIROBI_PROJECTS } from './nairobi'
 
+import { bedsName, offPlanMoney } from './format'
+
 export * from './types'
+export * from './format'
 
 /** The day the facts below were last read from their sources. Shown on every project. */
 export const OFF_PLAN_CHECKED = '2026-12-23'
@@ -61,24 +64,13 @@ export function offPlanAreas(city?: OffPlanCity): Array<{ area: string; count: n
     return Array.from(counts, ([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count || a.area.localeCompare(b.area))
 }
 
-type Currency = NonNullable<OffPlanProject['priceFrom']>['currency']
-
-function money(amount: number, currency: Currency): string {
-    if (currency === 'USD') return `US$${amount.toLocaleString('en-GB')}`
-    const symbol = currency === 'KES' ? 'KSh' : 'USh'
-    const text = amount >= 1e9 ? `${+(amount / 1e9).toFixed(2)}B` : `${+(amount / 1e6).toFixed(2)}M`
-    return `${symbol} ${text}`
-}
-
-export const offPlanPrice = (p: Pick<OffPlanProject, 'priceFrom'>) => (p.priceFrom ? `From ${money(p.priceFrom.amount, p.priceFrom.currency)}` : 'Price on request')
+export const offPlanPrice = (p: Pick<OffPlanProject, 'priceFrom'>) => (p.priceFrom ? `From ${offPlanMoney(p.priceFrom.amount, p.priceFrom.currency)}` : 'Price on request')
 
 /** The published starting price for one size of home, if there is one. */
 export function offPlanTypePrice(p: Pick<OffPlanProject, 'priceFrom' | 'prices'>, beds: number): string | undefined {
     const amount = p.prices?.[beds]
-    return amount && p.priceFrom ? `From ${money(amount, p.priceFrom.currency)}` : undefined
+    return amount && p.priceFrom ? `From ${offPlanMoney(amount, p.priceFrom.currency)}` : undefined
 }
-
-export const bedsName = (n: number) => (n === 0 ? 'Studio' : n === 1 ? '1 bedroom' : `${n} bedrooms`)
 
 export function offPlanBeds(p: Pick<OffPlanProject, 'beds' | 'kind'>): string {
     if (p.kind === 'office') return 'Offices'

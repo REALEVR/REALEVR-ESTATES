@@ -3,14 +3,14 @@
  * from the published facts (storeys, towers, number of homes, bedrooms) and standard room sizes. It is always labelled
  * as illustrative on screen. All measurements are metres; a home's z runs from its front door (0) to its windows.
  */
-import type { OffPlanProject } from './types'
+import type { HomeType, OffPlanProject } from './types'
 
-export type RoomKind = 'living' | 'kitchen' | 'bedroom' | 'bathroom' | 'hall' | 'office'
+export type RoomKind = 'living' | 'kitchen' | 'landing' | 'bedroom' | 'bathroom' | 'hall' | 'office'
 export interface Rect { x: number; z: number; w: number; d: number }
 export interface Room extends Rect { id: string; name: string; kind: RoomKind; /** Where the door is; walking in or out passes here. */ door: { x: number; z: number } }
 export interface Wall { x1: number; z1: number; x2: number; z2: number; kind: 'solid' | 'window' }
 export interface HomePlan { beds: number; w: number; d: number; rooms: Room[]; walls: Wall[] }
-export interface HomeSlot { id: string; beds: number; plan: HomePlan; /** Corner on the floor plate. */ x: number; z: number; /** Back-row homes face the other way. */ flipped: boolean }
+export interface HomeSlot { id: string; beds: number; type: HomeType; plan: HomePlan; /** Corner on the floor plate. */ x: number; z: number; /** Back-row homes face the other way. */ flipped: boolean }
 export interface BuildingModel {
     /** Separate houses rather than a tower; each `tower` is then one house. */
     villas: boolean
@@ -21,7 +21,12 @@ export interface BuildingModel {
     width: number
     depth: number
     homes: HomeSlot[]
+    /** A villa's upstairs, which has its own rooms. */
+    upstairs?: HomeSlot[]
 }
+
+/** The homes on a level: every level of a tower is alike, but a villa has a ground and an upper floor. */
+export const homesOn = (m: BuildingModel, level: number) => (level > 0 && m.upstairs ? m.upstairs : m.homes)
 
 export const STOREY = 3
 export const HOME_DEPTH = 8.6
@@ -129,20 +134,20 @@ function homesPerFloor(p: OffPlanProject, floors: number, towers: number): numbe
 }
 
 /** Puts homes on both sides of a corridor, always filling the shorter side next, so the plate stays compact. */
-function placeHomes(bedsList: number[], planFor: (beds: number) => HomePlan): { homes: HomeSlot[]; width: number } {
-    const rows: [number[], number[]] = [[], []]
+function placeHomes(types: HomeType[], kind: OffPlanProject['kind']): { homes: HomeSlot[]; width: number } {
+    const sized = types.map((type) => ({ type, plan: homePlan(type.beds, kind, type.size) })).sort((a, b) => b.plan.w - a.plan.w)
+    const rows: [typeof sized, typeof sized] = [[], []]
     const widths = [0, 0]
-    for (const beds of [...bedsList].sort((a, b) => b - a)) {
+    for (const home of sized) {
         const row = widths[0] <= widths[1] ? 0 : 1
-        rows[row].push(beds)
-        widths[row] += planFor(beds).w
+        rows[row].push(home)
+        widths[row] += home.plan.w
     }
     const width = Math.max(...widths)
     const homes = rows.flatMap((row, r) => {
         let x = (width - widths[r]) / 2
-        return row.map((beds) => {
-            const plan = planFor(beds)
-            const slot = { id: '', beds, plan, x, z: r === 0 ? HOME_DEPTH + CORRIDOR : 0, flipped: r === 1 }
+        return row.map(({ type, plan }) => {
+            const slot = { id: '', beds: type.beds, type, plan, x, z: r === 0 ? HOME_DEPTH + CORRIDOR : 0, flipped: r === 1 }
             x += plan.w
             return slot
         })
@@ -150,18 +155,42 @@ function placeHomes(bedsList: number[], planFor: (beds: number) => HomePlan): { 
     return { homes: homes.map((h, i) => ({ ...h, id: String.fromCharCode(65 + i) })), width }
 }
 
-export function buildingModel(p: OffPlanProject): BuildingModel {
-    const villa = p.kind === 'villa'
-    const towers = villa ? VILLAS_DRAWN : p.towers ?? 1
-    const floors = villa ? 1 : p.floors ?? TYPICAL_FLOORS
-    const types = p.beds.length ? p.beds : p.kind === 'office' ? [0] : [1, 2]
-    const count = villa ? 1 : Math.max(types.length, homesPerFloor(p, floors, towers))
-    const { homes, width } = placeHomes(Array.from({ length: count }, (_, i) => types[i % types.length]), (beds) => homePlan(beds, p.kind, p.sizes?.[beds]))
+const usualWidth = (beds: number) => LIVING_W + beds * BED_W
+
+/** A two-storey villa: living rooms and a bedroom or two below, the other bedrooms round a family lounge above. */
+function villaFloors(type: HomeType): { ground: HomeSlot; upper: HomeSlot; width: number } {
+    const width = type.size ? type.size / 2 / HOME_DEPTH : usualWidth(Math.ceil(type.beds / 2))
+    const strain = (below: number) => Math.max(Math.abs(Math.log(width / usualWidth(below))), Math.abs(Math.log(width / usualWidth(type.beds - below))))
+    const below = type.beds > 2 && strain(2) < strain(1) ? 2 : 1
+    const plan = (beds: number) => bedroomPlan(beds, width / usualWidth(beds))
+    const downstairs = plan(below)
+    const above = plan(type.beds - below)
+    const rename = (p: HomePlan, names: Record<string, string>): HomePlan => ({ ...p, rooms: p.rooms.map((r) => ({ ...r, name: names[r.id] ?? r.name })) })
+    const slot = (id: string, p: HomePlan): HomeSlot => ({ id, beds: type.beds, type, plan: p, x: 0, z: 0, flipped: false })
     return {
-        villas: villa, towers, floors, floorsPublished: villa || p.floors !== undefined, width,
-        depth: villa ? HOME_DEPTH : HOME_DEPTH * 2 + CORRIDOR,
-        homes: villa ? homes.map((h) => ({ ...h, z: 0 })) : homes,
+        width,
+        ground: slot('A', rename(downstairs, { kitchen: 'Kitchen and dining', 'bed-1': 'Guest bedroom', 'bed-2': 'Second guest room' })),
+        upper: slot('A', rename({ ...above, rooms: above.rooms.map((r) => (r.id === 'kitchen' ? { ...r, kind: 'landing' as const } : r)) }, { living: 'Family lounge', kitchen: 'Stairs and landing' })),
     }
+}
+
+const typesOf = (p: OffPlanProject): HomeType[] => {
+    if (p.homeTypes?.length) return p.homeTypes
+    const beds = p.beds.length ? p.beds : p.kind === 'office' ? [0] : [1, 2]
+    return beds.map((b) => ({ beds: b, size: p.sizes?.[b], price: p.prices?.[b] }))
+}
+
+export function buildingModel(p: OffPlanProject): BuildingModel {
+    const types = typesOf(p)
+    if (p.kind === 'villa') {
+        const { ground, upper, width } = villaFloors(types[0])
+        return { villas: true, towers: VILLAS_DRAWN, floors: 2, floorsPublished: true, width, depth: HOME_DEPTH, homes: [ground], upstairs: [upper] }
+    }
+    const towers = p.towers ?? 1
+    const floors = p.floors ?? p.drawnFloors ?? TYPICAL_FLOORS
+    const count = Math.max(types.length, homesPerFloor(p, floors, towers))
+    const { homes, width } = placeHomes(Array.from({ length: count }, (_, i) => types[i % types.length]), p.kind)
+    return { villas: false, towers, floors, floorsPublished: p.floors !== undefined, width, depth: HOME_DEPTH * 2 + CORRIDOR, homes }
 }
 
 /** From a point inside a home to where it sits on the floor plate. */
@@ -186,7 +215,7 @@ export function walkRoute(plan: HomePlan, fromId: string, toId: string): Array<{
     const { x, z } = viewpoint(to)
     const end = { x, z }
     if (from.id === to.id) return [end]
-    const openSide = (r: Room) => r.kind === 'living' || r.kind === 'kitchen' || r.kind === 'office'
+    const openSide = (r: Room) => r.kind === 'living' || r.kind === 'kitchen' || r.kind === 'landing' || r.kind === 'office'
     const hall = plan.rooms.find((r) => r.kind === 'hall')
     /** In an open-plan home, the spot by the windows that clears the corner of the bathroom. */
     const byWindows = (x: number) => ({ x, z: BACK + HALL + 0.3 })

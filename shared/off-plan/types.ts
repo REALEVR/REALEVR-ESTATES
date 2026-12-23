@@ -2,6 +2,16 @@
 export type OffPlanCity = 'kampala' | 'nairobi'
 export type OffPlanKind = 'apartment' | 'villa' | 'office'
 
+/** One home type as the developer sells it. */
+export interface HomeType {
+    name?: string
+    beds: number
+    /** Total area in square metres. */
+    size?: number
+    /** Starting price, in the currency of the project's `priceFrom`. */
+    price?: number
+}
+
 export interface OffPlanSource {
     name: string
     url: string
@@ -30,6 +40,12 @@ export interface OffPlanProject {
     sizes?: Record<number, number>
     /** Starting price for each number of bedrooms, in the currency of `priceFrom`. */
     prices?: Record<number, number>
+    /** The exact home types on sale, when the developer publishes them. The model then draws these. */
+    homeTypes?: HomeType[]
+    /** Storeys to draw when no count is published but the kind of building is known. */
+    drawnFloors?: number
+    skybridge?: boolean
+    flatRoof?: boolean
     amenities?: string[]
     /** Anything a buyer should know, such as two sources that disagree. */
     note?: string

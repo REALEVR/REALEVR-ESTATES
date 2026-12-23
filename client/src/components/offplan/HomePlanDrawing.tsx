@@ -1,7 +1,7 @@
 import { toPlate, type HomeSlot, type Room } from '@shared/off-plan/layout'
 
 const PAD = 0.2
-const FILL: Record<Room['kind'], string> = { living: 'fill-[#F6E9CC]', kitchen: 'fill-[#F1E4D3]', bedroom: 'fill-[#DCE6EC]', bathroom: 'fill-[#D3E2DE]', hall: 'fill-[#EFEBE2]', office: 'fill-[#DCE6EC]' }
+const FILL: Record<Room['kind'], string> = { living: 'fill-[#F6E9CC]', kitchen: 'fill-[#F1E4D3]', landing: 'fill-[#EFEBE2]', bedroom: 'fill-[#DCE6EC]', bathroom: 'fill-[#D3E2DE]', hall: 'fill-[#EFEBE2]', office: 'fill-[#DCE6EC]' }
 
 /** The home's plan from above, windows at the top. The room you are in is outlined. */
 export default function HomePlanDrawing({ home, roomId }: { home: HomeSlot; roomId?: string }) {

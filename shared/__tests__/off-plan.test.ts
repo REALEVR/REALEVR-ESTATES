@@ -1,11 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { OFF_PLAN_PROJECTS, filterOffPlan, findOffPlanProject, isOffPlanCity, offPlanAreas, offPlanBeds, offPlanPath, offPlanPrice } from '../off-plan'
-import { buildingModel, homePlan, toPlate, viewpoint, walkRoute } from '../off-plan/layout'
+import { buildingModel, homePlan, homesOn, toPlate, viewpoint, walkRoute } from '../off-plan/layout'
 
+import type { OffPlanProject } from '../off-plan'
 import { OFF_PLAN_MEDIA, mediaProblems, type OffPlanMedia } from '../off-plan/media'
 
 const EPS = 1e-6
+const villa = (beds: number, size?: number) => buildingModel({ slug: 'v', name: 'V', city: 'kampala', area: 'Kigo', kind: 'villa', beds: [beds], sizes: size ? { [beds]: size } : undefined, sources: [] } satisfies OffPlanProject)
+const villas = [villa(3, 220), villa(4, 180), villa(4, 230), villa(5, 306), villa(5)]
 
 test('every project has a unique address and at least one https source', () => {
     const paths = OFF_PLAN_PROJECTS.map(offPlanPath)
@@ -27,7 +30,7 @@ test('city, area, bedroom, kind and handover filters narrow the list', () => {
 
 test('price order compares currencies and puts unpriced projects last', () => {
     const list = filterOffPlan({ city: 'kampala', sort: 'price' })
-    assert.equal(list[0].slug, 'bugolobi-one-bed-condos')
+    assert.equal(list[0].slug, 'diamond-court')
     assert.equal(list[list.length - 1].priceFrom, undefined)
 })
 
@@ -70,7 +73,7 @@ test('walking between any two rooms never crosses a wall', () => {
         const side = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
         return side(p.x, p.z, q.x, q.z, w.x1, w.z1) * side(p.x, p.z, q.x, q.z, w.x2, w.z2) < -EPS && side(w.x1, w.z1, w.x2, w.z2, p.x, p.z) * side(w.x1, w.z1, w.x2, w.z2, q.x, q.z) < -EPS
     }
-    const plans = [0, 1, 2, 3, 4, 5].flatMap((b) => [homePlan(b), homePlan(b, 'apartment', 1), homePlan(b, 'apartment', 999)]).concat(homePlan(0, 'office'))
+    const plans = [0, 1, 2, 3, 4, 5].flatMap((b) => [homePlan(b), homePlan(b, 'apartment', 1), homePlan(b, 'apartment', 999)]).concat(homePlan(0, 'office'), villas.flatMap((v) => [homesOn(v, 0)[0].plan, homesOn(v, 1)[0].plan]))
     for (const plan of plans) for (const a of plan.rooms) for (const b of plan.rooms) {
         const route = [viewpoint(a), ...walkRoute(plan, a.id, b.id)]
         for (let i = 1; i < route.length; i++) for (const w of plan.walls) assert.ok(!crosses(route[i - 1], route[i], w), `${plan.beds}: ${a.id} to ${b.id}`)
@@ -111,4 +114,21 @@ test('a home is as large as its published size, within sensible limits', () => {
     assert.ok(Math.abs(area(1, 63) - 63) < 0.01)
     assert.ok(Math.abs(area(2, 107) - 107) < 0.01)
     assert.ok(area(0, 10) > 40, 'never squeezed until furniture overlaps')
+})
+
+test('a villa has two floors whose bedrooms and area add up to what is published', () => {
+    for (const [beds, size] of [[3, 220], [4, 180], [4, 230], [5, 306]]) {
+        const m = villa(beds, size)
+        const floors = [homesOn(m, 0)[0].plan, homesOn(m, 1)[0].plan]
+        assert.equal(floors.flatMap((p) => p.rooms).filter((r) => r.kind === 'bedroom').length, beds)
+        assert.ok(Math.abs(floors.reduce((n, p) => n + p.w * p.d, 0) - size) < 0.1)
+    }
+})
+
+test('Diamond Court is drawn with the eight home types its developer sells, four of each', () => {
+    const p = findOffPlanProject('kampala', 'diamond-court')
+    assert.ok(p?.homeTypes)
+    const m = buildingModel(p)
+    assert.equal(m.homes.length * m.floors, p.units)
+    assert.deepEqual(m.homes.map((h) => h.type.name).sort(), p.homeTypes.map((t) => t.name).sort())
 })

@@ -205,3 +205,15 @@ export function buildSurroundings(radius: number): THREE.Group {
     g.add(crowns)
     return g
 }
+
+/** A glazed bridge between two towers, near the top. Its real height is not published. */
+export function buildSkybridge(m: BuildingModel, a: THREE.Vector3, b: THREE.Vector3): THREE.Group {
+    const g = new THREE.Group()
+    const y = (m.floors - 2) * STOREY
+    const from = a.x + m.width / 2
+    const span = b.x - m.width / 2 - from
+    const x = from + span / 2
+    const DEPTH = 6
+    g.add(block(x, y + 0.2, a.z, span, 0.4, DEPTH, paint(COLOURS.slab)), block(x, y + STOREY + 0.1, a.z, span, 0.3, DEPTH, paint(COLOURS.slab)), block(x, y + STOREY / 2 + 0.1, a.z, span, STOREY - 0.4, DEPTH - 0.6, paint(0x5f7f95, 0.2)))
+    return g
+}
