@@ -71,6 +71,7 @@ const STATIC_PATHS: Array<{ path: string; changefreq: string; priority: string }
     { path: '/data-rights', changefreq: 'monthly', priority: '0.3' },
     { path: '/legal/regions', changefreq: 'monthly', priority: '0.3' },
     { path: '/host-responsibly', changefreq: 'monthly', priority: '0.4' },
+    { path: '/afcon-hosts', changefreq: 'weekly', priority: '0.7' },
     { path: '/about', changefreq: 'monthly', priority: '0.5' },
     { path: '/how-it-works', changefreq: 'monthly', priority: '0.5' },
     { path: '/help', changefreq: 'monthly', priority: '0.4' },
