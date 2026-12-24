@@ -4,22 +4,28 @@ import type SMTPTransport from 'nodemailer/lib/smtp-transport'
 
 // Email configuration
 const createTransporter = () => {
-    // For development, you can use a service like Gmail, SendGrid, or Mailgun
-    // For production, use a proper email service
+    // Gmail over SMTP. OAuth2 only works with a refresh token (GOOGLE_EMAIL_REFRESH_TOKEN); without one nodemailer can
+    // never get an access token ("Can't create new access token for user"), so fall back to a plain login, which
+    // needs EMAIL_PASSWORD to be a Gmail app password (Google Account > Security > App passwords).
+    const timeouts = { connectionTimeout: 8_000, greetingTimeout: 8_000, socketTimeout: 15_000 }
+    const refreshToken = process.env.GOOGLE_EMAIL_REFRESH_TOKEN
+    if (refreshToken) {
+        return nodemailer.createTransport({
+            service: 'gmail',
+            ...timeouts,
+            auth: {
+                type: 'OAuth2',
+                user: process.env.EMAIL_USER,
+                clientId: process.env.GOOGLE_EMAIL_CLIENT_ID,
+                clientSecret: process.env.GOOGLE_EMAIL_CLIENT_SECRET,
+                refreshToken,
+            },
+        } as SMTPTransport.Options)
+    }
     return nodemailer.createTransport({
         service: 'gmail',
-        // Cloud hosts often block SMTP; fail within seconds instead of holding a sign-up or an alert for minutes.
-        connectionTimeout: 8_000,
-        greetingTimeout: 8_000,
-        socketTimeout: 15_000,
-        // or your preferred service
-        auth: {
-            type: 'OAUTH2',
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASSWORD, // Use app password for Gmail
-            clientId: process.env.GOOGLE_EMAIL_CLIENT_ID,
-            clientSecret: process.env.GOOGLE_EMAIL_CLIENT_SECRET,
-        },
+        ...timeouts,
+        auth: { user: process.env.EMAIL_USER, pass: (process.env.EMAIL_PASSWORD || '').replace(/\s+/g, '') },
     } as SMTPTransport.Options)
 }
 
