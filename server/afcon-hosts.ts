@@ -37,7 +37,7 @@ import {
   writeTourObject,
   readTourObject,
 } from './s3-tour-hosting'
-import { sendEmail, sendEmailToAdmins } from './email-service'
+import { sendEmail } from './email-service'
 import {
   AFCON_MEDIA_LIMITS,
   AFCON_ZONE_KM,
@@ -213,7 +213,11 @@ async function adminEmail(reg: AfconHostRegistration): Promise<void> {
     <p><b>Files (${reg.files.length})</b>, download links work for 7 days:</p>
     <ul>${links.join('')}</ul>
     <p>Sign-up id: ${esc(reg.id)}. Saved at ${esc(PREFIX + reg.id)}/registration.json</p>`
-  await sendEmailToAdmins(`AFCON BnB sign-up: ${reg.business.name} (${reg.location.town})`, html)
+  const title = `AFCON BnB sign-up: ${reg.business.name} (${reg.location.town})`
+  const message = `${reg.owner.name}, ${reg.owner.phone}. ${reg.business.rooms} rooms, about ${reg.nearestVenue.km} km from ${reg.nearestVenue.name}. ${reg.files.length} files uploaded.`
+  // In-app bell + email + WhatsApp, each best effort, so a broken email setup alone doesn't hide a sign-up.
+  const { notifyAdminsEverywhere } = await import('./gene/admin-notify')
+  await notifyAdminsEverywhere({ title, message, html, link: '/api/admin/afcon-hosts', data: { afconHostId: reg.id } })
 }
 
 async function hostEmail(reg: AfconHostRegistration): Promise<void> {
