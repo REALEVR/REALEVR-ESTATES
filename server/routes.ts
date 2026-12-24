@@ -31,6 +31,7 @@ import {
     sseTourProgress,
 } from './upload'
 import { registerRoomCaptureRoutes } from './room-capture'
+import { registerAfconHostRoutes } from './afcon-hosts'
 import { hasCoverPhoto, checkCoverPhoto, geminiVisionCheck } from './photo-rules'
 import { registerPaymentGateWayForApp } from './payment/payment-new'
 import {
@@ -2802,6 +2803,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // The admin-only cross-property drafts overview gets the strict guard -
     // see listRoomCaptureDrafts' own doc comment for why.
     registerRoomCaptureRoutes(app, ownerOrAdminOfProperty, requireStrictAdmin)
+    // Free AFCON 2027 BnB sign-up: no account needed, uploads go to the private staging prefix.
+    registerAfconHostRoutes(app, requireStrictAdmin)
     registerPropertyVideoRoutes(app, ownerOrAdminOfProperty)
     registerPromoVideoRoutes(app, ownerOrAdminOfProperty)
     registerPromoDeliveryRoutes(app, ownerOrAdminOfProperty)

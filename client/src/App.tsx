@@ -46,6 +46,7 @@ const AiAssistantsPage = lazy(() => import('@/pages/AiAssistantsPage'))
 const RentRailCallback = lazy(() => import('@/pages/RentRailCallback'))
 const RentRailLandlordConfirm = lazy(() => import('@/pages/RentRailLandlordConfirm'))
 const HostResponsibly = lazy(() => import('@/pages/HostResponsibly'))
+const AfconHostsPage = lazy(() => import('@/pages/AfconHostsPage'))
 const PropertyManager = lazy(() => import('@/pages/PropertyManager'))
 const AdminUserManager = lazy(() => import('@/pages/AdminUserManager'))
 const FeaturedPropertiesPage = lazy(() => import('@/pages/FeaturedPropertiesPage'))
@@ -180,6 +181,8 @@ function Router() {
                 />
             </Route>
             <Route path="/host-responsibly" component={HostResponsibly} />
+            <Route path="/afcon-hosts" component={AfconHostsPage} />
+            <Route path="/afcon" component={AfconHostsPage} />
 
             {/* Footer Pages */}
             <Route path="/about" component={AboutUsPage} />
