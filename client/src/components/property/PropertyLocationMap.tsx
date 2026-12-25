@@ -104,7 +104,7 @@ export default function PropertyLocationMap({ properties, selectedLocation, onSe
             </div>
 
             {isOpen && (
-                <div className="rounded-lg overflow-hidden border border-border" style={{ height: 360 }}>
+                <div className="isolate rounded-lg overflow-hidden border border-border" style={{ height: 360 }}>
                     {useGoogle ? (
                         <GoogleMapView
                             apiKey={googleKey as string}

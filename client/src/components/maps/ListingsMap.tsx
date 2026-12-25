@@ -93,7 +93,7 @@ export default function ListingsMap({ listings, height = 420, onBoundsChange, fi
     const start: [number, number] = pins.length ? [pins[0].latitude, pins[0].longitude] : FALLBACK_CENTER
 
     return (
-        <div className="overflow-hidden rounded-xl border border-border" style={{ height }}>
+        <div className="isolate overflow-hidden rounded-xl border border-border" style={{ height }}>
             <MapContainer center={start} zoom={FALLBACK_ZOOM} style={{ height: '100%', width: '100%' }} scrollWheelZoom={false}>
                 <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

@@ -122,7 +122,9 @@ type NewMessage = Message extends infer M ? (M extends { id: number } ? Omit<M, 
 let messageId = 0
 const nextId = () => ++messageId
 
-function LanguagePicker({ onPick }: { onPick: (lang: KevinLanguage) => void }) {
+/** `compact`: on phones, show the first three languages and a More button, so the greeting doesn't cover the page. */
+function LanguagePicker({ onPick, compact = false }: { onPick: (lang: KevinLanguage) => void; compact?: boolean }) {
+  const [expanded, setExpanded] = useState(!compact)
   const [custom, setCustom] = useState('')
   const [problem, setProblem] = useState(false)
 
@@ -140,19 +142,29 @@ function LanguagePicker({ onPick }: { onPick: (lang: KevinLanguage) => void }) {
   return (
     <div>
       <div className="flex flex-wrap gap-1.5">
-        {KEVIN_LANGUAGES.map((l) => (
+        {KEVIN_LANGUAGES.map((l, i) => (
           <button
             key={l.name}
             type="button"
             lang={l.code ?? undefined}
             onClick={() => onPick(l)}
-            className="rounded-full border border-white/10 px-3.5 py-1.5 text-[13px] text-white/80 transition hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5c469]"
+            className={`rounded-full border border-white/10 px-3.5 py-1.5 text-[13px] text-white/80 transition hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5c469] ${!expanded && i > 2 ? 'hidden md:block' : ''}`}
           >
             {l.native}
           </button>
         ))}
+        {!expanded && (
+          <button
+            type="button"
+            aria-label="More languages"
+            onClick={() => setExpanded(true)}
+            className="rounded-full px-2.5 py-1.5 text-[13px] text-[#f5c469] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5c469] md:hidden"
+          >
+            More
+          </button>
+        )}
       </div>
-      <form onSubmit={submitCustom} className="mt-2.5 flex gap-1.5">
+      <form onSubmit={submitCustom} className={`mt-2.5 gap-1.5 ${expanded ? 'flex' : 'hidden md:flex'}`}>
         <input
           value={custom}
           onChange={(e) => {
@@ -1138,7 +1150,7 @@ export default function KevinOrb() {
         <div
           role="dialog"
           aria-label="Kevin says hello"
-          className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-white/10 bg-[#0d1024]/95 p-4 text-white shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:right-4"
+          className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-white/10 bg-[#0d1024]/95 p-3 text-white shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:p-4 md:right-4"
         >
           <button
             type="button"
@@ -1149,16 +1161,17 @@ export default function KevinOrb() {
             <X size={15} />
           </button>
           <div className="flex items-start gap-3 pr-5">
-            <span className="mt-0.5 block h-9 w-9 shrink-0">
+            <span className="mt-0.5 hidden h-9 w-9 shrink-0 md:block">
               <Orb mini />
             </span>
             <p className="text-sm leading-relaxed text-white/90">
-              <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>, your guide to RealEVR Estates.
-              Which language would you like to speak?
+              <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>
+              <span className="hidden md:inline">, your guide to RealEVR Estates. Which language would you like to speak?</span>
+              <span className="md:hidden">. Choose your language:</span>
             </p>
           </div>
-          <div className="mt-3">
-            <LanguagePicker onPick={chooseLanguage} />
+          <div className="mt-2 md:mt-3">
+            <LanguagePicker compact onPick={chooseLanguage} />
           </div>
         </div>
       )}
