@@ -57,6 +57,12 @@ export function resetProviderRest(): void {
     RESTING.clear()
 }
 
+// Nobody waits a minute for a chat reply. A service that takes longer than this is skipped and rested for a minute, and
+// Kevin answers from the listings himself if none is quick enough.
+const REPLY_TIMEOUT_MS = 10_000
+const GEMINI_BUDGET_MS = 14_000
+const isTimeout = (err: unknown) => /^(TimeoutError|AbortError)$/.test(String((err as Error)?.name)) || /aborted|timed? ?out/i.test(String((err as Error)?.message))
+
 async function callAnthropic(systemPrompt: string, history: AiChatMessage[], message: string, maxTokens = 500): Promise<string | null> {
     const apiKey = process.env.ANTHROPIC_API_KEY
     if (!apiKey) return null
@@ -67,6 +73,7 @@ async function callAnthropic(systemPrompt: string, history: AiChatMessage[], mes
             { role: 'user' as const, content: message },
         ]
         const response = await fetch('https://api.anthropic.com/v1/messages', {
+            signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
@@ -94,6 +101,7 @@ async function callAnthropic(systemPrompt: string, history: AiChatMessage[], mes
         const reply = textBlocks.join('\n').trim()
         return reply.length > 0 ? reply : null
     } catch (err) {
+        if (isTimeout(err)) noteProviderFailure('anthropic', 429)
         console.error('[gene/ai-provider] Anthropic call failed:', err)
         return null
     }
@@ -110,6 +118,7 @@ async function callOpenAi(systemPrompt: string, history: AiChatMessage[], messag
             { role: 'user', content: message },
         ]
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
+            signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
             method: 'POST',
             headers: {
                 'content-type': 'application/json',
@@ -131,6 +140,7 @@ async function callOpenAi(systemPrompt: string, history: AiChatMessage[], messag
         const reply = typeof data?.choices?.[0]?.message?.content === 'string' ? data.choices[0].message.content.trim() : ''
         return reply.length > 0 ? reply : null
     } catch (err) {
+        if (isTimeout(err)) noteProviderFailure('openai', 429)
         console.error('[gene/ai-provider] OpenAI call failed:', err)
         return null
     }
@@ -139,13 +149,20 @@ async function callOpenAi(systemPrompt: string, history: AiChatMessage[], messag
 // Google retires Gemini models without much warning ("no longer available to new users"). GEMINI_MODEL picks one; otherwise these
 // are tried in order, then whatever flash models Google lists as current, and the first that works is kept until the server restarts.
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash']
+// For conversation: the light models answer in 1 to 3 seconds; the full flash models took 20 or more (measured December 2026).
+export const GEMINI_CHAT_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite']
 let geminiWorking: string | null = null
 let discovered: { at: number; names: string[] } | null = null
 
-/** The Gemini models to try, best first (also used by the photo check). */
+/** The Gemini models the photo check tries, best first. */
 export function geminiModelCandidates(): string[] {
     const wanted = (process.env.GEMINI_MODEL || '').trim()
-    return Array.from(new Set([...(geminiWorking ? [geminiWorking] : []), ...(wanted ? [wanted] : []), ...GEMINI_MODELS]))
+    return Array.from(new Set([...(wanted ? [wanted] : []), ...GEMINI_MODELS]))
+}
+
+/** The Gemini models a chat reply tries, quickest first. */
+export function geminiChatModels(): string[] {
+    return Array.from(new Set([...(geminiWorking ? [geminiWorking] : []), ...GEMINI_CHAT_MODELS, ...geminiModelCandidates()]))
 }
 
 const versionOf = (name: string) => parseFloat(name.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? '0')
@@ -176,7 +193,8 @@ export function resetGeminiState(): void {
 
 type GeminiClient = NonNullable<ReturnType<typeof getGeminiClient>>
 
-export async function callGeminiWith(ai: GeminiClient, systemPrompt: string, history: AiChatMessage[], message: string, maxTokens = 500): Promise<string | null> {
+export async function callGeminiWith(ai: GeminiClient, systemPrompt: string, history: AiChatMessage[], message: string, maxTokens = 500, timeoutMs = 8_000): Promise<string | null> {
+    const deadline = Date.now() + GEMINI_BUDGET_MS
     const prompt = [
         ...history.slice(-8).map((m) => `${m.role === 'user' ? 'Visitor' : 'You'}: ${m.text}`),
         `Visitor: ${message}`,
@@ -187,50 +205,50 @@ export async function callGeminiWith(ai: GeminiClient, systemPrompt: string, his
 
     const attemptModel = async (model: string): Promise<{ reply?: string; stop?: boolean }> => {
         tried.add(model)
-        // A busy model (500/503) gets one more try a moment later.
-        for (let attempt = 0; attempt < 2; attempt++) {
-            try {
-                const response = await ai.models.generateContent({
-                    model,
-                    contents: prompt,
-                    config: { systemInstruction: systemPrompt, maxOutputTokens: Math.max(maxTokens, 256) },
-                })
-                const reply = (response.text || '').trim()
-                if (reply.length > 0) {
-                    geminiWorking = model
-                    return { reply }
-                }
-                return { stop: true }
-            } catch (err) {
-                const status = Number((err as { status?: number })?.status) || undefined
-                if (status === 500 || status === 503) {
-                    busy = true
-                    console.error(`[gene/ai-provider] Gemini ${model} is busy (${status})${attempt === 0 ? '; trying it once more' : '; moving on'}`)
-                    if (attempt === 0) await new Promise((r) => setTimeout(r, 700))
-                    continue
-                }
-                if (status === 404) {
-                    gone = true
-                    if (geminiWorking === model) geminiWorking = null
-                    console.error(`[gene/ai-provider] Gemini model ${model} is not available; trying the next one`)
-                    return {}
-                }
-                // Bad key, no quota, anything else: no other model will do better.
-                noteProviderFailure('gemini', status, String((err as Error)?.message ?? ''))
-                console.error('[gene/ai-provider] Gemini call failed:', err)
-                return { stop: true }
+        const left = Math.min(timeoutMs, deadline - Date.now())
+        if (left < 500) return { stop: true }
+        try {
+            const response = await ai.models.generateContent({
+                model,
+                contents: prompt,
+                config: { systemInstruction: systemPrompt, maxOutputTokens: Math.max(maxTokens, 256), abortSignal: AbortSignal.timeout(left) },
+            })
+            const reply = (response.text || '').trim()
+            if (reply.length > 0) {
+                geminiWorking = model
+                return { reply }
             }
+            return { stop: true }
+        } catch (err) {
+            const status = Number((err as { status?: number })?.status) || undefined
+            // Busy, slow or at its own limit (Google counts each model separately): try another model, not the same one again.
+            if (status === 429 || status === 500 || status === 503 || (!status && isTimeout(err))) {
+                busy = true
+                if (geminiWorking === model) geminiWorking = null
+                console.error(`[gene/ai-provider] Gemini ${model} is ${status ? `busy (${status})` : 'too slow'}; trying the next one`)
+                return {}
+            }
+            if (status === 404) {
+                gone = true
+                if (geminiWorking === model) geminiWorking = null
+                console.error(`[gene/ai-provider] Gemini model ${model} is not available; trying the next one`)
+                return {}
+            }
+            // Bad key, no quota, anything else: no other model will do better.
+            noteProviderFailure('gemini', status, String((err as Error)?.message ?? ''))
+            console.error('[gene/ai-provider] Gemini call failed:', err)
+            return { stop: true }
         }
-        return {}
     }
 
-    for (const model of geminiModelCandidates()) {
+    for (const model of geminiChatModels()) {
         const r = await attemptModel(model)
         if (r.reply) return r.reply
-        if (r.stop) return null
+        if (r.stop && !busy) return null
+        if (r.stop) break
     }
     // None of the models we know worked. If any was simply gone, ask Google what exists now.
-    if (gone) {
+    if (gone && !busy && !isProviderResting('gemini')) {
         for (const model of await discoverGeminiModels(ai as never)) {
             if (tried.has(model)) continue
             const r = await attemptModel(model)

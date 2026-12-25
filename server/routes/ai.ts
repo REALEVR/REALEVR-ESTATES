@@ -1,3 +1,4 @@
+import { GEMINI_CHAT_MODELS } from '../gene/ai-provider'
 import { Router } from 'express'
 import { Type } from '@google/genai'
 import { storage } from '../storage'
@@ -46,7 +47,7 @@ Location: ${location}
 Highlight modern features, security, and convenience. Keep it under 150 words and do not use markdown formatting.`
 
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: GEMINI_CHAT_MODELS[0],
             contents: prompt,
         })
 
@@ -134,7 +135,7 @@ router.post('/onboarding-chat', async (req: any, res: any) => {
         ].join('\n')
 
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
+            model: GEMINI_CHAT_MODELS[0],
             contents: prompt,
             config: {
                 systemInstruction: ONBOARDING_SYSTEM_INSTRUCTION,
