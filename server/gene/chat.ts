@@ -49,7 +49,7 @@ import { toCard } from './kevin-actions'
 import { kevinRecommend } from '../aries/kevin'
 import { alertsAddress, alertsConfirmation, stopsAlerts, wantsAlerts } from './kevin-alerts'
 import { userHasPush } from './web-push'
-import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseSignals, wantsFrom, type BrainResult } from './kevin-brain'
+import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseName, parseSignals, searchFromMessage, wantsFrom, type BrainResult } from './kevin-brain'
 import { getAdminWhatsappNumbers, notifyAdminsEverywhere } from './admin-notify'
 import { detectUrgent, urgentReply } from '../../shared/urgent'
 import { audienceReply, AUDIENCES } from '../../shared/kevin-audience'
@@ -311,6 +311,14 @@ const KEVIN_INTRO_INTAKE_INSTRUCTION =
 const KEVIN_INTRO_INSTRUCTION =
     'The visitor has just chosen their language. Introduce yourself as Kevin in one warm sentence, then ask in one short sentence how you can help them find a home today. Say nothing else.'
 
+// Said last, because the quick models otherwise tend to offer a search instead of running it (and then no homes appear).
+const KEVIN_SEARCH_CHECK =
+    'FINAL CHECK before you answer: if the visitor described a home they want (a place, a number of bedrooms, a type or a price), your reply MUST end with the [[SEARCH {...}]] marker, holding only what they actually said. ' +
+    'Do not offer to search or ask whether to show homes: without the marker nothing appears on their screen. Never add a price, place or type they did not mention.'
+const KEVIN_INTAKE_CHECK =
+    'This holds even when you still need their name: say you are showing homes, ask your one question, and end with the [[SEARCH {...}]] marker in the same reply. ' +
+    'If their message gave a name, email, phone number or what they need, the [[LEAD {...}]] marker MUST be there too, after any [[SEARCH {...}]], holding only what they gave.'
+
 interface ReplyOptions {
     persona: GenePersona
     chosenLanguage: ChosenLanguage | null
@@ -365,6 +373,9 @@ async function getReply(
         options.chosenLanguage ? chosenLanguageInstruction(options.chosenLanguage) : languageInstruction(acceptLanguage),
         options.persona === 'kevin' && options.knowledge ? options.knowledge : propertyContext,
         options.persona === 'kevin' ? options.world ?? '' : '',
+        // Not while he is describing a search that has already run.
+        options.persona === 'kevin' && !options.facts ? KEVIN_SEARCH_CHECK : '',
+        options.persona === 'kevin' && !options.facts && options.intake ? KEVIN_INTAKE_CHECK : '',
     ]
         .filter(Boolean)
         .join('\n')
@@ -819,6 +830,8 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
                 if (snapshot) {
                     const picked = wantsFrom(parseSignals(message, snapshot.locations))
                     delete picked.name
+                    if (!knownLead?.name && /\b(?:my name is|my name'?s|call me)\b/i.test(message)) picked.name = parseName(message, false)
+                    if (!picked.name) delete picked.name
                     const want = { ...knownLead, ...picked, ...(leadUpdate ?? {}) }
                     const need = describeNeed(want)
                     leadUpdate = { ...picked, ...(need && !knownLead?.need ? { need } : {}), ...(place && !knownLead?.country ? { country: place.country } : {}), ...(leadUpdate ?? {}) }
@@ -832,6 +845,11 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
                     reply = extracted.text || cannedReply('human_handoff_request', persona)
                 }
                 const acted = extractKevinAction(reply)
+                // The AI answered but forgot to search: run the search they plainly asked for.
+                if (!acted.action) {
+                    const query = searchFromMessage(message, snapshot?.locations ?? [])
+                    if (query) acted.action = { kind: 'search', query }
+                }
                 if (acted.action && effectiveIntent !== 'human_handoff_request') {
                     const done = await runKevinAction(
                         acted.action,

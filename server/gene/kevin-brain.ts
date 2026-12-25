@@ -533,6 +533,25 @@ export function wantsFrom(s: Signals): LeadUpdate {
     return u
 }
 
+/**
+ * The search a message plainly asks for ("2 bedroom apartment in Kira"), for when the AI answers but forgets to run it.
+ * Null unless at least two things about the home are given, and never for an owner's own property or a page request.
+ */
+export function searchFromMessage(message: string, knownPlaces: string[]): SearchQuery | null {
+    const s = parseSignals(message, knownPlaces)
+    if (s.page || s.wantsHuman || s.wantsUpcoming || s.usdBudget) return null
+    if (/\b(my|our) (?:\S+ ){0,3}(?:property|house|home|apartment|flat|land|plot|building|bnb|listing)\b|\b(?:to|i) list\b|\blisting\b/i.test(message)) return null
+    if ([s.location, s.bedrooms, s.propertyType, s.minPrice || s.maxPrice].filter(Boolean).length < 2) return null
+    const q: SearchQuery = {}
+    if (s.location) q.location = s.location
+    if (s.bedrooms) q.bedrooms = s.bedrooms
+    if (s.propertyType) q.propertyType = s.propertyType
+    if (s.category) q.category = s.category
+    if (s.minPrice) q.minPrice = s.minPrice
+    if (s.maxPrice) q.maxPrice = s.maxPrice
+    return q
+}
+
 /** "a 2-bedroom apartment to rent in Kiwatule, up to 1.5 million shillings" from the remembered wants. */
 export function describeNeed(w: {
     category?: string
