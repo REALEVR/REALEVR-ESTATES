@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSeo } from "@/components/seo/PageSeo";
 
@@ -83,8 +84,8 @@ export default function HowItWorksPage() {
                   <div>
                     <h3 className="font-semibold text-lg mb-2">Register as an Agent</h3>
                     <p className="text-gray-600">
-                      Sign up for an agent account and choose from our subscription plans: Basic, 
-                      Professional, or Enterprise to access our platform features.
+                      Sign up for a free agent account, or list a single home straight away. 
+                      There is no subscription to pay.
                     </p>
                   </div>
                 </div>
@@ -136,40 +137,19 @@ export default function HowItWorksPage() {
               <CardTitle as="h2" className="text-2xl text-accent">How much does it cost to list?</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="border border-gray-200 rounded-lg p-6 text-center">
-                  <h3 className="font-bold text-xl mb-2">Basic</h3>
-                  <p className="text-3xl font-bold text-accent mb-4">Free</p>
-                  <ul className="text-sm text-gray-600 space-y-2">
-                    <li>• Limited property views</li>
-                    <li>• Basic search features</li>
-                    <li>• Standard support</li>
-                  </ul>
-                </div>
-                
-                <div className="border border-accent rounded-lg p-6 text-center bg-accent/5">
-                  <h3 className="font-bold text-xl mb-2">Professional</h3>
-                  <p className="text-3xl font-bold text-accent mb-4">50K UGX</p>
-                  <p className="text-sm text-gray-500 mb-4">per month</p>
-                  <ul className="text-sm text-gray-600 space-y-2">
-                    <li>• Unlimited property views</li>
-                    <li>• Advanced search filters</li>
-                    <li>• Priority support</li>
-                    <li>• Virtual tour access</li>
-                  </ul>
-                </div>
-                
-                <div className="border border-gray-200 rounded-lg p-6 text-center">
-                  <h3 className="font-bold text-xl mb-2">Enterprise</h3>
-                  <p className="text-3xl font-bold text-accent mb-4">100K UGX</p>
-                  <p className="text-sm text-gray-500 mb-4">per month</p>
-                  <ul className="text-sm text-gray-600 space-y-2">
-                    <li>• All Professional features</li>
-                    <li>• Analytics dashboard</li>
-                    <li>• Dedicated support</li>
-                    <li>• Custom integrations</li>
-                  </ul>
-                </div>
+              <div className="border border-accent rounded-lg p-6 text-center bg-accent/5">
+                <p className="text-3xl font-bold text-accent mb-2">Free</p>
+                <p className="text-gray-600">
+                  Listing is free for owners, brokers, agents and BnB hosts, for homes to rent, 
+                  homes for sale and short stays. There is no monthly plan.
+                </p>
+                <p className="text-gray-600 mt-3">
+                  You can pay to have a listing shown first, but you never have to.{" "}
+                  <Link href="/fees" className="text-accent underline">See every fee</Link>
+                </p>
+                <Link href="/list-your-property" className="inline-block mt-5 rounded-full bg-accent text-accent-foreground px-6 py-2 font-semibold">
+                  List your property free
+                </Link>
               </div>
             </CardContent>
           </Card>
