@@ -34,6 +34,7 @@ import { kevinRecommend } from '../aries/kevin'
 import { asSentence } from '../aries/explain'
 import { detectAmenities } from '../../shared/property-filters'
 import { AFRICAN_COUNTRIES, currencyForCountry, placeLabel, type Place } from '../../shared/africa'
+import { displayListingLocation, displayListingTitle } from '../../shared/listing-display'
 
 // ---------------------------------------------------------------------------
 // What is on the platform
@@ -97,7 +98,7 @@ export function buildSnapshot(all: any[], now = new Date()): PlatformSnapshot {
             row.ranges[cur] = range
             byCategory[cat] = row
         }
-        for (const part of String(p.location ?? '').split(',')) {
+        for (const part of displayListingLocation(p.location).split(',')) {
             const name = part.trim()
             if (name.length >= 3 && name.length <= 40) places.set(name, (places.get(name) ?? 0) + 1)
         }
@@ -105,7 +106,7 @@ export function buildSnapshot(all: any[], now = new Date()): PlatformSnapshot {
 
     const upcoming: Upcoming[] = []
     for (const p of all) {
-        const base = { id: Number(p.id), title: String(p.title ?? '').slice(0, 100), location: String(p.location ?? '').slice(0, 80), category: String(p.category ?? '') }
+        const base = { id: Number(p.id), title: displayListingTitle(p.title).slice(0, 100), location: displayListingLocation(p.location).slice(0, 80), category: String(p.category ?? '') }
         const from = parseDate(p.availableFrom)
         if (p.isAvailable === false) {
             upcoming.push(from && from > now ? { ...base, kind: 'soon', when: niceDate(from) } : { ...base, kind: 'taken' })
@@ -218,7 +219,7 @@ export function marketFacts(snap: PlatformSnapshot, message: string, currency = 
             const rows = live.filter((p) => p.category === c && Number(p.price) > 0 && String(p.currency || 'UGX') === currency)
             if (!rows.length) return ''
             const pick = rows.reduce((a, b) => ((wantsLow ? Number(b.price) < Number(a.price) : Number(b.price) > Number(a.price)) ? b : a))
-            return `${CATEGORY_LABEL[c].one}: ${String(pick.title ?? '').slice(0, 60)} in ${pick.location}, ${spokenMoney(Number(pick.price), currency)}`
+            return `${CATEGORY_LABEL[c].one}: ${displayListingTitle(pick.title).slice(0, 60)} in ${displayListingLocation(pick.location)}, ${spokenMoney(Number(pick.price), currency)}`
         })
             .filter(Boolean)
             .join('; ')

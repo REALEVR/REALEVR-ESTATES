@@ -5,6 +5,7 @@
  * slip such as "KUNGU ROAD -" or a floor size of 3 m² does not reach visitors or
  * search engines while the listing itself waits to be corrected.
  */
+import { tidyListingLocation, tidyListingTitle } from './listing-text'
 
 // No home with a bedroom is smaller than this. Sizes below it (3, 4, 5, 9, 13 m²
 // were seen live) are typing slips, so they are hidden rather than shown as fact.
@@ -53,4 +54,16 @@ export function displayLocation(location: string | null | undefined): string {
         .replace(/\s+,/g, ',')
         .replace(/\s+/g, ' ')
         .trim()
+}
+
+/** A title as visitors should see it: tidied (case, emoji, stray punctuation), then trimmed for display. */
+export function displayListingTitle(title: unknown): string {
+    const raw = typeof title === 'string' ? title : ''
+    return displayTitle(tidyListingTitle(raw) || raw)
+}
+
+/** A place as visitors should see it: "KIWATULE" becomes "Kiwatule", "kyanja- komaboga" becomes "Kyanja - Komaboga". */
+export function displayListingLocation(location: unknown): string {
+    const raw = typeof location === 'string' ? location : ''
+    return displayLocation(tidyListingLocation(raw) || raw)
 }
