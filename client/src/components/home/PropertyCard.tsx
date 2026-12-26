@@ -13,9 +13,12 @@ import BuyWithBitcoinButton from '@/components/crypto/BuyWithBitcoinButton'
 import { UsdPrice } from '@/components/property/UsdPrice'
 import { displayLocation, displaySquareMeters, displayTitle } from '@shared/listing-display'
 import { useSavedHomes } from '@/lib/saved-homes'
+import { distanceLabel } from '@shared/nearby'
 
 interface PropertyCardProps {
     property: Property
+    /** How far the visitor is, when they shared their location ("Homes near me"). */
+    distanceKm?: number | null
 }
 
 /**
@@ -28,7 +31,7 @@ interface PropertyCardProps {
  * (the card is the button), the agent contact box (it lives on the property page, and
  * dropping it also drops one request per card), and the "VR & 360 Ready" banner.
  */
-export default function PropertyCard({ property }: PropertyCardProps) {
+export default function PropertyCard({ property, distanceKm }: PropertyCardProps) {
     // The heart keeps the home on the Saved page (lib/saved-homes.ts), no sign-in needed.
     const { isSaved, toggle } = useSavedHomes()
     const isFavorite = isSaved(property.id)
@@ -178,6 +181,9 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                             )}
                         </div>
                         <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{displayLocation(property.location)}</p>
+                        {typeof distanceKm === 'number' && (
+                            <p className="text-sm font-semibold text-accent">{distanceLabel(distanceKm)}</p>
+                        )}
                         <p className="text-sm text-muted-foreground">
                             {property.bedrooms} bed · {property.bathrooms} bath
                             {sqm ? ` · ${sqm} m²` : ''}
