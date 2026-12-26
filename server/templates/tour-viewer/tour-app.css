@@ -1,18 +1,19 @@
 /* Styles for the phone-captured tour page. Shared by every generated tour
    (see tour-app.js) - edit here to restyle them all at once.
 
-   The look is "a private viewing": near-black stage, warm gold accents, glass
-   panels, a serif title, and slow, deliberate motion. Everything decorative
+   The look is a quiet walk-through app: the room fills the screen, tools are
+   small square smoked-glass tiles, and one warm sand accent marks what is active. Everything decorative
    is added by tour-app.js so the per-tour HTML shell can stay thin. */
 :root {
   color-scheme: dark;
   --room-bar-h: 72px;
-  --gold: #d8b46a;
-  --gold-soft: rgba(216, 180, 106, .55);
+  --gold: #dcae82;
+  --gold-soft: rgba(220, 174, 130, .55);
   --ink: #0b0b0f;
-  --glass: rgba(14, 14, 20, .55);
-  --glass-line: rgba(255, 255, 255, .14);
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --glass: rgba(38, 37, 36, .62);
+  --glass-line: rgba(255, 255, 255, .1);
+  --tile: 10px;
+  --serif: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --ease: cubic-bezier(.22, 1, .36, 1);
 }
 * { box-sizing: border-box; }
@@ -44,7 +45,7 @@ html, body { margin: 0; height: 100%; background: var(--ink); font-family: -appl
 #title-bar h1 { margin: 6px 0 0; font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: .01em; line-height: 1.2; text-shadow: 0 2px 14px rgba(0,0,0,.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #title-bar p { margin: 4px 0 0; font-size: 12px; opacity: .8; letter-spacing: .04em; }
 
-#room-pager { display: none; align-items: center; gap: 4px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--glass-line); border-radius: 999px; padding: 2px; flex: 0 0 auto; }
+#room-pager { display: none; align-items: center; gap: 4px; pointer-events: auto; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--glass-line); border-radius: var(--tile); padding: 2px; flex: 0 0 auto; }
 #room-pager button { width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: #fff; font-size: 20px; cursor: pointer; }
 #room-pager button:hover { background: rgba(255,255,255,.12); }
 #room-pager .count { min-width: 56px; text-align: center; font-size: 12px; letter-spacing: .12em; font-variant-numeric: tabular-nums; color: #fff; }
@@ -56,10 +57,10 @@ html, body { margin: 0; height: 100%; background: var(--ink); font-family: -appl
 /* margin auto on both ends centres a short row but still scrolls a long one. */
 .room-chip:first-child { margin-left: auto; }
 .room-chip:last-child { margin-right: auto; }
-.room-chip { flex: 0 0 auto; min-height: 44px; padding: 8px 18px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-size: 13px; letter-spacing: .03em; border: 1px solid var(--glass-line); cursor: pointer; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease); }
+.room-chip { flex: 0 0 auto; min-height: 44px; padding: 8px 16px; border-radius: var(--tile); background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-size: 13px; letter-spacing: .03em; border: 1px solid var(--glass-line); cursor: pointer; white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease); }
 .room-chip:hover { border-color: var(--gold-soft); }
 .room-chip:active { transform: scale(.97); }
-.room-chip.active { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; box-shadow: 0 6px 22px rgba(216,180,106,.35); }
+.room-chip.active { background: var(--gold); color: var(--ink); border-color: var(--gold); font-weight: 600; box-shadow: 0 6px 22px rgba(220,174,130,.35); }
 .room-chip .badge { opacity: .75; font-size: 10px; letter-spacing: .1em; margin-left: 8px; text-transform: uppercase; }
 .room-chip:focus-visible, #room-pager button:focus-visible, .gallery-nav:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
@@ -102,33 +103,37 @@ html, body { margin: 0; height: 100%; background: var(--ink); font-family: -appl
 .hs-btn {
   position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%;
   display: grid; place-items: center; padding: 0; cursor: pointer; pointer-events: auto; color: #fff;
-  border: 1.5px solid rgba(255,255,255,.92); background: rgba(14,14,20,.5);
+  border: 1.5px solid rgba(255,255,255,.92); background: rgba(38,37,36,.5);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 0 0 0 rgba(216,180,106,.7), 0 8px 24px rgba(0,0,0,.45);
+  box-shadow: 0 0 0 0 rgba(220,174,130,.7), 0 8px 24px rgba(0,0,0,.45);
   animation: hs-blink 1.9s ease-in-out infinite;
   transition: transform .25s var(--ease), background .25s var(--ease), color .25s var(--ease);
 }
 .hs-btn svg { width: 27px; height: 27px; }
+/* Resting doors are a glowing waypoint; the door icon appears on hover, focus or while walking. */
+.hs:not(.open):not(.go) .hs-btn:not(:hover):not(:focus-visible) { background: radial-gradient(circle, #fff 0 26%, var(--gold) 34% 46%, rgba(38,37,36,.35) 54%); }
+.hs:not(.open):not(.go) .hs-btn:not(:hover):not(:focus-visible) svg { opacity: 0; }
+body.edit .hs .hs-btn:not(:hover) svg { opacity: 1 !important; }
 /* A second ring that keeps spreading out of the door: the "walk this way" pulse. */
 .hs-btn::after {
   content: ""; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none;
-  border: 1.5px solid rgba(216,180,106,.85); animation: hs-ring 1.9s ease-out infinite;
+  border: 1.5px solid rgba(220,174,130,.85); animation: hs-ring 1.9s ease-out infinite;
 }
 @keyframes hs-ring { 0% { transform: scale(.9); opacity: .95; } 100% { transform: scale(1.7); opacity: 0; } }
 /* Walking through: the chosen door swells and glows, every other door fades. */
 #hotspots.walking .hs:not(.go) { opacity: 0; transition: opacity .35s ease; }
-.hs.go .hs-btn { transform: scale(1.35); background: var(--gold); color: var(--ink); border-color: var(--gold); animation: none; box-shadow: 0 0 0 10px rgba(216,180,106,.25), 0 0 40px rgba(216,180,106,.8); }
+.hs.go .hs-btn { transform: scale(1.35); background: var(--gold); color: var(--ink); border-color: var(--gold); animation: none; box-shadow: 0 0 0 10px rgba(220,174,130,.25), 0 0 40px rgba(220,174,130,.8); }
 .hs.go .hs-btn::after, .hs.go .hs-label, .hs.go .hs-card { display: none; }
 .hs-btn:hover, .hs.open .hs-btn { background: var(--gold); color: var(--ink); border-color: var(--gold); transform: scale(1.1); }
 .hs-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 @keyframes hs-blink {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(216,180,106,.7), 0 8px 24px rgba(0,0,0,.45); opacity: 1; }
-  50% { box-shadow: 0 0 0 16px rgba(216,180,106,0), 0 8px 24px rgba(0,0,0,.45); opacity: .8; }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(220,174,130,.7), 0 8px 24px rgba(0,0,0,.45); opacity: 1; }
+  50% { box-shadow: 0 0 0 16px rgba(220,174,130,0), 0 8px 24px rgba(0,0,0,.45); opacity: .8; }
 }
 .hs-label {
   position: absolute; top: 36px; left: 0; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
   font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #fff;
-  padding: 3px 10px; border-radius: 999px; background: rgba(14,14,20,.55);
+  padding: 3px 10px; border-radius: 999px; background: rgba(38,37,36,.55);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .hs.open .hs-label { opacity: 0; }
@@ -137,7 +142,7 @@ html, body { margin: 0; height: 100%; background: var(--ink); font-family: -appl
 .hs-card {
   position: absolute; left: 0; bottom: 44px; width: 232px; overflow: hidden; border-radius: 18px;
   transform: translate(calc(-50% + var(--hs-shift, 0px)), 10px) scale(.96);
-  background: rgba(14,14,20,.92); border: 1px solid var(--gold-soft);
+  background: rgba(38,37,36,.92); border: 1px solid var(--gold-soft);
   box-shadow: 0 18px 50px rgba(0,0,0,.6);
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity .22s var(--ease), transform .28s var(--ease), visibility .22s;
@@ -162,7 +167,7 @@ body.edit #viewer .psv-navbar { display: none; }
 #editor {
   position: absolute; left: 12px; right: 12px; bottom: calc(var(--room-bar-h) + 10px + env(safe-area-inset-bottom)); z-index: 11;
   max-height: 42vh; overflow-y: auto; padding: 12px 14px; border-radius: 18px;
-  background: rgba(14,14,20,.88); border: 1px solid var(--glass-line); color: #fff;
+  background: rgba(38,37,36,.88); border: 1px solid var(--glass-line); color: #fff;
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
 @media (min-width: 720px) { #editor { left: auto; right: 24px; width: 360px; bottom: calc(var(--room-bar-h) + 16px); } }
@@ -172,7 +177,7 @@ body.edit #viewer .psv-navbar { display: none; }
 .ed-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .ed-name { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-place { min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; border: 1px solid var(--gold-soft); background: transparent; color: #fff; font-size: 13px; font-weight: 600; }
-.ed-place.is-placed { background: rgba(216,180,106,.18); border-color: var(--gold); }
+.ed-place.is-placed { background: rgba(220,174,130,.18); border-color: var(--gold); }
 .ed-place:focus-visible, .ed-remove:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .ed-remove { width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: #fff; cursor: pointer; font-size: 15px; opacity: .8; }
 .ed-remove:hover { background: rgba(255,255,255,.12); }
@@ -189,7 +194,7 @@ body.edit #viewer .psv-navbar { display: none; }
   top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
   font: 600 14px/1 var(--sans, system-ui, sans-serif); color: #fff;
-  border: 1.5px solid rgba(216,180,106,.75); background: rgba(14,14,20,.72);
+  border: 1.5px solid rgba(220,174,130,.75); background: rgba(38,37,36,.72);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 8px 24px rgba(0,0,0,.45);
   transition: background .2s ease, color .2s ease;
@@ -226,7 +231,7 @@ body.edit #viewer .psv-navbar { display: none; }
 #walkbar[data-state="done"] .wb-count { display: none; }
 /* On a phone the room name is already large on screen, so the bar keeps just the progress; the name stays available to screen readers. */
 @media (max-width: 520px) { #walkbar[data-state="playing"] .wb-text, #walkbar[data-state="paused"] .wb-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } #walkbar .wb-count { color: #fff; } #walkbar .wb-count b { color: var(--gold); } }
-@keyframes wb-pulse { 0% { box-shadow: 0 0 0 0 var(--gold-soft); } 70% { box-shadow: 0 0 0 9px rgba(216,180,106,0); } 100% { box-shadow: 0 0 0 0 rgba(216,180,106,0); } }
+@keyframes wb-pulse { 0% { box-shadow: 0 0 0 0 var(--gold-soft); } 70% { box-shadow: 0 0 0 9px rgba(220,174,130,0); } 100% { box-shadow: 0 0 0 0 rgba(220,174,130,0); } }
 
 /* The room's name, large, for a moment as you arrive. */
 #walk-caption { position: absolute; left: 0; right: 0; bottom: calc(var(--room-bar-h) + 128px + env(safe-area-inset-bottom)); z-index: 11; text-align: center; color: #fff; font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: .02em; text-shadow: 0 2px 22px rgba(0,0,0,.65); opacity: 0; transform: translateY(8px); transition: opacity 500ms var(--ease), transform 500ms var(--ease); pointer-events: none; padding: 0 16px; }
@@ -237,3 +242,27 @@ body.edit #viewer .psv-navbar { display: none; }
   #walkbar .wb-dot { animation: none; }
   #walk-caption { transform: none; transition: opacity 300ms linear; }
 }
+
+/* ---- Walk controls (tour-controls.js) --------------------------------------
+   The stick sits bottom left; the tools sit bottom right, high enough to leave
+   the corner free for the site's chat button. */
+body.has-controls #viewer .psv-navbar { display: none; }
+#tc-stick { position: absolute; left: calc(16px + env(safe-area-inset-left)); bottom: calc(var(--room-bar-h) + 20px + env(safe-area-inset-bottom)); z-index: 12; width: 116px; height: 116px; border-radius: 50%; display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background: rgba(38,37,36,.42); border: 1.5px solid rgba(255,255,255,.28); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+#tc-stick.held { cursor: grabbing; border-color: var(--gold); }
+#tc-knob { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.86); box-shadow: 0 3px 14px rgba(0,0,0,.35); transition: transform .22s var(--ease); }
+#tc-stick.held #tc-knob { transition: none; }
+#tc-tools { position: absolute; right: calc(16px + env(safe-area-inset-right)); bottom: calc(var(--room-bar-h) + 92px + env(safe-area-inset-bottom)); z-index: 12; display: flex; padding: 2px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.tc-btn { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--tile); background: transparent; color: #fff; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.tc-btn svg { width: 22px; height: 22px; }
+.tc-btn.on { background: var(--gold); color: var(--ink); }
+.tc-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (hover: hover) { .tc-btn:not(.on):hover { background: rgba(255,255,255,.14); } }
+#tc-hint, #tc-help { position: absolute; left: 50%; transform: translateX(-50%); z-index: 12; color: #fff; background: var(--glass); border: 1px solid var(--glass-line); border-radius: var(--tile); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); pointer-events: none; }
+#tc-hint { top: 44%; padding: 10px 16px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .15s ease; }
+#tc-hint.on { opacity: 1; }
+#tc-hint::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--gold); transform-origin: left; transform: scaleX(var(--push, 0)); }
+#tc-help { bottom: calc(var(--room-bar-h) + 152px + env(safe-area-inset-bottom)); width: min(320px, calc(100% - 32px)); padding: 12px 16px; font-size: 14px; line-height: 1.45; }
+#tour-root:not([data-view="viewer"]) #tc-stick, #tour-root:not([data-view="viewer"]) #tc-tools { display: none; }
+@media (max-width: 345px) { #tc-stick { width: 96px; height: 96px; } .tc-btn { width: 40px; } }
+@media (max-height: 460px) { #tc-tools { bottom: calc(var(--room-bar-h) + 20px); right: 88px; } }
+@media (prefers-reduced-motion: reduce) { #tc-knob { transition: none; } }

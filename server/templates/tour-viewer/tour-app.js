@@ -13,6 +13,8 @@
 (function () {
   'use strict';
   window.__tourAppLoaded = true;
+  // This script's own address: the walk controls sit beside it (see loadControls).
+  var ownSrc = (document.currentScript && document.currentScript.src) || '';
 
   var $ = function (id) { return document.getElementById(id); };
   var viewerEl = $('viewer');
@@ -162,6 +164,7 @@
   function hideNotice() { noticeEl.style.display = 'none'; }
 
   function showOnly(which) {
+    rootEl.setAttribute('data-view', which);
     viewerEl.style.display = which === 'viewer' ? 'block' : 'none';
     galleryEl.style.display = which === 'gallery' ? 'flex' : 'none';
     flatEl.style.display = which === 'flat' ? 'block' : 'none';
@@ -854,6 +857,30 @@
     });
   }
 
+  // ---- Walk controls (tour-controls.js): joystick, tools and W A S D ----------
+  // A separate file, loaded from here so already-published tours pick it up too.
+  function leadsTo(room, go) { return room && room !== currentRoom ? { name: room.name, go: go } : null; }
+  function loadControls() {
+    if (editMode || !ownSrc || !PSV || !webgl2Available()) return;
+    var script = document.createElement('script');
+    script.src = ownSrc.replace(/tour-app\.js/, 'tour-controls.js');
+    script.onerror = function () { console.warn('[tour] walk controls did not load; dragging still works'); };
+    script.onload = function () {
+      window.RealEVRTourControls.mount({
+        root: rootEl,
+        stereo: stereoAvailable,
+        viewer: function () { return currentRoom && currentRoom.mode === 'panorama' ? psvInstance : null; },
+        doors: function () { return linksFor(currentRoom).filter(function (l) { return roomsBySlug[l.to]; }); },
+        throughDoor: function (link) { return leadsTo(roomsBySlug[link.to], function () { walkThrough(link); }); },
+        // Stops at the ends of the walking order rather than looping from the garden back to the gate.
+        neighbour: function (delta) { return leadsTo(rooms[rooms.indexOf(currentRoom) + delta], function () { stepRoom(delta); }); },
+        takeControl: takeControl,
+        notice: function (text) { showNotice(text); setTimeout(hideNotice, 3500); },
+      });
+    };
+    document.head.appendChild(script);
+  }
+
   // Title-bar polish, the room pager and the entrance card.
   function buildChrome(title) {
     var titleEl = $('tour-title');
@@ -965,6 +992,7 @@
       document.getElementById('tour-title').textContent = tourTitle;
       buildChrome(tourTitle);
       buildWalkBar();
+      loadControls();
       rooms.forEach(function (room) {
         var chip = document.createElement('button');
         chip.className = 'room-chip';

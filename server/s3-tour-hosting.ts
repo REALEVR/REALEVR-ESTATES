@@ -839,7 +839,7 @@ export async function initializeS3() {
 // The files are re-published on every boot (they're ~170KB gzipped), so what
 // is in the bucket always matches the deployed code.
 const TOUR_VIEWER_KEY_PREFIX = 'tour-viewer/current';
-const TOUR_VIEWER_FILES = ['psv-viewer.js', 'psv-viewer.css', 'tour-app.js', 'tour-app.css'] as const;
+const TOUR_VIEWER_FILES = ['psv-viewer.js', 'psv-viewer.css', 'tour-app.js', 'tour-app.css', 'tour-controls.js'] as const;
 
 export function getTourViewerBaseUrl(): string {
   return `https://${BUCKET_NAME}.s3.${REGION}.amazonaws.com/${TOUR_VIEWER_KEY_PREFIX}`;
