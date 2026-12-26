@@ -25,6 +25,7 @@
 import type { Express, RequestHandler } from 'express'
 import { randomUUID } from 'crypto'
 import { isAboutProperties, isSmallTalk } from '../../shared/property-talk'
+import { AUCTION_RULES } from '../../shared/auction-rules'
 import { knowledgeFor, recordGap } from './kevin-knowledge'
 import { readCollection, writeCollection, nextId, nowIso } from './store'
 import { storage } from '../storage'
@@ -259,6 +260,15 @@ const KEVIN_SCOPE_PROMPT = [
     'When you cannot answer a property question reliably, say so honestly, say where to find out, and end your reply with the exact token [[GAP]] so the team can teach you.',
 ]
 
+// What the platform charges, as published on /fees (client/src/pages/FeesPage.tsx). Keep the two in step.
+export const KEVIN_FEES_PROMPT = [
+    'PLATFORM FEES (this is the full list; never mention, guess or hint at any other fee, cut or percentage): listing a home is free, whether to rent, to sell, for short stays or as a bank sale.',
+    'RealEVR takes no commission: nothing is owed when a home sells or rents. Partner accounts for developers, agencies, auctioneers, valuers, law firms and photographers are free.',
+    'Optional featured placement, which shows a listing first, is UGX 10,000 for 7 days, UGX 25,000 for 14 days or UGX 50,000 for 30 days.',
+    `Banks that list bank sales pay a yearly fee that depends on the country, and vetted bidders pay a non-refundable US$${AUCTION_RULES.commitmentFeeUsd.toLocaleString('en-US')} for each live bank-sale auction.`,
+    'Other services, such as viewing passes, deposits and memberships, show their price before anyone pays: say that rather than quoting a figure. The full list is on the Fees page.',
+]
+
 // How Kevin carries himself. The numbers come from the live listings (marketFacts in kevin-brain.ts), so he can be specific.
 const KEVIN_MANNER_PROMPT = [
     'MANNER: calm, capable and quietly witty, like a trusted chief of staff. Act first and explain briefly. When live numbers are given, use them: a real figure beats an adjective.',
@@ -360,6 +370,7 @@ async function getReply(
     const systemPrompt = [
         ...(options.persona === 'kevin' ? KEVIN_PERSONA_PROMPT : GENE_PERSONA_PROMPT),
         ...(options.persona === 'kevin' ? KEVIN_SCOPE_PROMPT : []),
+        ...(options.persona === 'kevin' ? KEVIN_FEES_PROMPT : []),
         ...(options.persona === 'kevin' ? KEVIN_MANNER_PROMPT : []),
         ...(options.persona === 'kevin' && options.ambient ? KEVIN_AMBIENT_PROMPT : []),
         ...(options.persona === 'kevin' ? ACTION_PROMPT : []),

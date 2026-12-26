@@ -29,7 +29,7 @@ import KevinHUD, { type HudLogEntry } from './KevinHUD'
 import type { HudMode } from './HudCanvas'
 import { hudCommand } from './hudCommands'
 import type { KevinAction, KevinCard } from './kevinTypes'
-import { KEVIN_HUD_EVENT, KEVIN_OPEN_EVENT, type KevinOpenDetail } from './kevinEvents'
+import { KEVIN_HUD_EVENT, KEVIN_OPEN_EVENT, noteKevinUsed, type KevinOpenDetail } from './kevinEvents'
 import { assistantFor, audienceLabel } from './kevinAssistant'
 import { AUDIENCES, type Audience } from '@shared/kevin-audience'
 import './kevin.css'
@@ -937,6 +937,12 @@ export default function KevinOrb() {
     if (wasSpeakingRef.current && !voice.speaking) lastKevinAtRef.current = Date.now()
     wasSpeakingRef.current = voice.speaking
   }, [voice.speaking])
+
+  // While someone is using Kevin, the log-in reminder waits (SignupNudgeGate). His own hello does not count as using him.
+  const inUse = open || hudOpen || messages.some((m) => m.kind === 'text' && m.role === 'user')
+  useEffect(() => {
+    if (inUse) noteKevinUsed()
+  }, [inUse, open, hudOpen, busy, voice.speaking, phase, input, messages.length])
 
   // The small card goes away a few seconds after he is done (and never while he is still hearing, thinking or talking).
   useEffect(() => {

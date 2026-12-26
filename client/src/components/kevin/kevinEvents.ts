@@ -31,3 +31,17 @@ export function openKevinHud(): void {
     /* Kevin is a helper, never a requirement */
   }
 }
+
+/** After someone last used Kevin, how long other pop-ups wait: long enough to look at the homes he just found. */
+export const KEVIN_QUIET_MS = 90_000
+let lastUsedAt = -Infinity
+
+/** KevinOrb calls this whenever the visitor or Kevin does something in the conversation. */
+export function noteKevinUsed(now = Date.now()): void {
+  lastUsedAt = now
+}
+
+/** How long a pop-up should still wait so it does not interrupt someone Kevin is helping (0: go ahead). */
+export function kevinHoldMs(now = Date.now()): number {
+  return Math.max(0, lastUsedAt + KEVIN_QUIET_MS - now)
+}
