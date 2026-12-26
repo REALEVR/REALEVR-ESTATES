@@ -12,10 +12,8 @@ import Reveal from '@/components/motion/Reveal'
 import FilterBar from '@/components/home/FilterBar'
 import FeaturedTour from '@/components/home/FeaturedTour'
 import FeaturedProperties from '@/components/home/FeaturedProperties'
-import RecentProperties from '@/components/home/RecentProperties'
 import PropertyCard from '@/components/home/PropertyCard'
 import CountrySpotsStrip from '@/components/home/CountrySpotsStrip'
-import AmenitiesHighlight from '@/components/home/AmenitiesHighlight'
 import HowItWorks from '@/components/home/HowItWorks'
 import DownloadApp from '@/components/home/DownloadApp'
 import { useHasBankSales, useProperties } from '@/hooks/usePropertyData'
@@ -25,7 +23,6 @@ import { getSiteUrl } from '@/lib/siteUrl'
 import { CATEGORY_PAGE_META, SITE_NAME } from '@shared/seo'
 import FaqSection from "@/components/seo/FaqSection";
 
-import bungalowBg from '@/assets/images/hero-house.webp';
 // Property category labels for display
 const categoryLabels = {
     rental_units: 'Rental Units',
@@ -137,7 +134,6 @@ export default function Home() {
                 HeroNewsSlide.tsx. Used to be its own section rendered here,
                 below the hero. */}
             {abroad ? <ListFreeHero /> : <Hero videoUrl={heroVideoUrl} />}
-            {!abroad && <Reveal><FreeListingBand /></Reveal>}
 
             {/* Design-review fix (round 2): the agent/broker recruitment CTA
                 used to sit here, immediately after the hero — the very next
@@ -150,7 +146,6 @@ export default function Home() {
                 actually for without blocking everyone else's path first. */}
 
             <Reveal><FeaturedProperties /></Reveal>
-            <Reveal><RecentProperties /></Reveal>
 
             {/* Property Listings — "All Properties", the 3rd of the 3
                 top-level browsing destinations (see FilterBar.tsx). Popular
@@ -254,45 +249,11 @@ export default function Home() {
                 </div>
             </section></Reveal>
 
-            {/* Agent Registration Call-to-Action — moved here from right after
-                the hero, see the comment near <Hero> above. */}
-            <Reveal><section className="py-10 md:py-16">
-                <div className="surface-invert relative overflow-hidden rounded-[2rem] px-6 py-12 md:rounded-[2.75rem] md:px-16 md:py-16">
-                    <img src={bungalowBg} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[hsl(235_30%_8%/0.95)] via-[hsl(235_30%_8%/0.82)] to-[hsl(235_30%_8%/0.58)]" />
-                    <div className="relative z-10 flex flex-col items-start justify-between gap-8 md:flex-row md:items-center md:gap-12">
-                        <div className="max-w-2xl">
-                            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[hsl(var(--gold))]">For agents and brokers</p>
-                            <h2 className="font-display text-3xl font-bold leading-tight tracking-[-0.03em] text-foreground md:text-5xl">
-                                Become a RealEVR broker, free
-                            </h2>
-                            <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-                                List every property you manage for free, with video walk-throughs, 360° tours and a promo
-                                video for each one. Tenants pay through RealEVR to the owner's verified number.
-                            </p>
-                        </div>
-                        <div className="flex w-full flex-col gap-3 sm:w-auto sm:shrink-0">
-                            <Button
-                                asChild
-                                className="shine h-auto rounded-full px-8 py-3 text-lg font-semibold hover:opacity-95"
-                            >
-                                <Link href="/agent/register">Become an Agent</Link>
-                            </Button>
-                            <Button
-                                asChild
-                                variant="outline"
-                                className="h-auto rounded-full border-foreground/50 bg-background/10 px-8 backdrop-blur-sm py-3 text-lg font-semibold text-foreground hover:bg-foreground hover:text-background"
-                            >
-                                <Link href="/list-your-property">List a Property</Link>
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            </section></Reveal>
-
             {/* The long-form featured tour sits after the feed: on a phone the homes come first. */}
             <Reveal className="defer-render"><FeaturedTour /></Reveal>
-            <Reveal className="defer-render"><AmenitiesHighlight /></Reveal>
+            {/* Simple mode: one owners' band (free listing, agents, partners) after the homes,
+                in place of two separate pitches. The agent sign-up lives in it now. */}
+            {!abroad && <Reveal><FreeListingBand /></Reveal>}
             <Reveal className="defer-render"><HowItWorks /></Reveal>
             <Reveal><FaqSection page="home" className="px-4 sm:px-6" /></Reveal>
             <Reveal className="defer-render"><DownloadApp /></Reveal>

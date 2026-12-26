@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { Loader2, LogOut, User, Building, BarChart3, Receipt } from "lucide-react";
+import { Loader2, LogOut, User, Building, BarChart3, Receipt, Heart, Map as MapIcon } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import NotificationCenter from "@/components/NotificationCenter";
 const AuthModal = lazy(() => import("@/components/auth/AuthModal"));
@@ -165,6 +165,21 @@ export default function Header() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
+
+              {/* For everyone, on every screen: the two places a first-time visitor looks for. */}
+              <DropdownMenuItem asChild>
+                <Link href="/saved">
+                  <Heart className="mr-2 h-4 w-4" />
+                  <span>Saved homes</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/map">
+                  <MapIcon className="mr-2 h-4 w-4" />
+                  <span>Homes on a map</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
 
               {user ? (
                 <>

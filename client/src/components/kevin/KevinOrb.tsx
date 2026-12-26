@@ -401,7 +401,8 @@ export default function KevinOrb() {
       }
       writeStore(GREETED_KEY, '1')
       setBubble(true)
-    }, 900)
+      // Simple mode: a few seconds' grace so a first-time visitor sees the search first, not a pop-up.
+    }, 6000)
     return () => clearTimeout(timer)
   }, [])
 

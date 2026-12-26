@@ -8,6 +8,7 @@ import mansionBg from '../../assets/images/hero-mansion.webp';
 import mansionBgSmall from '../../assets/images/hero-mansion-720.webp';
 import houseImgSmall from '../../assets/images/hero-house-720.webp';
 import FilterBar from './FilterBar';
+import QuickFind from './QuickFind';
 import WalkingFigure from './WalkingFigure';
 import CountUp from '@/components/motion/CountUp';
 import VRBadge from '@/components/property/VRBadge';
@@ -546,6 +547,8 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           </p>
         )}
         <p className="relative mt-1 text-[15px] font-medium text-foreground/80 [text-shadow:0_0_12px_rgba(255,255,255,0.95),0_0_4px_rgba(255,255,255,0.9)]">Tour real homes in 360° first.</p>
+        {/* Simple mode: one switch and one box, so a first-time visitor can start without reading anything else. */}
+        <QuickFind className="relative mt-4" />
       </section>
 
       <FilterBar />

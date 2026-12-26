@@ -7,7 +7,7 @@ const STEPS = [
     { icon: ShieldCheck, title: 'Share and get paid safely', text: 'Post it on WhatsApp, TikTok, Instagram and Facebook. Tenants pay through RealEVR, straight to you.' },
 ]
 
-/** Home page: the free-listing offer for owners, brokers, agents and BnB hosts, right under the hero. */
+/** Home page: the free-listing offer for owners, brokers, agents and BnB hosts, after the homes (simple mode). */
 export default function FreeListingBand() {
     return (
         <section className="px-4 py-6 md:px-8 md:py-10">
@@ -21,12 +21,18 @@ export default function FreeListingBand() {
                             List your property free. Share it as a video.
                         </h2>
                     </div>
-                    <div className="flex flex-col gap-3 sm:flex-row">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <Link
                             href="/list-your-property"
                             className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[hsl(var(--gold))] px-7 py-3 text-base font-bold text-[hsl(var(--gold-foreground))] transition hover:brightness-105"
                         >
                             List free now
+                        </Link>
+                        <Link
+                            href="/agent/register"
+                            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-white/30 px-7 py-3 text-base font-semibold text-white transition hover:bg-white/10"
+                        >
+                            Become an agent, free
                         </Link>
                         <Link
                             href="/developers"
