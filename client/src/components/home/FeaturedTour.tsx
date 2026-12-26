@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Phone, User as UserIcon, Building } from "lucide-react";
 import { Icon } from '@/components/ui/icon'
+import { useSavedHomes } from '@/lib/saved-homes'
 
 interface PropertyDescriptionProps {
   description: string;
@@ -108,10 +109,11 @@ export default function FeaturedTour() {
   }, [rotationPool.length, index]);
 
   const featuredProperty = rotationPool[Math.min(index, rotationPool.length - 1)];
+  const savedHomes = useSavedHomes();
+  const isWishlisted = !!featuredProperty && savedHomes.isSaved(featuredProperty.id);
   const { toast } = useToast();
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
-  const [isWishlisted, setIsWishlisted] = useState(false);
   const [propertyOwner, setPropertyOwner] = useState<User | null>(null);
 
   // Fetch property owner details
@@ -244,14 +246,16 @@ export default function FeaturedTour() {
                   </button>
                   <button
                     className={`p-2 hover:bg-secondary rounded-full ${isWishlisted ? 'bg-red-100' : ''}`}
-                    title={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+                    title={isWishlisted ? "Remove from saved homes" : "Save this home"}
+                    aria-label={isWishlisted ? "Remove from saved homes" : "Save this home"}
+                    aria-pressed={isWishlisted}
                     onClick={() => {
-                      setIsWishlisted((prev) => !prev);
+                      savedHomes.toggle(featuredProperty.id);
                       toast({
-                        title: isWishlisted ? "Removed from Wishlist" : "Added to Wishlist",
+                        title: isWishlisted ? "Removed from your saved homes" : "Nice choice, it's saved",
                         description: isWishlisted
-                          ? `${featuredProperty.title} has been removed from your wishlist.`
-                          : `${featuredProperty.title} has been added to your wishlist.`,
+                          ? `${featuredProperty.title} is no longer in your saved homes.`
+                          : `${featuredProperty.title} is waiting for you under Saved.`,
                         duration: 3000,
                       });
                     }}

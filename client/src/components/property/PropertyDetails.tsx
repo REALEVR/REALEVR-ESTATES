@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useSavedHomes } from '@/lib/saved-homes'
 import BitcoinPriceStrip from '@/components/crypto/BitcoinPriceStrip'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
@@ -80,7 +81,8 @@ interface PropertyDetailsProps {
 }
 
 export default function PropertyDetails({ property }: PropertyDetailsProps) {
-    const [isFavorite, setIsFavorite] = useState(false)
+    const { isSaved, toggle: toggleSaved } = useSavedHomes()
+    const isFavorite = isSaved(property.id)
     const [isShareModalOpen, setIsShareModalOpen] = useState(false)
     const [isBookingModalOpen, setIsBookingModalOpen] = useState(false)
     const [isTourModalOpen, setIsTourModalOpen] = useState(false)
@@ -155,12 +157,12 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
     }, [location, toast])
 
     const handleFavoriteClick = () => {
-        setIsFavorite(!isFavorite)
+        toggleSaved(property.id)
         toast({
-            title: isFavorite ? 'Removed from favorites' : 'Added to favorites',
+            title: isFavorite ? 'Removed from your saved homes' : 'Nice choice, it\'s saved',
             description: isFavorite
-                ? `${property.title} has been removed from your favorites.`
-                : `${property.title} has been added to your favorites.`,
+                ? `${property.title} is no longer in your saved homes.`
+                : `${property.title} is waiting for you under Saved.`,
             duration: 3000,
         })
     }

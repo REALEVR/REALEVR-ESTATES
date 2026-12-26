@@ -52,6 +52,7 @@ const AdminUserManager = lazy(() => import('@/pages/AdminUserManager'))
 const FeaturedPropertiesPage = lazy(() => import('@/pages/FeaturedPropertiesPage'))
 const AllPropertiesPage = lazy(() => import('@/pages/AllPropertiesPage'))
 const NewListingsPage = lazy(() => import('@/pages/NewListingsPage'))
+const SavedHomesPage = lazy(() => import('@/pages/SavedHomesPage'))
 const ProfilePage = lazy(() => import('@/pages/ProfilePage'))
 const AgentDashboard = lazy(() => import('@/pages/AgentDashboard').then((m) => ({ default: m.AgentDashboard })))
 const UserDashboard = lazy(() => import('@/pages/UserDashboard').then((m) => ({ default: m.UserDashboard })))
@@ -131,6 +132,7 @@ function Router() {
             <Route path="/featured-properties" component={FeaturedPropertiesPage} />
             <Route path="/properties" component={AllPropertiesPage} />
             <Route path="/new-listings" component={NewListingsPage} />
+            <Route path="/saved" component={SavedHomesPage} />
 
             {/* RentRail — pay any landlord's mobile money number directly,
                 not tied to a RealEVR listing. See server/gene/rentrail.ts. */}

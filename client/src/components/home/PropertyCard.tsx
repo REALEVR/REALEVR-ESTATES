@@ -12,6 +12,7 @@ import { useActiveCountrySpots } from '@/hooks/useCountrySpots'
 import BuyWithBitcoinButton from '@/components/crypto/BuyWithBitcoinButton'
 import { UsdPrice } from '@/components/property/UsdPrice'
 import { displayLocation, displaySquareMeters, displayTitle } from '@shared/listing-display'
+import { useSavedHomes } from '@/lib/saved-homes'
 
 interface PropertyCardProps {
     property: Property
@@ -28,7 +29,9 @@ interface PropertyCardProps {
  * dropping it also drops one request per card), and the "VR & 360 Ready" banner.
  */
 export default function PropertyCard({ property }: PropertyCardProps) {
-    const [isFavorite, setIsFavorite] = useState(false)
+    // The heart keeps the home on the Saved page (lib/saved-homes.ts), no sign-in needed.
+    const { isSaved, toggle } = useSavedHomes()
+    const isFavorite = isSaved(property.id)
     const [isShareModalOpen, setIsShareModalOpen] = useState(false)
     const [isBookingModalOpen, setIsBookingModalOpen] = useState(false)
     const isBnB =
@@ -127,9 +130,9 @@ export default function PropertyCard({ property }: PropertyCardProps) {
                                 className="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-foreground shadow-sm backdrop-blur transition hover:scale-105 hover:bg-white"
                                 onClick={(e) => {
                                     stop(e)
-                                    setIsFavorite(!isFavorite)
+                                    toggle(property.id)
                                 }}
-                                aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                                aria-label={isFavorite ? 'Remove from saved homes' : 'Save this home'}
                                 aria-pressed={isFavorite}
                             >
                                 <Heart
