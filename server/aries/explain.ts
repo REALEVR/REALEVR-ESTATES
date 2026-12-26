@@ -4,6 +4,7 @@
  */
 import { checkRequirements, currencyOf, queryCurrency } from './match'
 import type { AriesListing, AriesQuery } from './types'
+import { displayListingLocation } from '../../shared/listing-display'
 
 const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const count = (n: number) => NUMBER_WORDS[n] ?? String(n)
@@ -18,7 +19,7 @@ const CATEGORY_NAMES: Record<string, string> = {
 
 /** "Kyanja, Kampala" -> the part of the listing's location the visitor named, or the whole location. */
 function placeName(p: AriesListing, q: AriesQuery): string {
-    const location = String(p.location ?? '').trim()
+    const location = displayListingLocation(p.location)
     const wanted = (q.location ?? '').trim()
     if (!wanted) return location
     const part = location.split(',').map((x) => x.trim()).find((x) => x.toLowerCase().includes(wanted.toLowerCase()))
@@ -69,7 +70,7 @@ export function explainListing(p: AriesListing, q: AriesQuery): { reasons: strin
 
     let where = ''
     if (c.location === 'field' || c.location === 'title') where = ` in ${placeName(p, q)}`
-    else if (c.location === 'no') differences.push(`is in ${String(p.location ?? '').trim() || 'another area'}, not ${q.location}`)
+    else if (c.location === 'no') differences.push(`is in ${displayListingLocation(p.location) || 'another area'}, not ${q.location}`)
 
     if (!reasons.length && !where && p.isFeatured) reasons.push('is a featured listing')
 
