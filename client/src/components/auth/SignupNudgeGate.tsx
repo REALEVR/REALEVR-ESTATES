@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import AuthGate from "./AuthGate";
+import { kevinHoldMs } from "@/components/kevin/kevinEvents";
 
 /**
  * Browsing is no longer gated - visitors land straight on the real site.
@@ -15,6 +16,9 @@ import AuthGate from "./AuthGate";
  * dismissing an early popup doesn't cancel the later ones, which is what
  * makes the "~5 reminders, then lock" behavior work without re-deriving a
  * schedule on every dismiss.
+ *
+ * A reminder that falls due while someone is using Kevin waits until they have
+ * been quiet with him for a while, so it never covers the homes he just found.
  *
  * Known simplification: timers are in-memory (setTimeout), so a full page
  * reload restarts the 10-minute countdown rather than resuming it - fine
@@ -38,9 +42,16 @@ export default function SignupNudgeGate() {
             return;
         }
 
-        timers.current = REMINDER_SECONDS.map((_, index) =>
-            setTimeout(() => setVisibleIndex(index), REMINDER_SECONDS[index] * 1000)
-        );
+        const show = (index: number) => {
+            const hold = kevinHoldMs();
+            if (hold > 0) {
+                timers.current[index] = setTimeout(() => show(index), hold);
+                return;
+            }
+            // Two held reminders can come due together: the later (possibly locked) one wins.
+            setVisibleIndex((current) => Math.max(current ?? index, index));
+        };
+        timers.current = REMINDER_SECONDS.map((seconds, index) => setTimeout(() => show(index), seconds * 1000));
 
         return () => {
             timers.current.forEach(clearTimeout);
