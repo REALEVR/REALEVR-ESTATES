@@ -252,10 +252,10 @@ export default function FeaturedTour() {
                     onClick={() => {
                       savedHomes.toggle(featuredProperty.id);
                       toast({
-                        title: isWishlisted ? "Removed from saved homes" : "Saved",
+                        title: isWishlisted ? "Removed from your saved homes" : "Nice choice, it's saved",
                         description: isWishlisted
                           ? `${featuredProperty.title} is no longer in your saved homes.`
-                          : `${featuredProperty.title} is in your saved homes.`,
+                          : `${featuredProperty.title} is waiting for you under Saved.`,
                         duration: 3000,
                       });
                     }}

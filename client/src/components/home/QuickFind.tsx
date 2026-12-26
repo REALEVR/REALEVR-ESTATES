@@ -40,6 +40,7 @@ export default function QuickFind({ className = '' }: { className?: string }) {
             aria-label="Find a home"
             className={`rounded-3xl border border-border bg-card p-3 shadow-[var(--elev-3)] ${className}`}
         >
+            <p className="mb-2 px-1 text-[15px] font-semibold text-foreground">Hi there, what are you looking for?</p>
             <div role="radiogroup" aria-label="What are you looking for?" className="grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
                 {MODES.map((m) => {
                     const on = m.key === mode
@@ -69,7 +70,7 @@ export default function QuickFind({ className = '' }: { className?: string }) {
                     id="quickfind-q"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="Where? e.g. Kyanja, Ntinda"
+                    placeholder="Which area? Try Kyanja or Ntinda"
                     enterKeyHint="search"
                     autoComplete="off"
                     className="min-h-[48px] w-full bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
@@ -78,7 +79,7 @@ export default function QuickFind({ className = '' }: { className?: string }) {
 
             <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
                 <button type="submit" className="shine min-h-[48px] rounded-full text-base font-bold">
-                    Show homes
+                    Find my home
                 </button>
                 <Link
                     href={`/map?${params()}`}

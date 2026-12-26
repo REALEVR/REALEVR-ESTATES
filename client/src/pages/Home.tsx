@@ -166,7 +166,7 @@ export default function Home() {
                         untouched, so nothing outside the front page moves. */}
                     <div className="mb-4 md:mb-6">
                         <h2 className="section-title">Homes near you</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">Ordered by where you are, closest first.</p>
+                        <p className="mt-1 text-sm text-muted-foreground">The ones closest to you come first. Tap the heart to keep any you like.</p>
                     </div>
 
                     {isLoading ? (

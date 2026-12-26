@@ -159,10 +159,10 @@ export default function PropertyDetails({ property }: PropertyDetailsProps) {
     const handleFavoriteClick = () => {
         toggleSaved(property.id)
         toast({
-            title: isFavorite ? 'Removed from saved homes' : 'Saved',
+            title: isFavorite ? 'Removed from your saved homes' : 'Nice choice, it\'s saved',
             description: isFavorite
                 ? `${property.title} is no longer in your saved homes.`
-                : `${property.title} is in your saved homes. Open Saved at the bottom of the screen to see it again.`,
+                : `${property.title} is waiting for you under Saved.`,
             duration: 3000,
         })
     }
