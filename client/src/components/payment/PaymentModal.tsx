@@ -189,7 +189,7 @@ export default function PaymentModal({
                             : paymentType === 'BnBBookingDeposit'
                             ? `Pay a 20% deposit (${amount.toLocaleString()} ${currency}) to secure your booking. This deposit is non-refundable.`
                             : paymentType === 'ViewingFee'
-                            ? `Pay the standard viewing fee of ${amount.toLocaleString()} ${currency}.`
+                            ? `Pay ${amount.toLocaleString()} ${currency} to book your visit to this property.`
                             : paymentType === 'BoostPlacement'
                             ? `Pay ${amount.toLocaleString()} ${currency} to boost this listing — it activates immediately once payment is confirmed.`
                             : `Complete your payment of ${amount.toLocaleString()} ${currency}.`}
@@ -213,7 +213,7 @@ export default function PaymentModal({
                             {paymentType === 'BnBBookingDeposit'
                                 ? 'Owner contact details are now available. You can contact them directly to arrange your stay.'
                                 : paymentType === 'ViewingFee'
-                                ? 'You can now view up to 10 properties for the next 24 hours.'
+                                ? 'Your visit is booked.'
                                 : paymentType === 'BoostPlacement'
                                 ? 'Your boost is now live — this listing will show as featured.'
                                 : 'Your payment has been processed successfully.'}
@@ -229,7 +229,7 @@ export default function PaymentModal({
                                 {paymentType === 'BnBBookingDeposit'
                                     ? '20% Booking Deposit'
                                     : paymentType === 'ViewingFee'
-                                    ? 'Property Viewing Fee (24 hours)'
+                                    ? 'Visit booking fee'
                                     : paymentType === 'BoostPlacement'
                                     ? 'Boost Placement Fee'
                                     : 'Total Amount'}

@@ -36,8 +36,8 @@ export default function HowItWorksPage() {
                   <div>
                     <h3 className="font-semibold text-lg mb-2">Take Virtual Tours</h3>
                     <p className="text-gray-600">
-                      Experience properties in immersive 360° virtual tours. For rental properties, 
-                      a small fee of 15,000 UGX gives you access to detailed virtual tours.
+                      Experience properties in immersive 360° virtual tours. Tours of rental 
+                      properties are free. Booking an in-person visit to a rental costs UGX 15,000.
                     </p>
                   </div>
                 </div>

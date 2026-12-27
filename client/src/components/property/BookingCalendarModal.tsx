@@ -63,7 +63,7 @@ export default function BookingCalendarModal({
 
     // For BnBs, calculate 20% deposit
     const isBnB = propertyCategory === 'BnB' || propertyCategory === 'furnished_houses'
-    const totalAmount = isBnB ? propertyPrice * numNights : 15000 // 15,000 UGX viewing fee for rentals
+    const totalAmount = isBnB ? propertyPrice * numNights : 15000 // UGX 15,000 to book a visit (tours are free)
     const depositAmount = isBnB ? Math.round(totalAmount * 0.2) : totalAmount
 
     // Booking calendar visibility (see server/gene/bnb-bookings.ts) — lets
@@ -344,7 +344,7 @@ export default function BookingCalendarModal({
                                     <Button variant="outline" onClick={() => setTab('calendar')}>
                                         Back
                                     </Button>
-                                    <Button onClick={handleBookNow}>Book Viewing (15,000 {propertyCurrency})</Button>
+                                    <Button onClick={handleBookNow}>Book Visit (UGX 15,000)</Button>
                                 </DialogFooter>
                             </TabsContent>
                         )}
@@ -448,7 +448,7 @@ export default function BookingCalendarModal({
                 propertyTitle={propertyTitle}
                 paymentType={isBnB ? 'BnBBookingDeposit' : 'ViewingFee'}
                 amount={depositAmount}
-                currency={propertyCurrency}
+                currency={isBnB ? propertyCurrency : 'UGX'}
                 successCallback={handlePaymentSuccess}
             />
 

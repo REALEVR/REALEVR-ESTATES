@@ -266,7 +266,7 @@ export const KEVIN_FEES_PROMPT = [
     'RealEVR takes no commission: nothing is owed when a home sells or rents. Partner accounts for developers, agencies, auctioneers, valuers, law firms and photographers are free.',
     'Optional featured placement, which shows a listing first, is UGX 10,000 for 7 days, UGX 25,000 for 14 days or UGX 50,000 for 30 days.',
     `Banks that list bank sales pay a yearly fee that depends on the country, and vetted bidders pay a non-refundable US$${AUCTION_RULES.commitmentFeeUsd.toLocaleString('en-US')} for each live bank-sale auction.`,
-    'Other services, such as viewing passes, deposits and memberships, show their price before anyone pays: say that rather than quoting a figure. The full list is on the Fees page.',
+    'Virtual tours of rentals are free. Booking an in-person visit to a rental costs UGX 15,000. Other services, such as deposits and memberships, show their price before anyone pays: say that rather than quoting a figure. The full list is on the Fees page.',
 ]
 
 // How Kevin carries himself. The numbers come from the live listings (marketFacts in kevin-brain.ts), so he can be specific.

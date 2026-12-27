@@ -26,12 +26,12 @@ const FAQS: Array<{ question: string; answer: string }> = [
   {
     question: "How do I view a virtual tour?",
     answer:
-      "Click on any property card and then click \"View Tour.\" For rental properties, there's a small 15,000 UGX fee to unlock the virtual tour, which covers up to 5 property views for 24 hours. Other property types (BnBs, for-sale, bank sales) are free to view.",
+      "Click on any property card and then click \"View Tour.\" Tours of rentals, homes for sale and bank sales are free, with no time limit.",
   },
   {
     question: "Is RealEVR Estates free to use for renters and buyers?",
     answer:
-      "Yes — browsing listings, using search and filters, and contacting an agent are all free. The only fee is the small one-time viewing fee for rental-unit virtual tours described above; there's no subscription required to search or inquire.",
+      "Yes — browsing listings, using search and filters, and contacting an agent are all free, and so are virtual tours of rentals. Booking an in-person visit to a rental through the site costs UGX 15,000. There's no subscription required to search or inquire.",
   },
   {
     question: "How do I list a property on RealEVR Estates?",
@@ -46,7 +46,7 @@ const FAQS: Array<{ question: string; answer: string }> = [
   {
     question: "What payment methods do you accept?",
     answer:
-      "Mobile money (MTN, Airtel) and other supported local payment methods through our payment partners, used for the rental tour-viewing fee and agent membership plans.",
+      "Mobile money (MTN, Airtel) and other supported local payment methods through our payment partners, used for payments such as visit bookings, BnB deposits and agent membership plans.",
   },
   {
     question: "How do I contact a property owner or agent?",
@@ -56,7 +56,7 @@ const FAQS: Array<{ question: string; answer: string }> = [
   {
     question: "Can I schedule a physical viewing before renting or buying?",
     answer:
-      "Yes — use the \"Schedule Visit\" button on any property listing to arrange an in-person viewing with the property's owner or agent, in addition to the virtual tour.",
+      "Yes — use the \"Schedule Visit\" button on any property listing to choose a day and time for an in-person visit. Booking a visit to a rental costs UGX 15,000; the virtual tour of a rental is free.",
   },
   {
     question: "Can I talk to someone on WhatsApp instead of using the website?",
