@@ -85,6 +85,7 @@ export default function PropertyVideoUpload({ propertyId }: { propertyId: number
                 {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Video className="mr-1 h-3 w-3" />}
                 Add video walk-through
             </Button>
+            <p className="text-xs text-muted-foreground">We keep your original and may cut it into short reels to promote your home.</p>
             {status && (
                 <p className="text-xs text-muted-foreground">
                     {status}

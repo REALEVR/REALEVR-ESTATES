@@ -21,6 +21,7 @@ import { nanoid } from 'nanoid'
 import { storage } from './storage'
 import { uploadFileToS3, getS3FileUrl } from './s3-util'
 import { probeVideoDuration } from './video-frame-extractor'
+import { keepOriginal } from './agent-content'
 
 const execFileAsync = promisify(execFile)
 
@@ -88,7 +89,7 @@ async function findSceneChanges(file: string, duration: number): Promise<number[
     return picked.sort((a, b) => a - b).slice(0, MAX_CHAPTERS)
 }
 
-async function processVideo(propertyId: number, inputPath: string, jobId: string): Promise<void> {
+async function processVideo(propertyId: number, inputPath: string, contentType: string, jobId: string): Promise<void> {
     const { sendProgress } = await jobs()
     const id = nanoid(10)
     const work = fs.mkdtempSync(path.join(workRoot, 'job_'))
@@ -119,6 +120,7 @@ async function processVideo(propertyId: number, inputPath: string, jobId: string
         sendProgress(jobId, { error: message, done: true })
     } finally {
         fs.rm(work, { recursive: true, force: true }, () => {})
+        await keepOriginal(propertyId, { path: inputPath, contentType })
         fs.rm(inputPath, { force: true }, () => {})
     }
 }
@@ -165,6 +167,7 @@ async function publishWalkthrough(
         sendProgress(jobId, { progress: 100, message: 'Your video walk-through is live.', done: true, video })
         // Refresh the promo video so it uses the new footage.
         void import('./promo-delivery').then((m) => m.deliverPromoSoon(propertyId, 'new'))
+        void import('./reels').then((m) => m.makeReelsSoon(propertyId))
     }
 }
 
@@ -177,7 +180,7 @@ const MAX_CLIP_SEC = 90
  * Room-by-room recording from the dashboard: each clip is one room, in order. The clips are steadied, brought to one
  * shape and joined into a single walk-through whose chapters are the room names the owner recorded.
  */
-async function processRoomClips(propertyId: number, clips: { path: string; label: string }[], jobId: string): Promise<void> {
+async function processRoomClips(propertyId: number, clips: { path: string; label: string; contentType: string }[], jobId: string): Promise<void> {
     const { sendProgress } = await jobs()
     const id = nanoid(10)
     const work = fs.mkdtempSync(path.join(workRoot, 'rooms_'))
@@ -230,7 +233,10 @@ async function processRoomClips(propertyId: number, clips: { path: string; label
         sendProgress(jobId, { error: message, done: true })
     } finally {
         fs.rm(work, { recursive: true, force: true }, () => {})
-        for (const c of clips) fs.rm(c.path, { force: true }, () => {})
+        for (const c of clips) {
+            await keepOriginal(propertyId, { path: c.path, contentType: c.contentType, room: c.label })
+            fs.rm(c.path, { force: true }, () => {})
+        }
     }
 }
 
@@ -259,7 +265,7 @@ export function registerPropertyVideoRoutes(app: Express, ownerOrAdminOfProperty
             const { createJob } = await jobs()
             const jobId = createJob()
             res.status(202).json({ jobId })
-            void processVideo(propertyId, req.file.path, jobId)
+            void processVideo(propertyId, req.file.path, req.file.mimetype, jobId)
         })
     })
 
@@ -280,6 +286,7 @@ export function registerPropertyVideoRoutes(app: Express, ownerOrAdminOfProperty
             const labels = Array.isArray(names) ? names : []
             const clips = files.map((f, i) => ({
                 path: f.path,
+                contentType: f.mimetype,
                 label: String(labels[i] ?? `Room ${i + 1}`).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 40) || `Room ${i + 1}`,
             }))
             const { createJob } = await jobs()

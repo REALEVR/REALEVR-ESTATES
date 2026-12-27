@@ -49,20 +49,20 @@ export function listingUrl(id: number): string {
 export function priceLabel(p: any): string {
     const amount = Number(p.price)
     if (!Number.isFinite(amount) || amount <= 0) return 'Price on request'
-    const unit = p.category === 'rental_units' ? ' / month' : p.category === 'bnbs' ? ' / night' : ''
+    const unit = p.category === 'rental_units' ? ' / month' : p.category === 'bnbs' || p.category === 'furnished_houses' ? ' / night' : ''
     return `${p.currency || 'UGX'} ${amount.toLocaleString('en-US')}${unit}`
 }
 
 export function availabilityLabel(p: any): string {
     if (p.isAvailable === false) return 'NOT AVAILABLE'
     if (p.category === 'for_sale' || p.category === 'bank_sales') return 'FOR SALE'
-    if (p.category === 'bnbs') return 'BOOK NOW'
+    if (p.category === 'bnbs' || p.category === 'furnished_houses') return 'BOOK NOW'
     return 'AVAILABLE NOW'
 }
 
 /** The caption owners paste with the video: what it is, the price, its best points, and the link. */
 export function shareCaption(p: any, highlights: string[] = profileHighlights(Number(p.id), 4)): string {
-    const kind = p.category === 'rental_units' ? 'for rent' : p.category === 'bnbs' ? 'to book' : 'for sale'
+    const kind = p.category === 'rental_units' ? 'for rent' : p.category === 'bnbs' || p.category === 'furnished_houses' ? 'to book' : 'for sale'
     const points = highlights.length ? `\n✔ ${highlights.join('\n✔ ')}` : ''
     return `${String(p.title).trim()} is available ${kind} in ${p.location}. ${priceLabel(p)}.${points}\nSee the video walk-through and pay safely on RealEVR: ${listingUrl(p.id)}`
 }
@@ -78,7 +78,7 @@ const BADGES: Record<string, string[]> = {
 }
 const END_LINES = ['See the video walk-through', 'Take the full video tour', 'Book a viewing today']
 
-function wrap(text: string, max: number, lines: number): string {
+export function wrapText(text: string, max: number, lines: number): string {
     const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ')
     const out: string[] = []
     let cur = ''
@@ -101,22 +101,22 @@ const FONT_CANDIDATES = [
     '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
     'C:/Windows/Fonts/arialbd.ttf',
 ]
-function fontArg(): string {
+export function fontArg(): string {
     const f = FONT_CANDIDATES.find((c) => fs.existsSync(c))
     // ffmpeg filter values need ':' and '\' escaped; the path is ours, not user input.
     return f ? `fontfile='${f.replace(/\\/g, '/').replace(/:/g, '\\:')}'` : `font='Sans'`
 }
 
-/** Only fetch photos from our own bucket: an owner-set URL must never make the server call other hosts. */
-async function downloadOwnImage(url: string, dest: string): Promise<boolean> {
+/** Only fetch files from our own bucket: an owner-set URL must never make the server call other hosts. */
+export async function downloadOwnFile(url: string, dest: string, maxBytes = 25 * 1024 * 1024): Promise<boolean> {
     try {
         const own = new URL(getS3FileUrl('x'))
         const u = new URL(url)
         if (u.protocol !== 'https:' || u.host !== own.host) return false
         const res = await fetch(u, { redirect: 'error' })
-        if (!res.ok) return false
+        if (!res.ok || Number(res.headers.get('content-length') ?? 0) > maxBytes) return false
         const buf = Buffer.from(await res.arrayBuffer())
-        if (buf.length > 25 * 1024 * 1024) return false
+        if (buf.length > maxBytes) return false
         fs.writeFileSync(dest, buf)
         return true
     } catch {
@@ -131,7 +131,7 @@ async function collectShots(p: any, work: string): Promise<Shot[]> {
     const video = Array.isArray(p.videos) && p.videos.length ? p.videos[p.videos.length - 1] : null
     if (video?.url) {
         const local = path.join(work, 'walkthrough.mp4')
-        if (await downloadOwnImage(video.url, local)) {
+        if (await downloadOwnFile(video.url, local, 200 * 1024 * 1024)) {
             const stops: number[] = (video.chapters ?? []).map((c: any) => Number(c.t)).filter((t: number) => Number.isFinite(t))
             const duration = Number(video.durationSec) || 30
             const picks = stops.length >= 3 ? stops : [0.1, 0.3, 0.5, 0.7].map((f) => f * duration)
@@ -141,7 +141,7 @@ async function collectShots(p: any, work: string): Promise<Shot[]> {
     if (shots.length < 3) {
         if (p.imageUrl) {
             const f = path.join(work, 'cover')
-            if (await downloadOwnImage(p.imageUrl, f)) shots.unshift({ kind: 'photo', file: f })
+            if (await downloadOwnFile(p.imageUrl, f)) shots.unshift({ kind: 'photo', file: f })
         }
         for (const f of roomPhotoPaths(String(p.id), MAX_SHOTS)) if (shots.length < MAX_SHOTS) shots.push({ kind: 'photo', file: f })
     }
@@ -150,7 +150,7 @@ async function collectShots(p: any, work: string): Promise<Shot[]> {
 
 // One render at a time: the server has 1 GB of memory.
 let queue: Promise<unknown> = Promise.resolve()
-function serial<T>(fn: () => Promise<T>): Promise<T> {
+export function serialRender<T>(fn: () => Promise<T>): Promise<T> {
     const run = queue.then(fn, fn)
     queue = run.catch(() => {})
     return run
@@ -161,7 +161,7 @@ export async function renderPromoVideo(
     onProgress: (pct: number, msg: string) => void = () => {},
     opts: PromoOptions = {}
 ): Promise<PromoVideo> {
-    return serial(async () => {
+    return serialRender(async () => {
         const p: any = await storage.getProperty(propertyId)
         if (!p) throw new Error('Listing not found.')
         const work = fs.mkdtempSync(path.join(os.tmpdir(), 'realevr-promo-'))
@@ -173,7 +173,7 @@ export async function renderPromoVideo(
             const turn = collected.length > 1 ? variant % collected.length : 0
             const shots = [...collected.slice(turn), ...collected.slice(0, turn)]
             const highlights = profileHighlights(propertyId, 3)
-            const kindKey = p.category === 'bnbs' ? 'bnb' : p.category === 'rental_units' ? 'rent' : ''
+            const kindKey = p.category === 'bnbs' || p.category === 'furnished_houses' ? 'bnb' : p.category === 'rental_units' ? 'rent' : ''
             const badgeText = p.isAvailable !== false && kindKey ? BADGES[kindKey][variant % 3] : availabilityLabel(p)
             // Fewer photos: hold each one longer so the video is never too short to watch.
             const nPhotos = shots.filter((s) => s.kind === 'photo').length
@@ -186,11 +186,11 @@ export async function renderPromoVideo(
                 return `textfile='${f.replace(/\\/g, '/').replace(/:/g, '\\:')}'`
             }
             const badge = txt('badge', ` ${badgeText} `)
-            const title = txt('title', wrap(p.title, 24, 2))
+            const title = txt('title', wrapText(p.title, 24, 2))
             const price = txt('price', priceLabel(p))
-            const place = txt('place', wrap(p.location || '', 30, 1))
+            const place = txt('place', wrapText(p.location || '', 30, 1))
             const endHead = txt('endhead', END_LINES[variant % END_LINES.length])
-            const hl = highlights.length ? txt('hl', wrap(highlights.join('  ·  '), 40, 2)) : ''
+            const hl = highlights.length ? txt('hl', wrapText(highlights.join('  ·  '), 40, 2)) : ''
             const up = hl ? 110 : 0
             const endUrl = txt('endurl', listingUrl(p.id).replace(/^https?:\/\//, ''))
             const endFoot = txt('endfoot', 'Owners, agents & BnB hosts:\nlist your property FREE on RealEVR')

@@ -191,6 +191,7 @@ export default function GuidedRoomRecorder({ propertyId, bedrooms, bathrooms, on
             <p className="text-sm text-muted-foreground">
                 Film each room for 10 to 30 seconds. Hold the phone upright, move slowly and turn on the lights.
                 Skip any room you don't have. We steady the video, join the rooms and make your promo video.
+                We keep your clips and may cut them into short reels to promote your home.
             </p>
 
             {active != null && (

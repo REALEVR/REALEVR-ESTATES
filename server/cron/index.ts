@@ -1,6 +1,7 @@
 import cron from 'node-cron'
 import { runDepositReminders } from './dailyReminders'
 import { runMonthlyPromos, runReadyTodayPromos } from '../promo-delivery'
+import { runNightlyReels } from '../reels'
 import { runViewingReminders } from './viewingReminders'
 import { postDailyUpdate } from '../social'
 import { sendWeeklyAnalyticsExport } from '../gene/analytics-export'
@@ -23,6 +24,9 @@ export function initCronJobs(): void {
     // and ready; and every day at 06:00 UTC for homes whose "empty from" date is today.
     cron.schedule('0 7 1 * *', () => { void runMonthlyPromos() }, { timezone: 'UTC' })
     cron.schedule('0 6 * * *', () => { void runReadyTodayPromos() }, { timezone: 'UTC' })
+
+    // Reels for RealEVR's own channels: a few homes a night at 23:30 UTC (02:30 in Kampala), when few people are on the site.
+    cron.schedule('30 23 * * *', () => { void runNightlyReels().catch((e) => console.error('[reels] nightly run failed', e?.message)) }, { timezone: 'UTC' })
 
     // Daily deposit reminders at 00:00 UTC
     cron.schedule('0 0 * * *', async () => {

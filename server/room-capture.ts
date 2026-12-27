@@ -29,6 +29,7 @@ import { scoreImageQuality, qualityFailureReasons } from './tour-quality-checks'
 import { extractCandidateFrames, pickPrimaryFrame, probeVideoDuration } from './video-frame-extractor';
 import { generateTourFromManifest } from './tour-generator';
 import { getTourLinks, saveTourLinks } from './tour-links';
+import { keepOriginal } from './agent-content';
 import {
   DraftManifest,
   RoomEntry,
@@ -317,6 +318,11 @@ export const uploadRoomCapture = (req: Request, res: Response, next: NextFunctio
         ? await processVideo(videoFile, roomTmpDir, roomFinalDir, draftDir)
         : await processPhotoSet(photoFiles, roomTmpDir, roomFinalDir, draftDir);
 
+      // Keep what the agent sent, one file at a time, without making them wait for it.
+      void (async () => {
+        for (const f of videoFile ? [videoFile] : photoFiles) await keepOriginal(Number(propertyId), { buffer: f.buffer, contentType: f.mimetype, room: roomName });
+      })();
+
       const manifest = loadManifest(propertyId);
       const entry: RoomEntry = {
         slug,
@@ -503,6 +509,7 @@ export const finalizeRoomCapture = (req: Request, res: Response) => {
       const tourQuality = allPanorama ? 'equirect_360' : 'photo_sweep_lite';
 
       await storage.updateProperty(parseInt(propertyId), { hasTour: true, tourUrl, tourQuality });
+      void import('./reels').then((m) => m.makeReelsSoon(Number(propertyId))).catch(() => {});
 
       // Draft has been published -- clear it so a future capture session starts fresh.
       fs.rmSync(draftDir, { recursive: true, force: true });

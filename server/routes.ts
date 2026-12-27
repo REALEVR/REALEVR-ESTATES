@@ -123,6 +123,8 @@ import { readCollection, writeCollection } from './gene/store'
 import { registerPayoutPhoneRoutes } from './gene/payout-phone'
 import { registerPropertyVideoRoutes } from './property-video'
 import { registerPromoVideoRoutes } from './promo-video'
+import { registerReelRoutes } from './reels'
+import { registerAgentContentRoutes } from './agent-content'
 import { registerPromoDeliveryRoutes, deliverPromoSoon } from './promo-delivery'
 import { registerPublicApiRoutes } from './public-api'
 import { requireStrictAdmin } from './gene/admin-guard'
@@ -2807,6 +2809,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerAfconHostRoutes(app, requireStrictAdmin)
     registerPropertyVideoRoutes(app, ownerOrAdminOfProperty)
     registerPromoVideoRoutes(app, ownerOrAdminOfProperty)
+    registerReelRoutes(app, ownerOrAdminOfProperty)
+    registerAgentContentRoutes(app)
     registerPromoDeliveryRoutes(app, ownerOrAdminOfProperty)
     registerPublicApiRoutes(app)
 

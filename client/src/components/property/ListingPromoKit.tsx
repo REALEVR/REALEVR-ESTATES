@@ -44,6 +44,8 @@ export default function ListingPromoKit({ property }: { property: { id: number; 
     const { toast } = useToast()
     const key = [`/api/properties/${property.id}/details`]
     const { data, isLoading } = useQuery<Details>({ queryKey: key, queryFn: () => call(key[0], 'GET') })
+    const reelsKey = [`/api/properties/${property.id}/reels`]
+    const { data: reels } = useQuery<{ id: number; url: string; posterUrl: string; cut: string; durationSec: number }[]>({ queryKey: reelsKey, queryFn: () => call(reelsKey[0], 'GET') })
     const [openForm, setOpenForm] = useState(false)
     const [openRecorder, setOpenRecorder] = useState(false)
     const [soonDate, setSoonDate] = useState('')
@@ -148,6 +150,20 @@ export default function ListingPromoKit({ property }: { property: { id: number; 
                                 toast({ title: 'Caption copied', description: 'Paste it with the video on WhatsApp, TikTok, Instagram or Facebook.' })
                             }}><Copy className="mr-1 h-3.5 w-3.5" /> Copy caption</Button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {!!reels?.length && (
+                <div>
+                    <p className="mb-1.5 text-xs text-muted-foreground">Reels cut from this home. Post them on TikTok, Instagram or WhatsApp Status, and add music in the app.</p>
+                    <div className="flex flex-wrap gap-2">
+                        {reels.map((r) => (
+                            <a key={r.id} href={r.url} target="_blank" rel="noreferrer" className="w-16 text-center text-[11px] text-muted-foreground">
+                                <img src={r.posterUrl} alt="" loading="lazy" className="mb-1 h-28 w-16 rounded-lg object-cover" />
+                                {r.cut === 'tour' ? 'Rooms' : r.cut === 'price' ? 'Price' : 'Teaser'}, {r.durationSec} s
+                            </a>
+                        ))}
                     </div>
                 </div>
             )}
