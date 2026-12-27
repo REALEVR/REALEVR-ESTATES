@@ -197,8 +197,11 @@ async function chooseHeading(scene: TourScene, work: string, image: string): Pro
     const ai = getGeminiClient()
     if (!ai || process.env.PHOTO_AI_CHECK === '0' || isProviderResting('gemini')) return { yaw: 0, sure: false }
     try {
-        fs.writeFileSync(path.join(work, 'look.txt'), HEADINGS.map((yaw, i) => `${i} v360 yaw ${signed(yaw)};`).join('\n'))
-        await ffmpeg(work, ['-i', image, '-vf', `scale=3072:-2,loop=loop=8:size=1,setpts=N/TB,sendcmd=f=look.txt,${v360(scene.kind, 0, 216, 384, 173)},tile=8x1`, '-frames:v', '1', 'sheet.jpg'])
+        // Eight separate views, not one camera told to turn: v360 adds each new angle to the last one.
+        const tags = HEADINGS.map((_, i) => `[s${i}]`).join('')
+        const views = HEADINGS.map((yaw, i) => `[s${i}]${v360(scene.kind, signed(yaw), 216, 384, 173)}[v${i}]`).join(';')
+        const graph = `[0:v]scale=3072:-2,split=${HEADINGS.length}${tags};${views};${HEADINGS.map((_, i) => `[v${i}]`).join('')}hstack=${HEADINGS.length}[out]`
+        await ffmpeg(work, ['-i', image, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', 'sheet.jpg'])
         const data = fs.readFileSync(path.join(work, 'sheet.jpg')).toString('base64')
         for (const model of geminiModelCandidates()) {
             try {
