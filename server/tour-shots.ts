@@ -14,6 +14,7 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import sharp, { type OverlayOptions } from 'sharp'
 import { getS3FileUrl } from './s3-util'
+import { fontArg } from './promo-video'
 import { getGeminiClient } from './lib/gemini'
 import { geminiChatModels, isProviderResting } from './gene/ai-provider'
 
@@ -186,11 +187,22 @@ async function ffmpeg(cwd: string, args: string[]): Promise<void> {
     await execFileAsync('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args], { cwd, maxBuffer: 16 * 1024 * 1024, timeout: 10 * 60 * 1000 })
 }
 
-const HEADING_PROMPT =
-    'These 8 frames, numbered 1 to 8 from left to right, look in different directions from one spot in the same room of a home that is being advertised. ' +
-    'Pick the direction that would sell the home best in a short video: spacious, bright, the main features of the room, tidy. ' +
-    'Never pick frames with building materials, rubbish, cleaning tools, people, or a blank wall filling the picture, and prefer one whose neighbours are tidy too. ' +
-    'Answer JSON only: {"best": <1-8>, "presentable": <false if every direction is messy, unfinished or unattractive, otherwise true>}'
+// Changing how directions are chosen? Raise this, so rooms already filmed are filmed again.
+const ANGLE_VERSION = 2
+
+const headingPrompt = (room: string) =>
+    `These 8 frames are numbered 1 to 8 in their top left corner. They look in different directions from one spot in the same room ("${room}") of a home being advertised. ` +
+    'First say in a few words what the main thing in each frame is. Then pick the ONE frame that shows best what the room is for:\n' +
+    '- living room: the sofa or seating, whole and near the middle; a TV wall only if there is no seating to show\n' +
+    '- bedroom: the bed with its headboard and pillows; never just a window, curtain or wardrobe if a bed is there\n' +
+    '- dining: the table with its chairs\n' +
+    '- kitchen: the worktop, sink, cooker and cupboards\n' +
+    '- bathroom: the basin, mirror or shower rather than the toilet\n' +
+    '- balcony or outside: the open view or the building\n' +
+    '- an empty room: the widest, brightest view with the windows\n' +
+    'Between two that show it, take the one where it is whole, centred and bright. ' +
+    'Avoid open drawers, laundry, building materials, rubbish, cleaning tools, people, and frames mostly filled by a wall, door or curtain.\n' +
+    'Answer JSON only: {"frames": ["<frame 1>", ... 8 items], "best": <1-8>, "presentable": <false only if every direction is messy or unfinished>}'
 
 /** Which way to face, or null when the room should not be shown at all. `sure` is false when no AI answer was available. */
 async function chooseHeading(scene: TourScene, work: string, image: string): Promise<{ yaw: number; sure: boolean } | null> {
@@ -199,7 +211,7 @@ async function chooseHeading(scene: TourScene, work: string, image: string): Pro
     try {
         // Eight separate views, not one camera told to turn: v360 adds each new angle to the last one.
         const tags = HEADINGS.map((_, i) => `[s${i}]`).join('')
-        const views = HEADINGS.map((yaw, i) => `[s${i}]${v360(scene.kind, signed(yaw), 216, 384, 173)}[v${i}]`).join(';')
+        const views = HEADINGS.map((yaw, i) => `[s${i}]${v360(scene.kind, signed(yaw), 216, 384, 173)},drawtext=${fontArg()}:text=${i + 1}:fontsize=44:fontcolor=white:box=1:boxcolor=black:boxborderw=8:x=10:y=10[v${i}]`).join(';')
         const graph = `[0:v]scale=3072:-2,split=${HEADINGS.length}${tags};${views};${HEADINGS.map((_, i) => `[v${i}]`).join('')}hstack=${HEADINGS.length}[out]`
         await ffmpeg(work, ['-i', image, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', 'sheet.jpg'])
         const data = fs.readFileSync(path.join(work, 'sheet.jpg')).toString('base64')
@@ -211,7 +223,7 @@ async function chooseHeading(scene: TourScene, work: string, image: string): Pro
             try {
                 const res = await ai.models.generateContent({
                     model,
-                    contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data } }, { text: HEADING_PROMPT }] }],
+                    contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data } }, { text: headingPrompt(scene.name) }] }],
                     config: { responseMimeType: 'application/json', maxOutputTokens: 2000, abortSignal: AbortSignal.timeout(30_000) },
                 })
                 const answer = JSON.parse((res.text || '').trim())
@@ -233,7 +245,7 @@ async function chooseHeading(scene: TourScene, work: string, image: string): Pro
 async function filmScene(propertyId: number, scene: TourScene, work: string): Promise<RoomShot | null> {
     // The version of the picture is part of the name, so a room photographed again is filmed again.
     const head = await fetch(scene.kind === 'cube' ? `${scene.url}f/0/0_0.webp` : scene.url, { method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(15_000) }).catch(() => null)
-    const id = crypto.createHash('sha256').update(`${scene.url} ${head?.headers.get('etag') ?? ''}`).digest('hex').slice(0, 20)
+    const id = crypto.createHash('sha256').update(`${scene.url} ${head?.headers.get('etag') ?? ''} ${ANGLE_VERSION}`).digest('hex').slice(0, 20)
     const dir = path.join(CACHE, `property_${propertyId}`)
     const done = path.join(dir, `${id}.mp4`)
     const skip = path.join(dir, `${id}.skip`)
