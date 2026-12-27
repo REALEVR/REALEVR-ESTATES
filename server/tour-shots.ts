@@ -15,7 +15,7 @@ import { promisify } from 'util'
 import sharp, { type OverlayOptions } from 'sharp'
 import { getS3FileUrl } from './s3-util'
 import { getGeminiClient } from './lib/gemini'
-import { geminiModelCandidates, isProviderResting } from './gene/ai-provider'
+import { geminiChatModels, isProviderResting } from './gene/ai-provider'
 
 const execFileAsync = promisify(execFile)
 export const SHOT_FPS = 25
@@ -203,19 +203,24 @@ async function chooseHeading(scene: TourScene, work: string, image: string): Pro
         const graph = `[0:v]scale=3072:-2,split=${HEADINGS.length}${tags};${views};${HEADINGS.map((_, i) => `[v${i}]`).join('')}hstack=${HEADINGS.length}[out]`
         await ffmpeg(work, ['-i', image, '-filter_complex', graph, '-map', '[out]', '-frames:v', '1', 'sheet.jpg'])
         const data = fs.readFileSync(path.join(work, 'sheet.jpg')).toString('base64')
-        for (const model of geminiModelCandidates()) {
+        const models = geminiChatModels()
+        // Twice round: "busy" usually passes in a few seconds, and nobody is waiting for this.
+        for (let i = 0; i < models.length * 2; i++) {
+            const model = models[i % models.length]
+            if (i === models.length) await new Promise((done) => setTimeout(done, 8000))
             try {
                 const res = await ai.models.generateContent({
                     model,
                     contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'image/jpeg', data } }, { text: HEADING_PROMPT }] }],
-                    config: { responseMimeType: 'application/json', maxOutputTokens: 400, abortSignal: AbortSignal.timeout(30_000) },
+                    config: { responseMimeType: 'application/json', maxOutputTokens: 2000, abortSignal: AbortSignal.timeout(30_000) },
                 })
                 const answer = JSON.parse((res.text || '').trim())
                 if (answer.presentable === false) return null
                 const yaw = HEADINGS[Number(answer.best) - 1]
                 if (yaw !== undefined) return { yaw, sure: true }
-            } catch {
+            } catch (err: any) {
                 // Busy, retired or unclear: try the next model.
+                console.warn(`[tour-shots] ${model} did not answer (${err?.status ?? err?.name ?? 'unclear'})`)
             }
         }
     } catch (err: any) {
