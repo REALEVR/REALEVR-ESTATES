@@ -1,6 +1,6 @@
 /**
  * Kevin's ears: POST /api/gene/transcribe takes a short clip of speech (16 kHz mono WAV, or WebM) and returns the words,
- * using whichever free speech service has an allowance left (ElevenLabs Scribe, Groq Whisper or Azure AI Speech, see
+ * using whichever free speech service has an allowance left (ElevenLabs Scribe, Groq Whisper, Azure AI Speech or Gemini, see
  * speech-providers.ts). They are better recognisers than the browser's (more accents, Kiswahili, noisy rooms) and they
  * make no sound on a phone, unlike the browser's built-in recogniser which beeps every time it opens.
  *
@@ -15,7 +15,7 @@ import { hear, sttUsable } from './speech-providers'
 
 const MAX_BYTES = 1_000_000 // ~30 s of 16 kHz mono WAV
 const MAX_SECONDS = 20
-const PER_VISITOR_PER_MIN = 12
+const PER_VISITOR_PER_MIN = 20 // a quick back-and-forth conversation
 const DAILY_SECONDS = Number(process.env.KEVIN_STT_DAILY_SECONDS) || 7200
 
 const visits = new Map<string, number[]>()

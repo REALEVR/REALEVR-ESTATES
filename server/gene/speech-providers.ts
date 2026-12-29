@@ -6,6 +6,7 @@
  *    2. Groq Whisper       (GROQ_API_KEY)                     free tier, very fast, good with Kiswahili
  *    3. Azure AI Speech    (AZURE_SPEECH_KEY + AZURE_SPEECH_REGION)  free F0 tier: about 5 hours a month,
  *                          with Kenyan, Tanzanian, Nigerian, South African and Ghanaian English and Kiswahili
+ *    4. Google Gemini      (GEMINI_API_KEY)                   the key the site already has; about a second a sentence
  *
  *  SPEAKING (text to speech), see kevin-voice.ts, the order there is ElevenLabs, Azure, Gemini, OpenAI:
  *    Azure AI Speech neural voices (free F0 tier: about 500,000 characters a month), by default a male Kenyan
@@ -17,8 +18,10 @@
  */
 import { elevenLabsConfigured, hasCredits, noteSpent, transcribe as elevenLabsTranscribe } from './elevenlabs'
 import { nextId, nowIso, readCollection, writeCollection } from './store'
+import { getGeminiClient } from '../lib/gemini'
+import { firstToAnswer } from './ai-provider'
 
-export type SttProvider = 'elevenlabs' | 'groq' | 'azure'
+export type SttProvider = 'elevenlabs' | 'groq' | 'azure' | 'gemini'
 export type TtsProvider = 'elevenlabs' | 'azure' | 'gemini' | 'openai'
 
 const AZURE_REGION = () => (process.env.AZURE_SPEECH_REGION || '').trim()
@@ -154,15 +157,16 @@ export interface HeardResult {
 }
 
 export function sttOrder(): SttProvider[] {
-    const wanted = (process.env.KEVIN_STT_PROVIDERS || 'elevenlabs,groq,azure')
+    const all: SttProvider[] = ['elevenlabs', 'groq', 'azure', 'gemini']
+    const wanted = (process.env.KEVIN_STT_PROVIDERS || '')
         .split(',')
         .map((s) => s.trim().toLowerCase())
-        .filter((s): s is SttProvider => s === 'elevenlabs' || s === 'groq' || s === 'azure')
-    return wanted.length ? wanted : ['elevenlabs', 'groq', 'azure']
+        .filter((s): s is SttProvider => (all as string[]).includes(s))
+    return wanted.length ? wanted : all
 }
 
 function sttConfigured(p: SttProvider): boolean {
-    return p === 'elevenlabs' ? elevenLabsConfigured() : p === 'groq' ? groqConfigured() : azureConfigured()
+    return p === 'elevenlabs' ? elevenLabsConfigured() : p === 'groq' ? groqConfigured() : p === 'gemini' ? !!process.env.GEMINI_API_KEY : azureConfigured()
 }
 
 /** The providers that could take a clip right now. */
@@ -208,6 +212,51 @@ async function azureTranscribe(audio: Buffer, hint?: string): Promise<{ text: st
     return { text: j.RecognitionStatus === 'Success' ? String(j.DisplayText ?? '').trim() : '', language: locale }
 }
 
+// The full flash models took 5 seconds or more over a short sentence; this one, told not to think, takes about one (December 2026).
+const GEMINI_STT_MODELS = ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest']
+
+async function geminiTranscribe(audio: Buffer, contentType: string, hint?: string): Promise<{ text: string; language: string | null }> {
+    const ai = getGeminiClient()
+    if (!ai) throw new Error('Gemini is not configured')
+    const lang = primary(hint)
+    let last: unknown
+    const answer = await firstToAnswer(GEMINI_STT_MODELS, async (model, cancelled) => {
+        try {
+            const r = await ai.models.generateContent({
+                model,
+                contents: [
+                    {
+                        role: 'user',
+                        parts: [
+                            { inlineData: { mimeType: contentType, data: audio.toString('base64') } },
+                            {
+                                text:
+                                    'Write down exactly what the person says, in the language they speak. It is someone in East Africa talking to a property website, so place names such as Kisaasi, Ntinda, Kololo or Buwate are likely.' +
+                                    (lang ? ` They probably speak "${lang}".` : '') +
+                                    ' Reply with their words only. If there is no clear speech, reply [none].',
+                            },
+                        ],
+                    },
+                ],
+                config: {
+                    temperature: 0,
+                    maxOutputTokens: 200,
+                    ...(model.includes('3.1') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+                    abortSignal: AbortSignal.any([cancelled, AbortSignal.timeout(8_000)]),
+                },
+            })
+            const text = (r.text || '').replace(/\s+/g, ' ').trim()
+            const nothing = !text || /\[none\]/i.test(text) || PHANTOM.test(text.replace(/[.!?,]+$/g, '').trim())
+            return { value: nothing ? '' : text }
+        } catch (err) {
+            last = err
+            return {}
+        }
+    })
+    if (answer.value === undefined) throw last
+    return { text: answer.value, language: lang || null }
+}
+
 /**
  * Try each usable provider in turn. A provider that is rate-limited, out of credits or erroring rests for a while
  * (a minute for a hiccup, longer for "you have used your allowance") and the next one is asked.
@@ -228,6 +277,10 @@ export async function hear(audio: Buffer, contentType: string, hint: string | un
             }
             if (p === 'groq') {
                 const r = await groqTranscribe(audio, contentType, hint)
+                return { ...r, provider: p }
+            }
+            if (p === 'gemini') {
+                const r = await geminiTranscribe(audio, contentType, hint)
                 return { ...r, provider: p }
             }
             if (!isWav) continue // Azure's short-audio endpoint is used here with 16 kHz WAV only

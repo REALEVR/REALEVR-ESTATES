@@ -50,7 +50,7 @@ import { toCard } from './kevin-actions'
 import { kevinRecommend } from '../aries/kevin'
 import { alertsAddress, alertsConfirmation, stopsAlerts, wantsAlerts } from './kevin-alerts'
 import { userHasPush } from './web-push'
-import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseName, parseSignals, searchFromMessage, wantsFrom, type BrainResult } from './kevin-brain'
+import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseName, parseSignals, perMonth, priceOf, searchFromMessage, wantsFrom, type BrainResult } from './kevin-brain'
 import { getAdminWhatsappNumbers, notifyAdminsEverywhere } from './admin-notify'
 import { detectUrgent, urgentReply } from '../../shared/urgent'
 import { audienceReply, AUDIENCES } from '../../shared/kevin-audience'
@@ -352,7 +352,7 @@ interface ReplyOptions {
     assistantName?: string
 }
 
-/** The assistant's name for this request: the signed-in user's first name, or "Kevin" for visitors. */
+/** The assistant's name for this request: the signed-in user's first name, else the name a visitor gave (pass their lead's name as fullName), else "Kevin". */
 export function assistantNameFor(user: { fullName?: string | null; username?: string | null } | null | undefined): string {
     const raw = (user?.fullName || '').trim().split(/\s+/)[0] || ''
     // Letters (any script), apostrophes and hyphens only, so a name can never carry instructions into the prompt.
@@ -394,7 +394,7 @@ async function getReply(
     const name = options.persona === 'kevin' && options.assistantName && options.assistantName !== 'Kevin' ? options.assistantName : null
     const finalPrompt = name
         ? systemPrompt.replace(/\bKevin\b/g, name) +
-          `\nThe person you are talking to is signed in and is also called ${name}: you are their own personal assistant and carry their name. If they ask, say so warmly.`
+          `\nThe person you are talking to is also called ${name}: you are their own personal property broker and carry their name, so asking you feels like asking a trusted broker of their own. Look after their interests: point out costs, catches and better value as you would for yourself. If they ask about the name, say so warmly. You are an AI assistant from RealEVR: never claim to be them, or to be a human, and say so plainly if asked.`
         : systemPrompt
     const finalMessage = name ? message.replace(/\bKevin\b/g, name) : message
 
@@ -450,7 +450,7 @@ async function runKevinAction(
     const found = await kevinRecommend(query, { limit: 3, near: options.place, fallback: () => searchListings(query, 3, options.place) })
     const { cards, total } = found
     const lines = cards.map(
-        (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${c.currency} ${c.price}${c.why ? ` (${c.why})` : ''}`
+        (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${priceOf(c)}${perMonth(c)}${c.why ? ` (${c.why})` : ''}`
     )
     const facts = !total
         ? 'A search for the visitor just ran and found no matching homes. Say so in one short sentence and suggest widening the search (another area, a higher budget or fewer bedrooms), or offer to let them know when a match is listed (they only need to say "alert me").'
@@ -752,7 +752,7 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
             const replyOptions: ReplyOptions = {
                 persona,
                 chosenLanguage,
-                assistantName: assistantNameFor(req.isAuthenticated?.() ? (req.user as User) : null),
+                assistantName: assistantNameFor(signedIn ?? { fullName: knownLead?.name }),
                 voice: persona === 'kevin' && body.voice === true,
                 shown: persona === 'kevin' ? parseShown(body.shown) : undefined,
                 intake: intaking ? describeLead(knownLead, signedIn) : undefined,

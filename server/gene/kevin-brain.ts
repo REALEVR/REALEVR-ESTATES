@@ -219,7 +219,7 @@ export function marketFacts(snap: PlatformSnapshot, message: string, currency = 
             const rows = live.filter((p) => p.category === c && Number(p.price) > 0 && String(p.currency || 'UGX') === currency)
             if (!rows.length) return ''
             const pick = rows.reduce((a, b) => ((wantsLow ? Number(b.price) < Number(a.price) : Number(b.price) > Number(a.price)) ? b : a))
-            return `${CATEGORY_LABEL[c].one}: ${displayListingTitle(pick.title).slice(0, 60)} in ${displayListingLocation(pick.location)}, ${spokenMoney(Number(pick.price), currency)}`
+            return `${CATEGORY_LABEL[c].one}: ${displayListingTitle(pick.title).slice(0, 60)} in ${displayListingLocation(pick.location)}, ${spokenMoney(Number(pick.price), currency)}${perMonth(pick)}`
         })
             .filter(Boolean)
             .join('; ')
@@ -608,8 +608,8 @@ export interface BrainResult {
 
 const pick = <T>(items: T[], turn: number): T => items[Math.abs(turn) % items.length]
 
-const priceOf = (c: KevinCard) => spokenMoney(c.price, c.currency)
-const perMonth = (c: KevinCard) => (c.category === 'rental_units' ? ' a month' : c.category === 'furnished_houses' ? ' a night' : '')
+export const priceOf = (c: KevinCard) => spokenMoney(c.price, c.currency)
+export const perMonth = (c: { category?: string | null }) => (c.category === 'rental_units' ? ' a month' : c.category === 'furnished_houses' || c.category === 'bnbs' ? ' a night' : '')
 const describeCard = (c: KevinCard) => `${c.title} in ${c.location} at ${priceOf(c)}${perMonth(c)}`
 
 function nextQuestion(lead: Partial<KevinLead>, account: User | null, intaking: boolean, asked: Record<string, number>, turn: number): { text: string; slot: Slot } | null {

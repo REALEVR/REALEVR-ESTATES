@@ -50,14 +50,20 @@ const GREETING = '(?:hello|hallo|hullo|hi|hey|hei|okay|ok|yo|good (?:morning|aft
 const WAKE = new RegExp(`^\\s*(?:${GREETING}[\\s,.!]+)?(?:there[\\s,.!]+)?${NAME}\\b[\\s,.!?]*`, 'i')
 const GREETED = new RegExp(`\\b${GREETING}[\\s,.!]+${NAME}\\b`, 'i')
 
+// The person's own name, once the assistant carries it. It needs a greeting ("Hey Sarah"): on its own it is more likely someone calling them.
+let ownName: RegExp | null = null
+export function setWakeName(name: string): void {
+  ownName = name === 'Kevin' ? null : new RegExp(`^\\s*${GREETING}[\\s,.!]+${name}(?=$|[\\s,.!?])[\\s,.!?]*`, 'i')
+}
+
 /** "Hello Kevin" (or hi / hey / okay / habari / bonjour Kevin, or just his name first): someone is calling him. */
 export function isWakePhrase(text: string): boolean {
-  return GREETED.test(text) || WAKE.test(text)
+  return GREETED.test(text) || WAKE.test(text) || !!ownName?.test(text)
 }
 
 /** What was said once the calling is taken off the front: "Hello Kevin, I want a flat in Kololo" gives "I want a flat in Kololo". */
 export function afterWakePhrase(text: string): string {
-  return text.replace(WAKE, '').trim()
+  return text.replace(ownName?.test(text) ? ownName : WAKE, '').trim()
 }
 
 /** Only the calling, with nothing (or only filler like "are you there") after it: he should answer with a greeting, not a search. */

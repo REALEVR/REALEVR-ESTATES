@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'wouter'
-import { Map as MapIcon, Search } from 'lucide-react'
+import { LocateFixed, Map as MapIcon, Search } from 'lucide-react'
+import { useNearMe } from '@/hooks/useNearMe'
 
 /**
  * The first thing a phone visitor can use: pick Rent, Short stay or Buy, type a place, press
@@ -21,6 +22,13 @@ export default function QuickFind({ className = '' }: { className?: string }) {
     const [, setLocation] = useLocation()
     const [mode, setMode] = useState<Mode>('rental_units')
     const [text, setText] = useState('')
+    const nearMe = useNearMe()
+
+    // Asks for the position only on this tap. Shared: the listings open nearest first. Declined: the area box is right here.
+    const findNearMe = async () => {
+        const result = await nearMe.ask()
+        if (result === 'ok') setLocation(`/properties?${params()}`)
+    }
 
     const params = (extra?: string) => {
         const p = new URLSearchParams({ cat: mode })
@@ -89,6 +97,23 @@ export default function QuickFind({ className = '' }: { className?: string }) {
                     Map
                 </Link>
             </div>
+
+            <button
+                type="button"
+                onClick={() => void findNearMe()}
+                disabled={nearMe.status === 'asking'}
+                className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-foreground underline decoration-foreground/30 underline-offset-4 disabled:opacity-60"
+            >
+                <LocateFixed className="h-4 w-4 text-accent" aria-hidden="true" />
+                {nearMe.status === 'asking' ? 'Finding you…' : 'Or show homes near me'}
+            </button>
+            {(nearMe.status === 'denied' || nearMe.status === 'unavailable') && (
+                <p className="mt-1 text-center text-sm text-muted-foreground" role="status">
+                    {nearMe.status === 'denied'
+                        ? "No problem. Type your area above and we'll show homes there."
+                        : "We couldn't find your location just now. Type your area above instead."}
+                </p>
+            )}
         </form>
     )
 }

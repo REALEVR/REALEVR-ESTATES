@@ -1,3 +1,4 @@
+import { useAssistantName } from '@/components/kevin/assistantName'
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "wouter";
 import { CheckCircle2, Clock, Loader2, ShieldCheck } from "lucide-react";
@@ -75,6 +76,7 @@ function PayPanel({ app, onDone }: { app: MyApplication; onDone: () => void }) {
 }
 
 export default function BecomeAPartner() {
+  const assistant = useAssistantName()
   const params = useParams<{ country?: string }>();
   const [search] = useSearchParams();
   const [, navigate] = useLocation();
@@ -217,7 +219,7 @@ export default function BecomeAPartner() {
               <p>Create a free account or log in, then come back here to apply. It takes about five minutes.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link href="/auth"><Button>Log in or sign up</Button></Link>
-                <Button variant="outline" onClick={() => openKevin({ context: "signup", handsFree: true })}>Ask Kevin to help</Button>
+                <Button variant="outline" onClick={() => openKevin({ context: "signup", handsFree: true })}>Ask {assistant} to help</Button>
               </div>
             </div>
           ) : (

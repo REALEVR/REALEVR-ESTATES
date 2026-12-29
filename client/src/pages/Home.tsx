@@ -22,6 +22,8 @@ import { PageSeo } from '@/components/seo/PageSeo'
 import { getSiteUrl } from '@/lib/siteUrl'
 import { CATEGORY_PAGE_META, SITE_NAME } from '@shared/seo'
 import FaqSection from "@/components/seo/FaqSection";
+import { useNearMe } from '@/hooks/useNearMe'
+import { LocateFixed } from 'lucide-react'
 
 // Property category labels for display
 const categoryLabels = {
@@ -43,6 +45,7 @@ export default function Home() {
 
     const { data: properties, isLoading, error } = useProperties()
     const { abroad, place } = usePlace()
+    const nearMe = useNearMe()
 
     // Fetch video settings
     useEffect(() => {
@@ -164,9 +167,38 @@ export default function Home() {
                         presentation change — FeaturedTour/FeaturedProperties/
                         RecentProperties and every other shared component are
                         untouched, so nothing outside the front page moves. */}
-                    <div className="mb-4 md:mb-6">
+                    <div id="homes-near-you" className="mb-4 scroll-mt-28 md:mb-6">
                         <h2 className="section-title">Homes near you</h2>
-                        <p className="mt-1 text-sm text-muted-foreground">The ones closest to you come first. Tap the heart to keep any you like.</p>
+                        {nearMe.active ? (
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Sorted by how far each home is from you right now. Tap the heart to keep any you like.
+                            </p>
+                        ) : (
+                            <>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Want the closest homes first? Share where you are and we'll sort them for you.
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => void nearMe.ask()}
+                                    disabled={nearMe.status === 'asking'}
+                                    className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-semibold text-foreground shadow-sm transition hover:shadow-md disabled:opacity-60"
+                                >
+                                    <LocateFixed className="h-4 w-4 text-accent" aria-hidden="true" />
+                                    {nearMe.status === 'asking' ? 'Finding you…' : 'Show homes near me'}
+                                </button>
+                                {nearMe.status === 'denied' && (
+                                    <p className="mt-2 text-sm text-muted-foreground" role="status">
+                                        No problem. Type your area in the search box above and we'll show homes there.
+                                    </p>
+                                )}
+                                {nearMe.status === 'unavailable' && (
+                                    <p className="mt-2 text-sm text-muted-foreground" role="status">
+                                        We couldn't find your location just now. Type your area in the search box above instead.
+                                    </p>
+                                )}
+                            </>
+                        )}
                     </div>
 
                     {isLoading ? (
@@ -222,8 +254,8 @@ export default function Home() {
                                         ) : (
                                             <div className="rail">
                                                 {/* Six cards are what a phone shows before scrolling; the rest are one tap away. */}
-                                                {categoryProperties.slice(0, FIRST_SCREEN_CARDS).map((property) => (
-                                                    <PropertyCard key={property.id} property={property} />
+                                                {nearMe.sort(categoryProperties).slice(0, FIRST_SCREEN_CARDS).map(({ item: property, km }) => (
+                                                    <PropertyCard key={property.id} property={property} distanceKm={km} />
                                                 ))}
                                                 {categoryProperties.length > FIRST_SCREEN_CARDS && (
                                                     <Link

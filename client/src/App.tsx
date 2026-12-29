@@ -75,6 +75,7 @@ const AdminRentRailPayouts = lazy(() => import('@/pages/AdminRentRailPayouts'))
 const AdminBoostConfirmations = lazy(() => import('@/pages/AdminBoostConfirmations'))
 const AdminRoomCaptures = lazy(() => import('@/pages/AdminRoomCaptures'))
 const AdminKevinLeads = lazy(() => import('@/pages/AdminKevinLeads'))
+const AdminReels = lazy(() => import('@/pages/AdminReels'))
 const AdminTourHealth = lazy(() => import('@/pages/AdminTourHealth'))
 const AdminAuctions = lazy(() => import('@/pages/AdminAuctions'))
 const AdminPayments = lazy(() => import('@/pages/AdminPayments'))
@@ -266,6 +267,7 @@ function Router() {
             />
             {/* Strictly admin-only — visitors' personal details, see server/gene/kevin-leads.ts. */}
             <ProtectedAdminRoute path="/admin/kevin-leads" component={AdminKevinLeads} allowedRoles={['admin']} />
+            <ProtectedAdminRoute path="/admin/reels" component={AdminReels} allowedRoles={['admin']} />
             <ProtectedAdminRoute path="/admin/tour-health" component={AdminTourHealth} allowedRoles={['admin']} />
             <ProtectedAdminRoute path="/admin/auctions" component={AdminAuctions} allowedRoles={['admin', 'agent']} />
             <ProtectedAdminRoute path="/admin/payments" component={AdminPayments} allowedRoles={['admin']} />

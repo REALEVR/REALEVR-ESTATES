@@ -147,7 +147,7 @@ export default function KevinHUD({ mode, heard, reply, asked, cards, log, micOn,
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Kevin command centre"
+      aria-label={`${getAssistantName()} command centre`}
       className="fixed inset-0 z-[2000] flex flex-col overflow-hidden bg-[#05060f] text-white"
       style={{ backgroundImage: 'radial-gradient(ellipse at 50% 38%, rgba(245,196,105,0.10), transparent 62%), linear-gradient(rgba(245,196,105,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(245,196,105,0.035) 1px, transparent 1px)', backgroundSize: 'auto, 44px 44px, 44px 44px' }}
     >
@@ -203,7 +203,7 @@ export default function KevinHUD({ mode, heard, reply, asked, cards, log, micOn,
           <button
             type="button"
             onClick={onTapCore}
-            aria-label={mode === 'speaking' ? 'Interrupt Kevin' : micOn ? 'Kevin is listening' : 'Turn the microphone on'}
+            aria-label={mode === 'speaking' ? `Interrupt ${getAssistantName()}` : micOn ? `${getAssistantName()} is listening` : 'Turn the microphone on'}
             className="relative aspect-square w-[min(100%,26rem)] shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5c469] lg:w-[min(32rem,46vh)]"
           >
             <HudSphere mode={mode} />
@@ -301,7 +301,7 @@ export default function KevinHUD({ mode, heard, reply, asked, cards, log, micOn,
             {cards.length === 0 ? (
               <p className="text-[12px] leading-snug text-white/40">Homes he finds appear here. Tap one to open it.</p>
             ) : (
-              <ul className="space-y-2 pr-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label="Homes Kevin found">
+              <ul className="space-y-2 pr-1 lg:min-h-0 lg:flex-1 lg:overflow-y-auto" aria-label={`Homes ${getAssistantName()} found`}>
                 {cards.map((c) => (
                   <li key={c.id}>
                     <button

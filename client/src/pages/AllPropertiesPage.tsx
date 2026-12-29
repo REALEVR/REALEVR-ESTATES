@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'wouter'
 import { Property } from '@shared/schema'
 import PropertyCard from '@/components/home/PropertyCard'
+import { useNearMe } from '@/hooks/useNearMe'
 import { Loader2 } from 'lucide-react'
 import { PageSeo } from '@/components/seo/PageSeo'
 import { getSiteUrl } from '@/lib/siteUrl'
@@ -32,6 +33,8 @@ export default function AllPropertiesPage() {
     const query = (searchParams.get('q') ?? '').trim()
     const [mapLocation, setMapLocation] = useState<string | null>(null)
     const hasBankSales = useHasBankSales()
+    // Once the visitor has shared where they are ("Homes near me"), the closest homes come first, with their distance.
+    const nearMe = useNearMe()
     const { data: properties, isLoading, error } = useQuery<Property[]>({
         queryKey: ['/api/properties'],
     })
@@ -167,8 +170,8 @@ export default function AllPropertiesPage() {
                             </EmptyState>
                         ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                                {categoryProperties.map((property) => (
-                                    <PropertyCard key={property.id} property={property} />
+                                {nearMe.sort(categoryProperties).map(({ item: property, km }) => (
+                                    <PropertyCard key={property.id} property={property} distanceKm={km} />
                                 ))}
                             </div>
                         )}

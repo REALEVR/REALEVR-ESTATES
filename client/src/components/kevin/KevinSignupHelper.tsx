@@ -1,3 +1,4 @@
+import { useAssistantName } from './assistantName'
 import { Mic, MessageCircle } from 'lucide-react'
 import Orb from './Orb'
 import { openKevin } from './kevinEvents'
@@ -7,6 +8,7 @@ import { openKevin } from './kevinEvents'
  * need an account, and he stays with the visitor through the form and after it.
  */
 export default function KevinSignupHelper({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
+  const assistant = useAssistantName()
   const light = tone === 'light'
   return (
     <div
@@ -17,7 +19,7 @@ export default function KevinSignupHelper({ tone = 'light' }: { tone?: 'light' |
         <Orb mini />
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`text-sm font-semibold ${light ? 'text-gray-900' : 'text-white'}`}>Kevin, your personal assistant</p>
+        <p className={`text-sm font-semibold ${light ? 'text-gray-900' : 'text-white'}`}>{assistant}, your personal assistant</p>
         <p className={`text-xs leading-relaxed ${light ? 'text-gray-600' : 'text-white/70'}`}>
           Stuck, or not sure what to choose? I'm with you all the way, whether you rent, own, represent a company or want to sponsor.
         </p>
@@ -27,7 +29,7 @@ export default function KevinSignupHelper({ tone = 'light' }: { tone?: 'light' |
             onClick={() => openKevin({ context: 'signup', handsFree: true })}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#f5c469] px-3.5 text-sm font-semibold text-[#1b1305] transition hover:brightness-110"
           >
-            <Mic size={14} aria-hidden="true" /> Talk to Kevin
+            <Mic size={14} aria-hidden="true" /> Talk to {assistant}
           </button>
           <button
             type="button"

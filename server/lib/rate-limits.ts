@@ -34,6 +34,8 @@ export function applyRateLimits(app: Express): void {
     app.use('/api', when(/^\/ai(\/|$)/, rateLimit({ name: 'ai2', windowMs: 10 * MIN, max: 80 })))
     // Each payment prompt rings a phone and costs the gateway a call.
     app.use('/api', when(/^\/payment\/iotec\/collect$/, rateLimit({ name: 'collect', windowMs: 10 * MIN, max: 30, message: 'Too many payment requests. Wait a few minutes.' })))
+    // WhatsApp taps inside tours: each one emails RealEVR, so one email per visit, tour and number, and a ceiling per address.
+    app.use('/api', when(/^\/tour-inquiry$/, rateLimit({ name: 'tour-inquiry', windowMs: 30 * MIN, max: 1, ipMax: 30, key: (req) => (bodyField('visit')(req) ? `${bodyField('tour')(req)}:${bodyField('visit')(req)}:${bodyField('visitor')(req)}` : null) })))
     // Public forms.
     app.use(
         '/api',

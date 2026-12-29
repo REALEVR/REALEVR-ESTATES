@@ -113,6 +113,8 @@ import { registerCountrySpotRoutes, startCountrySpotService } from './gene/count
 import { registerSuccessFeeRoutes } from './gene/success-fee'
 import { registerTourProductionBookingRoutes } from './gene/tour-production-booking'
 import { registerLeadMeteringRoutes } from './gene/lead-metering'
+import { registerTourInquiryRoutes } from './tour-inquiry'
+import { sendEmail } from './email-service'
 import { registerTenantConsentRoutes } from './gene/tenant-consent'
 import { registerGoogleAuthRoutes } from './gene/google-auth'
 import { registerUserAnalyticsRoutes } from './gene/user-analytics'
@@ -123,6 +125,8 @@ import { readCollection, writeCollection } from './gene/store'
 import { registerPayoutPhoneRoutes } from './gene/payout-phone'
 import { registerPropertyVideoRoutes } from './property-video'
 import { registerPromoVideoRoutes } from './promo-video'
+import { registerReelRoutes } from './reels'
+import { registerAgentContentRoutes } from './agent-content'
 import { registerPromoDeliveryRoutes, deliverPromoSoon } from './promo-delivery'
 import { registerPublicApiRoutes } from './public-api'
 import { requireStrictAdmin } from './gene/admin-guard'
@@ -2807,6 +2811,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerAfconHostRoutes(app, requireStrictAdmin)
     registerPropertyVideoRoutes(app, ownerOrAdminOfProperty)
     registerPromoVideoRoutes(app, ownerOrAdminOfProperty)
+    registerReelRoutes(app, ownerOrAdminOfProperty)
+    registerAgentContentRoutes(app)
     registerPromoDeliveryRoutes(app, ownerOrAdminOfProperty)
     registerPublicApiRoutes(app)
 
@@ -2969,6 +2975,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerSuccessFeeRoutes(app, requireStrictAdmin)
     registerTourProductionBookingRoutes(app, requireStrictAdmin)
     registerLeadMeteringRoutes(app, requireStrictAdmin)
+    registerTourInquiryRoutes(app, { getProperty: (id) => storage.getProperty(id), sendEmail })
     registerTenantConsentRoutes(app)
 
     // Popup Google sign-in, admin user-analytics dashboard, web push

@@ -1,3 +1,4 @@
+import { useAssistantName } from '@/components/kevin/assistantName'
 import { useEffect, useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { useAuth } from "@/hooks/use-auth";
@@ -22,6 +23,7 @@ import { useNearbyPropertyAlerts } from "@/hooks/useNearbyPropertyAlerts";
  * component stays mounted even though it no longer draws a button.
  */
 export default function AgentLauncher() {
+  const assistant = useAssistantName()
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const nearbyAlerts = useNearbyPropertyAlerts();
@@ -40,7 +42,7 @@ export default function AgentLauncher() {
         <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
           <SheetHeader className="text-left">
             <SheetTitle className="font-display">Your picks &amp; alerts</SheetTitle>
-            <SheetDescription>Kevin is your agent. Your matches, market insight, rewards and news live here.</SheetDescription>
+            <SheetDescription>{assistant} is your own broker. Your matches, market insight, rewards and news live here.</SheetDescription>
           </SheetHeader>
           <div className="mt-2 flex-1 overflow-hidden">
             <AgentPanel onClose={() => setOpen(false)} nearbyAlerts={nearbyAlerts} />

@@ -140,7 +140,11 @@ export default function HelpCenterPage() {
                     </div>
                     <div className="flex items-center space-x-3">
                       <Icon name="phone" className="text-accent" />
-                      <span className="text-gray-600">+256 700 000 000</span>
+                      <span className="text-gray-600">
+                        <a href="tel:+256771891323" className="hover:text-accent">+256 771 891 323</a>
+                        {' · '}
+                        <a href="tel:+256702742333" className="hover:text-accent">+256 702 742 333</a>
+                      </span>
                     </div>
                     <div className="flex items-center space-x-3">
                       <Icon name="clock" className="text-accent" />

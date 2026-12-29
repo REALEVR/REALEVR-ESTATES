@@ -152,7 +152,8 @@ export default function HostResponsibly() {
             Plot 123, Kampala Road<br />
             Kampala, Uganda<br />
             Email: hosts@realevr.com<br />
-            Phone: +256 700 123456
+            Phone: <a href="tel:+256771891323" className="text-accent hover:underline">+256 771 891 323</a> or{' '}
+            <a href="tel:+256702742333" className="text-accent hover:underline">+256 702 742 333</a>
           </address>
         </div>
         

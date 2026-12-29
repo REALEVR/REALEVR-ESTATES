@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { canCaptureSpeech, startCapture, type CaptureSession } from './speechCapture'
 import { transcribeClip, useServerStt } from './serverStt'
 import { speakable } from '@shared/speakable'
+import { playSpeech, unlockSpeechAudio } from './streamSpeech'
 
 /**
  * Kevin's voice. Two sources, tried in this order:
@@ -335,7 +336,7 @@ export function useKevinVoice(bcp47: string | null) {
   /** Returns false (and says nothing) when Kevin has no way to speak the language here.
    * `onDone` fires when the whole answer has been spoken, not when it was cut off. */
   const speak = useCallback(
-    (text: string, tag: string | null | undefined = bcp47, onDone?: () => void): boolean => {
+    (text: string, tag: string | null | undefined = bcp47, onDone?: () => void, live = false): boolean => {
       const spoken = cleanForSpeech(text)
       if (!spoken) return false
       const server = usesServerVoice(tag)
@@ -344,7 +345,22 @@ export function useKevinVoice(bcp47: string | null) {
       cancelClip.current?.()
       const run = ++speechRun.current
       if (server) {
-        void speakWithServer(spoken, tag, onDone, run)
+        const playback = live ? playSpeech(spoken, primaryLanguage(tag)) : null
+        if (!playback) {
+          void speakWithServer(spoken, tag, onDone, run)
+          return true
+        }
+        // A live conversation: he starts talking while the rest of the answer is still being made.
+        setSpeaking(true)
+        cancelClip.current = playback.stop
+        void playback.done.then(({ ok, heardAny }) => {
+          if (speechRun.current !== run) return
+          cancelClip.current = null
+          setSpeaking(false)
+          // Nothing was heard: the device's own voice says it instead. Cut off part-way: do not start again from the top.
+          if (!ok && !heardAny && speakWithDevice(spoken, tag, onDone, run)) return
+          onDone?.()
+        })
         return true
       }
       return speakWithDevice(spoken, tag, onDone, run)
@@ -474,6 +490,9 @@ export function useKevinVoice(bcp47: string | null) {
     speak,
     stop,
     canListen: !!Recognition || serverStt,
+    /** The server turns speech into words (the live conversation needs this; without it the browser's recogniser is used). */
+    serverStt,
+    unlock: unlockSpeechAudio,
     listening,
     listen,
     stopListening,

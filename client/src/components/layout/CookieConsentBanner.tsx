@@ -51,6 +51,7 @@ export default function CookieConsentBanner() {
         <div
             role="region"
             aria-label="Cookie notice"
+            data-cookie-notice=""
             className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card/95 backdrop-blur-sm shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
         >
             {/* pb includes env(safe-area-inset-bottom) on top of the normal

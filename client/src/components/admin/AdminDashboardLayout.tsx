@@ -48,6 +48,7 @@ const NAV_ITEMS: Array<{ href: string; label: string; icon: typeof LayoutDashboa
     { href: '/admin/data-requests', label: 'Data requests', icon: Receipt, roles: ['admin'] },
     { href: '/admin/tour-health', label: 'Tour Health', icon: Video, roles: ['admin'] },
     { href: '/admin/room-captures', label: 'Room Captures', icon: Camera, roles: ['admin'] },
+    { href: '/admin/reels', label: 'Reels', icon: Video, roles: ['admin'] },
     { href: '/admin/kevin-leads', label: 'Leads', icon: Sparkles, roles: ['admin'] },
     { href: '/admin/recommendations', label: 'Recommendations', icon: Building2, roles: ['admin'] },
     { href: '/admin/users', label: 'Users', icon: Users, roles: ['admin'] },

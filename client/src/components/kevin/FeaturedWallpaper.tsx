@@ -43,8 +43,8 @@ export default function FeaturedWallpaper() {
         ))}
       </div>
       {/* Dim and fade so the dot, the transcript and the cards stay clear. */}
-      <div className="absolute inset-0 bg-[#0b0d1c]/70" />
-      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_45%,rgba(11,13,28,0.55),transparent_75%)]" />
+      <div className="absolute inset-0 bg-[#fffaf0]/70" />
+      <div className="absolute inset-0 bg-[radial-gradient(70%_60%_at_50%_45%,rgba(255,255,255,0.92),transparent_80%)]" />
     </div>
   )
 }
