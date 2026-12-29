@@ -14,7 +14,7 @@ export default function ResultCards({
 }) {
   if (cards.length === 0) return null
   return (
-    <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Homes Kevin found">
+    <ul className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Homes found for you">
       {cards.map((card) => (
         <li key={card.id} className="w-48 shrink-0">
           <button

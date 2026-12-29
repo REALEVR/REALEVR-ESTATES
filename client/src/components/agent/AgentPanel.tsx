@@ -1,3 +1,4 @@
+import { useAssistantName } from '@/components/kevin/assistantName'
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,6 +37,7 @@ interface AgentPanelProps {
 }
 
 export default function AgentPanel({ onClose, nearbyAlerts }: AgentPanelProps) {
+  const assistant = useAssistantName()
   const profileQuery = useAgentProfile(true);
   const profile = profileQuery.data?.profile ?? null;
   const hasProfile = !!profile;
@@ -97,7 +99,7 @@ export default function AgentPanel({ onClose, nearbyAlerts }: AgentPanelProps) {
       <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col overflow-hidden">
         <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="matches">Matches</TabsTrigger>
-          <TabsTrigger value="kevin">Kevin</TabsTrigger>
+          <TabsTrigger value="kevin" className="min-w-0"><span className="truncate">{assistant}</span></TabsTrigger>
           <TabsTrigger value="insight">Insight</TabsTrigger>
           <TabsTrigger value="rewards">Rewards</TabsTrigger>
           <TabsTrigger value="news">News</TabsTrigger>
@@ -199,6 +201,7 @@ function openKevin(onClose?: () => void) {
  * nothing that used to appear here is lost, and one button continues it with him.
  */
 function KevinTab({ onClose }: { onClose?: () => void }) {
+  const assistant = useAssistantName()
   const historyQuery = useAgentChatHistory(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messages = (historyQuery.data?.messages ?? []).slice(-30);
@@ -229,7 +232,7 @@ function KevinTab({ onClose }: { onClose?: () => void }) {
       </div>
       <div className="mt-3 border-t border-border pt-3">
         <Button className="w-full" onClick={() => openKevin(onClose)}>
-          <MessageCircle className="mr-2 h-4 w-4" /> Continue with Kevin
+          <MessageCircle className="mr-2 h-4 w-4" /> Continue with {assistant}
         </Button>
       </div>
     </div>
@@ -237,6 +240,7 @@ function KevinTab({ onClose }: { onClose?: () => void }) {
 }
 
 function MatchesTab({ active, hasProfile, onClose }: { active: boolean; hasProfile: boolean; onClose?: () => void }) {
+  const assistant = useAssistantName()
   const recsQuery = useAgentRecommendations(active);
 
   if (recsQuery.isLoading) {
@@ -252,11 +256,11 @@ function MatchesTab({ active, hasProfile, onClose }: { active: boolean; hasProfi
       <div className="space-y-3 p-2">
         <p className="text-sm text-muted-foreground">
           {hasProfile
-            ? "No strong matches yet — as you browse and save properties, and as you tell Kevin what you want, these sharpen."
-            : "Tell Kevin what you are looking for — the kind of place, the area, your budget — and your personal matches appear here."}
+            ? `No strong matches yet — as you browse and save properties, and as you tell ${assistant} what you want, these sharpen.`
+            : `Tell ${assistant} what you are looking for — the kind of place, the area, your budget — and your personal matches appear here.`}
         </p>
         <Button onClick={() => openKevin(onClose)}>
-          <MessageCircle className="mr-2 h-4 w-4" /> Talk to Kevin
+          <MessageCircle className="mr-2 h-4 w-4" /> Talk to {assistant}
         </Button>
       </div>
     );

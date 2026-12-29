@@ -244,20 +244,84 @@ async function viaOpenAi(text: string): Promise<Audio> {
     return { data: Buffer.from(await res.arrayBuffer()), type: 'audio/mpeg' }
 }
 
+// Quickest first: the lite model starts speaking in about half a second, the older one took over four (December 2026).
+// Google counts each model's allowance separately, so the next one also takes over when one is used up.
+export function geminiTtsModels(): string[] {
+    const wanted = (process.env.KEVIN_GEMINI_TTS_MODEL || '').trim()
+    return Array.from(new Set([...(wanted ? [wanted] : []), 'gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']))
+}
+
+/** Gemini speech as it is made: raw 16-bit mono PCM at 24 kHz, in order. Throws only before the first piece if no model can speak. */
+export async function* geminiPcm(client: Pick<NonNullable<ReturnType<typeof getGeminiClient>>, 'models'>, text: string, signal?: AbortSignal): AsyncGenerator<Buffer> {
+    let lastError: unknown = new Error('Gemini returned no audio')
+    for (const model of geminiTtsModels()) {
+        if (isResting(`tts:${model}`)) continue
+        let started = false
+        try {
+            const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+            const stream = await client.models.generateContentStream({
+                model,
+                contents: [{ parts: [{ text: `${KEVIN_DELIVERY}\n\nSay: ${text}` }] }],
+                config: {
+                    responseModalities: ['AUDIO'],
+                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.KEVIN_GEMINI_VOICE || 'Charon' } } },
+                    abortSignal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+                },
+            })
+            for await (const chunk of stream) {
+                for (const part of chunk?.candidates?.[0]?.content?.parts ?? []) {
+                    if (!part?.inlineData?.data) continue
+                    started = true
+                    yield Buffer.from(part.inlineData.data, 'base64')
+                }
+            }
+            if (started) return
+        } catch (err) {
+            if (started || signal?.aborted) throw err
+            lastError = err
+            const status = (err as { status?: number }).status ?? 0
+            console.error(`[kevin-voice] ${model} could not speak (status ${status || 'network'}); trying the next one`)
+            rest(`tts:${model}`, status === 429 ? 10 * 60_000 : status === 404 ? 6 * 60 * 60_000 : 60_000)
+        }
+    }
+    throw lastError
+}
+
 async function viaGemini(text: string): Promise<Audio> {
     const client = getGeminiClient()
     if (!client) throw new Error('Gemini is not configured')
-    const response: any = await client.models.generateContent({
-        model: process.env.KEVIN_GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts',
-        contents: [{ parts: [{ text: `${KEVIN_DELIVERY}\n\nSay: ${text}` }] }],
-        config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: process.env.KEVIN_GEMINI_VOICE || 'Charon' } } },
-        },
-    })
-    const data = response?.candidates?.[0]?.content?.parts?.find((p: any) => p?.inlineData?.data)?.inlineData?.data
-    if (!data) throw new Error('Gemini returned no audio')
-    return { data: pcmToWav(Buffer.from(data, 'base64')), type: 'audio/wav' }
+    const pieces: Buffer[] = []
+    for await (const piece of geminiPcm(client, text)) pieces.push(piece)
+    return { data: pcmToWav(Buffer.concat(pieces)), type: 'audio/wav' }
+}
+
+/** Send Gemini's speech on as it arrives, so he starts talking at once. Resolves with the whole clip, or null if the visitor left. */
+async function streamGemini(text: string, res: Response): Promise<Audio | null> {
+    const client = getGeminiClient()
+    if (!client) throw new Error('Gemini is not configured')
+    const gone = new AbortController()
+    const onClose = () => gone.abort()
+    res.on('close', onClose)
+    const pieces: Buffer[] = []
+    try {
+        for await (const piece of geminiPcm(client, text, gone.signal)) {
+            if (pieces.length === 0) {
+                // no-transform and X-Accel-Buffering keep the proxy from holding it back until the end.
+                res.set({ 'Content-Type': 'audio/L16; rate=24000; channels=1', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', 'X-Kevin-Voice': 'gemini' })
+                res.flushHeaders()
+            }
+            pieces.push(piece)
+            res.write(piece)
+        }
+        res.off('close', onClose)
+        res.end()
+        return { data: pcmToWav(Buffer.concat(pieces)), type: 'audio/wav' }
+    } catch (err) {
+        if (gone.signal.aborted) return null
+        if (pieces.length === 0) throw err // nothing sent yet: another voice can still speak
+        res.destroy() // cut off part-way: the widget finishes the answer with the device voice
+        return null
+    }
 }
 
 export async function synthesize(provider: VoiceProvider, text: string, lang?: string): Promise<Audio> {
@@ -338,6 +402,12 @@ export function registerKevinVoiceRoutes(app: Express): void {
             if (provider === 'elevenlabs' && !(await hasCredits(Math.ceil(text.length * costPerChar(modelFor(lang)))))) continue
             if (provider === 'azure' && !azureTtsHasRoom(text.length)) continue
             try {
+                // In a live conversation he starts talking while the rest is still being made.
+                if (provider === 'gemini' && req.body?.stream === true) {
+                    const whole = await streamGemini(text, res)
+                    if (whole) remember(key, whole)
+                    return
+                }
                 const audio = await synthesize(provider, text, lang)
                 remember(key, audio)
                 res.set({ 'Content-Type': audio.type, 'Cache-Control': 'private, max-age=86400', 'X-Kevin-Voice': provider })

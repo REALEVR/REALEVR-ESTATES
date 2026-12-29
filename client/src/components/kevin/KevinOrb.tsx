@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUp, AudioLines, Globe, MessageCircle, Mic, MoreHorizontal, Radar, Sparkles, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react'
+import { ArrowUp, AudioLines, Globe, MessageCircle, Mic, MicOff, MoreHorizontal, PhoneOff, Radar, Sparkles, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '@/hooks/use-auth'
 import { apiRequest } from '@/lib/queryClient'
@@ -19,6 +19,9 @@ import { useKevinVoice } from './useKevinVoice'
 import { regionalTag } from './propertyTalk'
 import { usePlace } from '@/lib/place'
 import { useAmbientListening } from './useAmbientListening'
+import { useConversation } from './useConversation'
+import { rememberVisitorName, useAssistantName } from './assistantName'
+import { canCaptureSpeech } from './speechCapture'
 import { isWakePhrase, isWakeOnly, isSmallTalk } from './propertyTalk'
 import { describeFilters, filtersToSearch, hasFilters, type PropertyFilters } from '@shared/property-filters'
 import { interestText, recordInterest, useKevinWhatsapp, whatsappHref } from './useKevinWhatsapp'
@@ -61,10 +64,13 @@ const LANG_KEY = 'realevr_kevin_lang'
 const GREETED_KEY = 'realevr_kevin_greeted'
 const ASKED_KEY = 'realevr_kevin_asked_language' // per browser session: has he asked which language yet?
 const LANGUAGE_QUESTION = 'Hello, I’m Kevin, your guide to RealEVR Estates. Which language would you like to speak?'
+const languageQuestion = () =>
+  withAssistantName(getAssistantName() === 'Kevin' ? LANGUAGE_QUESTION : LANGUAGE_QUESTION.replace('your guide to RealEVR Estates', 'your own property broker'))
 const MUTED_KEY = 'realevr_kevin_muted'
 const SESSION_KEY = 'realevr_gene_chat_session_id' // shared with the older widget so a thread survives
 /** After Kevin speaks (or "Talk to Kevin" is pressed), how long the visitor may carry on without saying his name again. */
 const FOLLOW_UP_MS = 90_000
+const TALK_IDLE_MS = 3 * 60_000
 const HANDSFREE_KEY = 'realevr_kevin_handsfree' // '1' once the visitor turned hands-free on, '0' once they turned it off; it never starts on its own
 const INTAKE_KEY = 'realevr_kevin_intake' // 'done' once he has what he needs from this visitor (or they said no)
 
@@ -211,8 +217,10 @@ function MenuRow({ icon: Icon, label, state, onClick, href, onTap, tone }: { ico
 
 export default function KevinOrb() {
   const { user } = useAuth()
-  // The assistant takes the signed-in user's first name (see setAssistantName); visitors meet Kevin.
-  setAssistantName((user as any)?.fullName ?? null)
+  // The assistant carries the name of the person using it, signed in or told to him (see assistantName.ts).
+  const myName = useAssistantName()
+  setAssistantName(myName)
+  const personal = myName !== 'Kevin'
 
   const [open, setOpen] = useState(false)
   
@@ -252,6 +260,9 @@ export default function KevinOrb() {
   // Voice mode
   const [voiceMode, setVoiceMode] = useState(false)
   const [phase, setPhase] = useState<VoicePhase>('idle')
+  const [micMuted, setMicMuted] = useState(false)
+  // Rounds in a row in which the browser's recogniser heard nothing: it stops reopening after two (phones beep each time).
+  const quietRounds = useRef(0)
   const [heard, setHeard] = useState('')
   const [lastReply, setLastReply] = useState('')
   const [cards, setCards] = useState<KevinCard[]>([])
@@ -324,7 +335,7 @@ export default function KevinOrb() {
         return false
       }
       const tag = tagFor(target)
-      if (voice.speak(text, tag, onDone)) return true
+      if (voice.speak(text, tag, onDone, voiceModeRef.current)) return true
       const key = target?.name ?? ''
       if (target && noVoiceNotedFor.current !== key && !voice.hasVoiceFor(tag)) {
         noVoiceNotedFor.current = key
@@ -411,12 +422,12 @@ export default function KevinOrb() {
   const askedAloud = useRef(false)
   useEffect(() => {
     if (!bubble) {
-      if (pendingSpeech.current?.text === withAssistantName(LANGUAGE_QUESTION)) pendingSpeech.current = null
+      if (pendingSpeech.current?.text === languageQuestion()) pendingSpeech.current = null
       return
     }
     if (langRef.current || askedAloud.current || !voice.canSpeak) return
     askedAloud.current = true
-    say(withAssistantName(LANGUAGE_QUESTION), KEVIN_LANGUAGES[0])
+    say(languageQuestion(), KEVIN_LANGUAGES[0])
   }, [bubble, say, voice.canSpeak])
 
   // An untouched greeting shouldn't hang over the page forever.
@@ -466,10 +477,10 @@ export default function KevinOrb() {
   // whatever Kevin is still saying carries on.
   const goTo = (path: string) => {
     setHudOpen(false)
-    voice.stopListening()
-    setVoiceMode(false)
-    voiceModeRef.current = false
-    setPhase('idle')
+    if (!voiceModeRef.current) {
+      voice.stopListening()
+      setPhase('idle')
+    } // in a conversation he carries on talking and listening beside the page he opened
     setOpen(false)
     navigate(path)
   }
@@ -579,7 +590,14 @@ export default function KevinOrb() {
         setIntakeDone(true)
       }
 
-      if (typeof data.lead?.name === 'string' && data.lead.name) setLeadName(data.lead.name)
+      if (typeof data.lead?.name === 'string' && data.lead.name) {
+        setLeadName(data.lead.name)
+        // From now on he goes by their name.
+        if (!user) {
+          rememberVisitorName(data.lead.name)
+          setAssistantName(data.lead.name)
+        }
+      }
 
       const found: KevinCard[] = Array.isArray(data.results) ? data.results : []
       if (data.action?.type === 'results') {
@@ -604,7 +622,7 @@ export default function KevinOrb() {
         opts.voice
           ? () => {
               lastKevinAtRef.current = Date.now()
-              if (handsFreeRef.current) setPhase('idle')
+              if (handsFreeRef.current || voiceModeRef.current) setPhase('idle')
               else actionsRef.current.beginListening(true)
             }
           : undefined,
@@ -676,6 +694,11 @@ export default function KevinOrb() {
       return
     }
     // The few words that mean "never mind" end the conversation quietly.
+    if (voiceModeRef.current && /^(ok(ay)?,? |thanks?,? |thank you,? )?(good ?bye|bye( bye)?|end (the )?(call|conversation)|that'?s all|kwaheri)( kevin)?[.!\s]*$/i.test(text)) {
+      exitVoiceMode()
+      setPeek(null)
+      return
+    }
     if (/^(stop|cancel|never ?mind|that'?s (all|it)|enough)[.!\s]*$/i.test(text)) {
       setPhase('idle')
       setHeard('')
@@ -691,9 +714,13 @@ export default function KevinOrb() {
     // No chimes: the microphone opens and closes without any sound of ours.
     voice.listen({
       onInterim: (text) => setHeard(text),
-      onFinal: (text) => handleUtterance(text),
+      onFinal: (text) => {
+        quietRounds.current = 0
+        handleUtterance(text)
+      },
       onEnd: ({ heard: gotSomething, error }) => {
         if (gotSomething) return
+        quietRounds.current += 1
         setPhase('idle')
         if (error === 'not-allowed' || error === 'service-not-allowed') {
           push({ kind: 'note', text: stringsFor(langRef.current).micBlocked })
@@ -710,15 +737,39 @@ export default function KevinOrb() {
   }
   actionsRef.current = { beginListening }
 
-  // "Talk to Kevin" (press and hold the orb, or the sound-wave button in the chat): the chat steps aside and he just listens
-  // from the side, with the orb showing it and a small card for his words. The full-screen voice view is no longer used, so
-  // the visitor can keep scrolling through the homes while he talks.
+  // "Talk to Kevin" (press and hold the orb, or the sound-wave button in the chat): a spoken conversation. The microphone
+  // stays open until they end it, nobody has to say his name, and they can talk over him. When he opens a page the
+  // conversation carries on beside it in a small bar, so they can look at the homes while they talk.
   const startVoiceMode = () => {
     setBubble(false)
-    if (!langRef.current) {
-      setOpen(true) // a language comes first; the picker is already showing
-      return
+    adoptBrowserLanguage() // talking is an answer to "which language"
+    voice.unlock() // this press is the gesture that lets sound play
+    voice.stop()
+    if (mutedRef.current) {
+      // Choosing to talk to him means wanting to hear him back.
+      setMuted(false)
+      mutedRef.current = false
+      writeStore(MUTED_KEY, '0')
     }
+    quietRounds.current = 0
+    exchangedRef.current = true
+    lastKevinAtRef.current = Date.now()
+    setTouched(true)
+    setMicMuted(false)
+    setConsentOpen(false)
+    setChangingLanguage(false)
+    setMenuOpen(false)
+    setPeek(null)
+    setHeard('')
+    setLastReply('')
+    setPhase('idle')
+    setVoiceMode(true)
+    voiceModeRef.current = true
+    setOpen(true)
+  }
+
+  // Hands-free for the command centre: he listens from the side and the page stays usable.
+  const startHandsFree = () => {
     if (mutedRef.current) {
       // Choosing to talk to him means wanting to hear him back.
       setMuted(false)
@@ -746,7 +797,8 @@ export default function KevinOrb() {
       setOpen(true)
       return
     }
-    if (!handsFreeRef.current) startVoiceMode()
+    exitVoiceMode()
+    if (!handsFreeRef.current) startHandsFree()
     setOpen(false)
     setMenuOpen(false)
     setPeek(null)
@@ -764,7 +816,7 @@ export default function KevinOrb() {
     if (voice.speaking || phase === 'speaking') {
       voice.stop()
       setPhase('idle')
-    } else if (!handsFreeOn) startVoiceMode()
+    } else if (!handsFreeOn) startHandsFree()
   }
   const hudOpenResults = () => {
     const q = lastQueryRef.current
@@ -772,11 +824,15 @@ export default function KevinOrb() {
   }
 
   const onStageOrbTap = () => {
+    quietRounds.current = 0
     if (phase === 'thinking') return
-    if (phase === 'speaking') {
+    if (phase === 'speaking' || voice.speaking) {
       // Interrupting him, the way you talk over a phone assistant.
       voice.stop()
-      beginListening(false)
+      if (liveMic) setPhase('idle')
+      else beginListening(false)
+    } else if (liveMic || micMuted) {
+      setMicMuted((v) => !v)
     } else if (phase === 'listening') {
       voice.stopListening()
     } else {
@@ -957,8 +1013,63 @@ export default function KevinOrb() {
     return () => clearTimeout(t)
   }, [peek, open, busy, voice.speaking, phase])
 
+  // ---- The live conversation ---------------------------------------------
+  // The better way: one open microphone, sentences cut out and turned into words by the server. When the server cannot,
+  // the browser's recogniser takes turns with him instead (see the effect below).
+  const liveMic = voiceMode && voice.serverStt && canCaptureSpeech()
+  const talk = useConversation({
+    active: liveMic,
+    micMuted,
+    bcp47: tagFor(lang ?? languageFromBrowser()),
+    speaking: voice.speaking,
+    reply: lastReply,
+    busy,
+    onInterrupt: () => {
+      voice.stop()
+      setPhase('idle')
+    },
+    onText: (text) => handleUtterance(text),
+    onBlocked: () => {
+      push({ kind: 'note', text: stringsFor(langRef.current).micBlocked })
+      exitVoiceMode()
+      setOpen(true)
+    },
+    onUnavailable: () => undefined, // serverStt turns false by itself, which moves over to the browser's recogniser
+  })
+  useEffect(() => {
+    if (!voiceMode || liveMic || micMuted || busy || phase !== 'idle' || voice.speaking || voice.listening || quietRounds.current >= 2) return
+    const t = setTimeout(() => actionsRef.current.beginListening(true), 350)
+    return () => clearTimeout(t)
+  }, [voiceMode, liveMic, micMuted, busy, phase, voice.speaking, voice.listening])
+  useEffect(() => {
+    if (micMuted) voice.stopListening()
+  }, [micMuted, voice.stopListening])
+  const talkPhase: VoicePhase = voice.speaking
+    ? 'speaking'
+    : talk.hearing
+      ? 'listening'
+      : busy || talk.transcribing
+        ? 'thinking'
+        : micMuted
+          ? 'idle'
+          : liveMic
+            ? 'listening'
+            : phase
+
+  // Talking to him counts as using him (other pop-ups wait), and a conversation nobody has spoken in for three minutes
+  // ends by itself, so a microphone is never left open by mistake.
+  useEffect(() => {
+    if (!voiceMode) return
+    noteKevinUsed()
+    const t = setTimeout(() => {
+      exitVoiceMode()
+      setPeek(null)
+    }, TALK_IDLE_MS)
+    return () => clearTimeout(t)
+  }, [voiceMode, talkPhase, messages.length])
+
   const ambient = useAmbientListening({
-    enabled: handsFreeOn && voice.canListen,
+    enabled: handsFreeOn && voice.canListen && !voiceMode,
     // Called by name ("Hey Kevin, ..."), or a follow-up within a minute and a half of something he said (or of the visitor
     // pressing "Talk to Kevin"), or anything while the command centre is open. Other talk in the room is let go.
     relevant: (text) => isWakePhrase(text) || hudOpenRef.current || (exchangedRef.current && Date.now() - lastKevinAtRef.current < FOLLOW_UP_MS),
@@ -1050,7 +1161,43 @@ export default function KevinOrb() {
     <>
       {/* The orb. Centre sits 3rem in from the right edge, the same line as the
           WhatsApp and scroll-to-top buttons above it, so the column is straight. */}
-      {!open && (
+      {voiceMode && !open && !hudOpen && (
+        <div
+          role="group"
+          aria-label={`Conversation with ${myName}`}
+          className="kevin-pop kevin-talkbar fixed bottom-[var(--fab-row-1)] right-3 z-[61] flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0d1024]/95 p-1.5 pr-2 text-white shadow-2xl backdrop-blur-xl md:bottom-5 md:right-4"
+        >
+          <button type="button" onClick={() => setOpen(true)} aria-label="Open the conversation" className="flex items-center gap-2 rounded-full py-0.5 pl-1 pr-2 text-left">
+            <span className="relative block h-9 w-9 shrink-0">
+              <Orb mini speaking={talkPhase === 'speaking'} listening={talkPhase === 'listening'} thinking={talkPhase === 'thinking'} />
+            </span>
+            <span className="text-[13px] text-white/80" role="status">
+              {talkPhase === 'speaking' ? getAssistantName() : talkPhase === 'thinking' ? strings.thinking : talkPhase === 'listening' ? strings.listening : micMuted ? 'Muted' : strings.tapToSpeak}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMicMuted((v) => !v)}
+            aria-pressed={micMuted}
+            aria-label={micMuted ? 'Turn your microphone on' : 'Mute your microphone'}
+            className={`grid h-10 w-10 place-items-center rounded-full transition ${micMuted ? 'bg-white text-[#0b0d1c]' : 'bg-white/10 hover:bg-white/20'}`}
+          >
+            {micMuted ? <MicOff size={17} /> : <Mic size={17} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              exitVoiceMode()
+              setPeek(null)
+            }}
+            aria-label="End the conversation"
+            className="grid h-10 w-10 place-items-center rounded-full bg-red-500 transition hover:bg-red-400"
+          >
+            <PhoneOff size={17} />
+          </button>
+        </div>
+      )}
+      {!open && !voiceMode && (
         <button
           type="button"
           onClick={() => {
@@ -1064,7 +1211,7 @@ export default function KevinOrb() {
           // Press and hold to talk: the quick way into voice mode.
           onPointerDown={() => {
             longPressed.current = false
-            if (!voice.canListen || !lang) return
+            if (!voice.canListen) return
             pressTimer.current = setTimeout(() => {
               longPressed.current = true
               startVoiceMode()
@@ -1074,7 +1221,7 @@ export default function KevinOrb() {
           onPointerCancel={() => clearTimeout(pressTimer.current)}
           onContextMenu={(e) => e.preventDefault()}
           onPointerLeave={() => clearTimeout(pressTimer.current)}
-          aria-label="Chat with Kevin, your RealEVR concierge. Press and hold to talk."
+          aria-label={`Chat with ${myName}, your RealEVR concierge. Press and hold to talk.`}
           className="kevin-fab group fixed select-none [-webkit-touch-callout:none] bottom-[var(--fab-row-1)] right-3 z-40 flex w-16 flex-col items-center gap-1.5 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5c469] md:bottom-5 md:right-4"
         >
           <span className="relative block h-11 w-11 md:h-12 md:w-12">
@@ -1082,7 +1229,7 @@ export default function KevinOrb() {
           </span>
           {/* His name floats under the dot. The dark pill keeps it readable over light and dark pages alike. */}
           <span className="rounded-full bg-[#0d1024]/85 px-2.5 py-0.5 font-display text-[11px] font-semibold tracking-wide text-white shadow-md backdrop-blur">
-            Kevin
+            {myName}
           </span>
           {ambient.active && (
             <span
@@ -1094,7 +1241,7 @@ export default function KevinOrb() {
             </span>
           )}
           <span className="pointer-events-none absolute right-full top-5 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#0d1024]/90 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg backdrop-blur transition group-hover:opacity-100 md:block">
-            {voice.canListen && lang ? 'Ask Kevin · hold to talk' : 'Ask Kevin'}
+            {voice.canListen && lang ? `Ask ${myName} · hold to talk` : `Ask ${myName}`}
           </span>
         </button>
       )}
@@ -1156,7 +1303,7 @@ export default function KevinOrb() {
       {bubble && !open && (
         <div
           role="dialog"
-          aria-label="Kevin says hello"
+          aria-label={`${myName} says hello`}
           className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-white/10 bg-[#0d1024]/95 p-3 text-white shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:p-4 md:right-4"
         >
           <button
@@ -1173,7 +1320,7 @@ export default function KevinOrb() {
             </span>
             <p className="text-sm leading-relaxed text-white/90">
               <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>
-              <span className="hidden md:inline">, your guide to RealEVR Estates. Which language would you like to speak?</span>
+              <span className="hidden md:inline">, {personal ? 'your own property broker' : 'your guide to RealEVR Estates'}. Which language would you like to speak?</span>
               <span className="md:hidden">. Choose your language:</span>
             </p>
           </div>
@@ -1187,7 +1334,7 @@ export default function KevinOrb() {
       {open && (
         <div
           role="dialog"
-          aria-label="Kevin, your RealEVR concierge"
+          aria-label={`${myName}, your RealEVR concierge`}
           className="kevin-panel kevin-pop kevin-calm text-white"
         >
           <header className="kevin-head flex items-center gap-3 px-5 pb-3 pt-4">
@@ -1198,10 +1345,10 @@ export default function KevinOrb() {
               <div className="font-display text-[17px] font-semibold leading-tight tracking-tight">{getAssistantName()}</div>
               <p className="kevin-sub flex items-center gap-1.5 truncate text-[12px] text-white/45" aria-live="polite">
                 {handsFreeOn && ambient.active && <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#f5c469]" aria-hidden="true" />}
-                {voice.speaking ? '…' : busy ? strings.thinking : voice.listening ? strings.listening : handsFreeOn && ambient.active ? strings.handsFreeActive : 'Your RealEVR concierge'}
+                {voice.speaking ? '…' : busy ? strings.thinking : voice.listening ? strings.listening : handsFreeOn && ambient.active ? strings.handsFreeActive : personal ? 'Your property broker' : 'Your RealEVR concierge'}
               </p>
             </div>
-            {voice.canListen && lang && !voiceMode && (
+            {voice.canListen && !voiceMode && (
               <button
                 type="button"
                 onClick={startVoiceMode}
@@ -1331,8 +1478,14 @@ export default function KevinOrb() {
 
           {voiceMode ? (
             <VoiceStage
-              phase={waking ? 'listening' : phase}
-              idleLabel={ambient.active ? strings.handsFreeActive : undefined}
+              phase={talkPhase}
+              idleLabel={micMuted ? 'Microphone muted' : undefined}
+              micMuted={micMuted}
+              onToggleMic={() => {
+                quietRounds.current = 0
+                setMicMuted((v) => !v)
+              }}
+              onEnd={closePanel}
               heard={heard}
               reply={lastReply}
               cards={cards}
@@ -1445,7 +1598,7 @@ export default function KevinOrb() {
                 return (
                   <div key={m.id} className="kevin-rise">
                     <p className="mb-3 text-[15.5px] leading-[1.6] text-white/90">
-                      <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>, your guide to RealEVR Estates. Which language would you like to speak?
+                      <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>, {personal ? 'your own property broker' : 'your guide to RealEVR Estates'}. Which language would you like to speak?
                     </p>
                     <LanguagePicker onPick={chooseLanguage} />
                   </div>
@@ -1492,8 +1645,8 @@ export default function KevinOrb() {
                   type="button"
                   onClick={() => (voice.listening ? voice.stopListening() : voice.listen({ onFinal: (text) => send(text) }))}
                   aria-pressed={voice.listening}
-                  aria-label={voice.listening ? 'Stop listening' : 'Speak to Kevin'}
-                  title="Speak to Kevin"
+                  aria-label={voice.listening ? 'Stop listening' : `Speak to ${myName}`}
+                  title={`Speak to ${myName}`}
                   className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${voice.listening ? 'bg-[#f5c469] text-[#1b1305]' : 'text-white/60 hover:bg-white/10 hover:text-white'}`}
                 >
                   <Mic size={19} />
@@ -1507,6 +1660,17 @@ export default function KevinOrb() {
                 dir={rtl ? 'rtl' : 'auto'}
                 className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-white placeholder:text-white/35 focus:outline-none"
               />
+              {voice.canListen && !input.trim() ? (
+                <button
+                  type="button"
+                  onClick={startVoiceMode}
+                  title={strings.talkToKevin}
+                  aria-label={strings.talkToKevin}
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f5c469] text-[#1b1305] transition hover:brightness-110"
+                >
+                  <AudioLines size={19} />
+                </button>
+              ) : (
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
@@ -1515,6 +1679,7 @@ export default function KevinOrb() {
               >
                 <ArrowUp size={19} strokeWidth={2.25} />
               </button>
+              )}
             </form>
           </div>
             </>

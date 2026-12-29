@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import AuthGate from "./AuthGate";
 import { kevinHoldMs } from "@/components/kevin/kevinEvents";
@@ -58,6 +59,12 @@ export default function SignupNudgeGate() {
             timers.current = [];
         };
     }, [user, isLoading]);
+
+    // A reminder that was already up when they turned to Kevin steps aside once he takes them to a page (the locked one stays).
+    const [location] = useLocation();
+    useEffect(() => {
+        if (kevinHoldMs() > 0) setVisibleIndex((current) => (current === LOCK_INDEX ? current : null));
+    }, [location]);
 
     if (user || visibleIndex === null) return null;
 

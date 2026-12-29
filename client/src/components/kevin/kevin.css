@@ -194,6 +194,7 @@
 /* While the sign-up card covers the page, Kevin stays on top of it so he can help with the form. */
 body.kevin-over-auth .kevin-fab { z-index: 112; }
 body.kevin-over-auth .kevin-bubble { z-index: 113; }
+body.kevin-over-auth .kevin-talkbar { z-index: 113; }
 body.kevin-over-auth .kevin-panel { z-index: 120; }
 
 /* ---- The chat panel, calm: graphite glass, one warm glow, hairlines instead of boxes ---------------------- */
@@ -215,3 +216,11 @@ body.kevin-over-auth .kevin-panel { z-index: 120; }
   scrollbar-width: none;
 }
 .kevin-scroll::-webkit-scrollbar { display: none; }
+
+/* He and the conversation bar sit above the cookie notice, never on its buttons. */
+body:has([data-cookie-notice]) .kevin-talkbar { bottom: 13rem; }
+@media (min-width: 768px) {
+  body:has([data-cookie-notice]) .kevin-talkbar,
+  body:has([data-cookie-notice]) .kevin-fab { bottom: 7rem; }
+  body:has([data-cookie-notice]) .kevin-bubble { bottom: 12.5rem; }
+}

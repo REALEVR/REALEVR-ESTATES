@@ -1,3 +1,4 @@
+import { useAssistantName } from '@/components/kevin/assistantName'
 import type { ReactNode } from 'react'
 import { Link } from 'wouter'
 import { Search } from 'lucide-react'
@@ -28,7 +29,8 @@ export default function EmptyState({
     askKevin?: boolean
     className?: string
 }) {
-    const all: EmptyAction[] = askKevin ? [...actions, { label: 'Ask Kevin to find one', onClick: () => openKevin() }] : actions
+    const assistant = useAssistantName()
+    const all: EmptyAction[] = askKevin ? [...actions, { label: `Ask ${assistant} to find one`, onClick: () => openKevin() }] : actions
     return (
         <div className={`mx-auto flex max-w-md flex-col items-center px-4 py-12 text-center ${className}`}>
             <span className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-muted text-muted-foreground">

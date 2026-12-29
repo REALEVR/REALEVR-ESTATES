@@ -1,3 +1,5 @@
+import { setWakeName } from './propertyTalk'
+
 /**
  * Languages Kevin offers as one-tap choices, plus the small set of interface
  * strings he needs before a server round trip is possible.
@@ -93,7 +95,7 @@ const en: KevinStrings = {
   introIntake: "Hello, I'm Kevin, your guide to RealEVR Estates. May I know your name, so I can look after you properly?",
   shareNote: 'Details you share go to the RealEVR team so they can help you.',
   privacy: 'Privacy',
-  handsFreeOffer: "Prefer to just talk? Turn on hands-free, then say \"Hey Kevin\" whenever you want me while this page is open. When anyone speaks, a short clip goes to a speech service (ElevenLabs/Microsoft/Groq, or your browser's own) to turn it into text, so I can tell whether you called me. I only answer what comes after my name, and other talk is dropped. Nothing is sent while the room is quiet, and you can switch it off any time.",
+  handsFreeOffer: "Prefer to just talk? Turn on hands-free, then say \"Hey Kevin\" whenever you want me while this page is open. When anyone speaks, a short clip goes to a speech service (Google/ElevenLabs/Microsoft/Groq, or your browser's own) to turn it into text, so I can tell whether you called me. I only answer what comes after my name, and other talk is dropped. Nothing is sent while the room is quiet, and you can switch it off any time.",
   handsFreeOn: 'Turn on hands-free',
   handsFreeNotNow: 'Not now',
   handsFreeLabel: 'Hands-free',
@@ -122,7 +124,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: 'Habari! Mimi ni Kevin, mwongozo wako wa RealEVR Estates. Naweza kujua jina lako ili nikuhudumie vizuri?',
   shareNote: 'Maelezo unayotoa huenda kwa timu ya RealEVR ili ikusaidie.',
   privacy: 'Faragha',
-  handsFreeOffer: "Unapendelea kuzungumza tu? Washa hands-free, kisha sema \"Hey Kevin\" kila unaponihitaji ukiwa kwenye ukurasa huu. Mtu yeyote anapozungumza, kipande kifupi cha sauti hutumwa kwa huduma ya sauti (ElevenLabs/Microsoft/Groq, au ya kivinjari chako) kukibadilisha kuwa maandishi, ili nijue kama umeniita. Ninajibu tu kinachofuata jina langu, na mazungumzo mengine hupuuzwa. Hakuna kinachotumwa chumba kikiwa kimya, na unaweza kuizima wakati wowote.",
+  handsFreeOffer: "Unapendelea kuzungumza tu? Washa hands-free, kisha sema \"Hey Kevin\" kila unaponihitaji ukiwa kwenye ukurasa huu. Mtu yeyote anapozungumza, kipande kifupi cha sauti hutumwa kwa huduma ya sauti (Google/ElevenLabs/Microsoft/Groq, au ya kivinjari chako) kukibadilisha kuwa maandishi, ili nijue kama umeniita. Ninajibu tu kinachofuata jina langu, na mazungumzo mengine hupuuzwa. Hakuna kinachotumwa chumba kikiwa kimya, na unaweza kuizima wakati wowote.",
   handsFreeOn: 'Washa hands-free',
   handsFreeNotNow: 'Si sasa',
   handsFreeLabel: 'Hands-free',
@@ -145,7 +147,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: "Bonjour ! Je suis Kevin, votre guide chez RealEVR Estates. Puis-je connaître votre prénom pour mieux m'occuper de vous ?",
   shareNote: "Les informations que vous partagez sont transmises à l'équipe RealEVR pour vous aider.",
   privacy: 'Confidentialité',
-  handsFreeOffer: "Vous préférez simplement parler ? Activez le mode mains libres, puis dites « Hey Kevin » quand vous avez besoin de moi tant que cette page est ouverte. Quand quelqu'un parle, un court extrait est envoyé à un service vocal (ElevenLabs/Microsoft/Groq, ou celui de votre navigateur) pour être transformé en texte, afin de savoir si vous m'avez appelé. Je ne réponds qu'à ce qui suit mon nom, et le reste est ignoré. Rien n'est envoyé quand la pièce est silencieuse, et vous pouvez le désactiver à tout moment.",
+  handsFreeOffer: "Vous préférez simplement parler ? Activez le mode mains libres, puis dites « Hey Kevin » quand vous avez besoin de moi tant que cette page est ouverte. Quand quelqu'un parle, un court extrait est envoyé à un service vocal (Google/ElevenLabs/Microsoft/Groq, ou celui de votre navigateur) pour être transformé en texte, afin de savoir si vous m'avez appelé. Je ne réponds qu'à ce qui suit mon nom, et le reste est ignoré. Rien n'est envoyé quand la pièce est silencieuse, et vous pouvez le désactiver à tout moment.",
   handsFreeOn: 'Activer les mains libres',
   handsFreeNotNow: 'Pas maintenant',
   handsFreeLabel: 'Mains libres',
@@ -168,7 +170,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: '¡Hola! Soy Kevin, tu guía en RealEVR Estates. ¿Me dices tu nombre para atenderte mejor?',
   shareNote: 'Los datos que compartas llegan al equipo de RealEVR para poder ayudarte.',
   privacy: 'Privacidad',
-  handsFreeOffer: "¿Prefieres simplemente hablar? Activa el modo manos libres y di «Hey Kevin» cuando me necesites mientras esta página esté abierta. Cuando alguien habla, se envía un fragmento corto a un servicio de voz (ElevenLabs/Microsoft/Groq, o el de tu navegador) para convertirlo en texto y saber si me llamaste. Solo respondo a lo que viene después de mi nombre, y lo demás se descarta. No se envía nada cuando la sala está en silencio, y puedes desactivarlo en cualquier momento.",
+  handsFreeOffer: "¿Prefieres simplemente hablar? Activa el modo manos libres y di «Hey Kevin» cuando me necesites mientras esta página esté abierta. Cuando alguien habla, se envía un fragmento corto a un servicio de voz (Google/ElevenLabs/Microsoft/Groq, o el de tu navegador) para convertirlo en texto y saber si me llamaste. Solo respondo a lo que viene después de mi nombre, y lo demás se descarta. No se envía nada cuando la sala está en silencio, y puedes desactivarlo en cualquier momento.",
   handsFreeOn: 'Activar manos libres',
   handsFreeNotNow: 'Ahora no',
   handsFreeLabel: 'Manos libres',
@@ -191,7 +193,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: 'Olá! Eu sou o Kevin, seu guia na RealEVR Estates. Posso saber seu nome para atender você melhor?',
   shareNote: 'Os dados que você compartilha vão para a equipe da RealEVR para ajudar você.',
   privacy: 'Privacidade',
-  handsFreeOffer: "Prefere apenas falar? Ative o modo mãos livres e diga \"Hey Kevin\" sempre que precisar de mim enquanto esta página estiver aberta. Quando alguém fala, um trecho curto é enviado a um serviço de voz (ElevenLabs/Microsoft/Groq, ou o do seu navegador) para virar texto, para eu saber se você me chamou. Só respondo ao que vem depois do meu nome, e o resto é descartado. Nada é enviado quando o ambiente está em silêncio, e você pode desligar a qualquer momento.",
+  handsFreeOffer: "Prefere apenas falar? Ative o modo mãos livres e diga \"Hey Kevin\" sempre que precisar de mim enquanto esta página estiver aberta. Quando alguém fala, um trecho curto é enviado a um serviço de voz (Google/ElevenLabs/Microsoft/Groq, ou o do seu navegador) para virar texto, para eu saber se você me chamou. Só respondo ao que vem depois do meu nome, e o resto é descartado. Nada é enviado quando o ambiente está em silêncio, e você pode desligar a qualquer momento.",
   handsFreeOn: 'Ativar mãos livres',
   handsFreeNotNow: 'Agora não',
   handsFreeLabel: 'Mãos livres',
@@ -214,7 +216,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: 'Hallo! Ich bin Kevin, Ihr Begleiter bei RealEVR Estates. Darf ich Ihren Namen erfahren, damit ich mich gut um Sie kümmern kann?',
   shareNote: 'Angaben, die Sie machen, gehen an das RealEVR-Team, damit es Ihnen helfen kann.',
   privacy: 'Datenschutz',
-  handsFreeOffer: "Sie möchten einfach sprechen? Schalten Sie Freisprechen ein und sagen Sie „Hey Kevin“, wann immer Sie mich brauchen, solange diese Seite geöffnet ist. Wenn jemand spricht, geht ein kurzer Ausschnitt an einen Sprachdienst (ElevenLabs/Microsoft/Groq oder den Ihres Browsers), der ihn in Text umwandelt, damit ich erkenne, ob Sie mich gerufen haben. Ich antworte nur auf das, was nach meinem Namen kommt; alles andere wird verworfen. Solange es still ist, wird nichts gesendet, und Sie können es jederzeit ausschalten.",
+  handsFreeOffer: "Sie möchten einfach sprechen? Schalten Sie Freisprechen ein und sagen Sie „Hey Kevin“, wann immer Sie mich brauchen, solange diese Seite geöffnet ist. Wenn jemand spricht, geht ein kurzer Ausschnitt an einen Sprachdienst (Google/ElevenLabs/Microsoft/Groq oder den Ihres Browsers), der ihn in Text umwandelt, damit ich erkenne, ob Sie mich gerufen haben. Ich antworte nur auf das, was nach meinem Namen kommt; alles andere wird verworfen. Solange es still ist, wird nichts gesendet, und Sie können es jederzeit ausschalten.",
   handsFreeOn: 'Freisprechen einschalten',
   handsFreeNotNow: 'Nicht jetzt',
   handsFreeLabel: 'Freisprechen',
@@ -237,7 +239,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: 'مرحباً! أنا كيفن، دليلك في RealEVR Estates. هل يمكنني معرفة اسمك لأخدمك بشكل أفضل؟',
   shareNote: 'المعلومات التي تشاركها تصل إلى فريق RealEVR ليتمكن من مساعدتك.',
   privacy: 'الخصوصية',
-  handsFreeOffer: "هل تفضّل أن تتحدث فقط؟ فعّل وضع التحدث بدون لمس، ثم قل \"Hey Kevin\" متى احتجت إليّ ما دامت هذه الصفحة مفتوحة. عندما يتحدث أي شخص، يُرسَل مقطع قصير إلى خدمة صوتية (ElevenLabs/Microsoft/Groq أو خدمة متصفحك) لتحويله إلى نص، لأعرف إن كنت قد ناديتني. لا أردّ إلا على ما يأتي بعد اسمي، ويُتجاهَل الباقي. لا يُرسَل شيء عندما يكون المكان هادئًا، ويمكنك إيقافه في أي وقت.",
+  handsFreeOffer: "هل تفضّل أن تتحدث فقط؟ فعّل وضع التحدث بدون لمس، ثم قل \"Hey Kevin\" متى احتجت إليّ ما دامت هذه الصفحة مفتوحة. عندما يتحدث أي شخص، يُرسَل مقطع قصير إلى خدمة صوتية (Google/ElevenLabs/Microsoft/Groq أو خدمة متصفحك) لتحويله إلى نص، لأعرف إن كنت قد ناديتني. لا أردّ إلا على ما يأتي بعد اسمي، ويُتجاهَل الباقي. لا يُرسَل شيء عندما يكون المكان هادئًا، ويمكنك إيقافه في أي وقت.",
   handsFreeOn: 'تفعيل التحدث بدون لمس',
   handsFreeNotNow: 'ليس الآن',
   handsFreeLabel: 'بدون لمس',
@@ -260,7 +262,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: '你好！我是 Kevin，你在 RealEVR Estates 的向导。方便告诉我你的名字吗？这样我能更好地帮你。',
   shareNote: '你分享的信息会交给 RealEVR 团队，以便为你提供帮助。',
   privacy: '隐私',
-  handsFreeOffer: "想直接说话吗？开启免提后，只要这个页面打开，需要我时说\"Hey Kevin\"即可。有人说话时，一小段音频会发送到语音服务（ElevenLabs/Microsoft/Groq，或你浏览器自带的服务）转成文字，以便我判断你是否在叫我。我只回应我名字之后的话，其他谈话会被丢弃。房间安静时不会发送任何内容，你可以随时关闭。",
+  handsFreeOffer: "想直接说话吗？开启免提后，只要这个页面打开，需要我时说\"Hey Kevin\"即可。有人说话时，一小段音频会发送到语音服务（Google/ElevenLabs/Microsoft/Groq，或你浏览器自带的服务）转成文字，以便我判断你是否在叫我。我只回应我名字之后的话，其他谈话会被丢弃。房间安静时不会发送任何内容，你可以随时关闭。",
   handsFreeOn: '开启免提',
   handsFreeNotNow: '暂时不要',
   handsFreeLabel: '免提',
@@ -283,7 +285,7 @@ const BY_CODE: Record<string, KevinStrings> = {
   introIntake: 'नमस्ते! मैं केविन हूँ, RealEVR Estates में आपका गाइड। क्या मैं आपका नाम जान सकता हूँ, ताकि आपकी बेहतर मदद कर सकूँ?',
   shareNote: 'आप जो जानकारी साझा करते हैं वह RealEVR टीम को जाती है ताकि वे आपकी मदद कर सकें।',
   privacy: 'गोपनीयता',
-  handsFreeOffer: "बस बात करना पसंद है? हैंड्स-फ़्री चालू करें, फिर जब तक यह पेज खुला है, जब भी मेरी ज़रूरत हो \"Hey Kevin\" कहें। जब कोई बोलता है, तो एक छोटा अंश किसी वॉइस सेवा (ElevenLabs/Microsoft/Groq, या आपके ब्राउज़र की अपनी) को टेक्स्ट बनाने के लिए भेजा जाता है, ताकि मैं जान सकूँ कि आपने मुझे बुलाया या नहीं। मैं सिर्फ़ अपने नाम के बाद कही गई बात का जवाब देता हूँ, बाकी बातचीत छोड़ दी जाती है। कमरा शांत होने पर कुछ नहीं भेजा जाता, और आप इसे कभी भी बंद कर सकते हैं।",
+  handsFreeOffer: "बस बात करना पसंद है? हैंड्स-फ़्री चालू करें, फिर जब तक यह पेज खुला है, जब भी मेरी ज़रूरत हो \"Hey Kevin\" कहें। जब कोई बोलता है, तो एक छोटा अंश किसी वॉइस सेवा (Google/ElevenLabs/Microsoft/Groq, या आपके ब्राउज़र की अपनी) को टेक्स्ट बनाने के लिए भेजा जाता है, ताकि मैं जान सकूँ कि आपने मुझे बुलाया या नहीं। मैं सिर्फ़ अपने नाम के बाद कही गई बात का जवाब देता हूँ, बाकी बातचीत छोड़ दी जाती है। कमरा शांत होने पर कुछ नहीं भेजा जाता, और आप इसे कभी भी बंद कर सकते हैं।",
   handsFreeOn: 'हैंड्स-फ़्री चालू करें',
   handsFreeNotNow: 'अभी नहीं',
   handsFreeLabel: 'हैंड्स-फ़्री',
@@ -307,7 +309,7 @@ const BY_CODE: Record<string, KevinStrings> = {
     introIntake: 'Oli otya! Nze Kevin, omulagirizi wo ku RealEVR Estates. Nsobola okumanya erinnya lyo, nsobole okukulabirira obulungi?',
     shareNote: "Ebikwata ku ggwe by'owa bigenda eri ttiimu ya RealEVR basobole okukuyamba.",
     privacy: 'Ebyekyama',
-    handsFreeOffer: 'Oyagala kwogera bwogezi? Ssaako hands-free, olwo ogambe "Hey Kevin" buli lw\'onneetaaga ng\'omukutu guno muggule. Omuntu yenna bw\'ayogera, akatundu k\'eddoboozi akatono kaweerezebwa ku kampuni ekyusa eddoboozi (ElevenLabs/Microsoft/Groq, oba eya browser yo) okukafuula ebigambo, nsobole okumanya oba ompise. Nnyanukula ebyo byokka ebiddirira erinnya lyange, ebirala bisuulibwa. Tewali kiweerezebwa ng\'ekisenge kisirifu, era osobola okukiggyako essaawa yonna.',
+    handsFreeOffer: 'Oyagala kwogera bwogezi? Ssaako hands-free, olwo ogambe "Hey Kevin" buli lw\'onneetaaga ng\'omukutu guno muggule. Omuntu yenna bw\'ayogera, akatundu k\'eddoboozi akatono kaweerezebwa ku kampuni ekyusa eddoboozi (Google/ElevenLabs/Microsoft/Groq, oba eya browser yo) okukafuula ebigambo, nsobole okumanya oba ompise. Nnyanukula ebyo byokka ebiddirira erinnya lyange, ebirala bisuulibwa. Tewali kiweerezebwa ng\'ekisenge kisirifu, era osobola okukiggyako essaawa yonna.',
     handsFreeOn: 'Ssaako hands-free',
     handsFreeNotNow: 'Si kati',
     handsFreeLabel: 'Hands-free',
@@ -317,12 +319,17 @@ const BY_CODE: Record<string, KevinStrings> = {
   },
 }
 
-// A signed-in user's assistant carries their first name; visitors meet "Kevin". Set by KevinOrb from the account.
+// The assistant carries the first name of the person using it, else "Kevin" (see assistantName.ts). Set by KevinOrb.
 let assistantName = 'Kevin'
-export function setAssistantName(name: string | null | undefined): void {
+/** A first name fit to show: letters of any script, apostrophes and hyphens; "Kevin" when there is none. */
+export function cleanAssistantName(name: string | null | undefined): string {
   const first = (name || '').trim().split(/\s+/)[0] || ''
   const clean = first.split('').filter((c) => c === "'" || c === '-' || c.toLowerCase() !== c.toUpperCase()).join('').slice(0, 30)
-  assistantName = clean.length >= 2 ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'Kevin'
+  return clean.length >= 2 ? clean.charAt(0).toUpperCase() + clean.slice(1) : 'Kevin'
+}
+export function setAssistantName(name: string | null | undefined): void {
+  assistantName = cleanAssistantName(name)
+  setWakeName(assistantName)
 }
 export function getAssistantName(): string {
   return assistantName
@@ -337,6 +344,7 @@ export function stringsFor(lang: KevinLanguage | null): KevinStrings {
   if (assistantName === 'Kevin') return base
   const named = {} as Record<string, unknown>
   for (const [k, v] of Object.entries(base)) named[k] = typeof v === 'string' ? withAssistantName(v) : v
+  if (base === en) named.intro = `Hello ${assistantName}, I'm your own property broker, and I carry your name. How can I help you find a home today?`
   return named as unknown as KevinStrings
 }
 

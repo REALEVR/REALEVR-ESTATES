@@ -1,3 +1,4 @@
+import { useAssistantName } from '@/components/kevin/assistantName'
 import { useState, useEffect, useMemo } from "react";
 import { useRoute } from "wouter";
 import VirtualTour from "@/components/property/VirtualTour";
@@ -34,6 +35,7 @@ const CATEGORY_BREADCRUMB: Record<string, { name: string; path: string }> = {
 };
 
 export default function PropertyPage() {
+  const assistant = useAssistantName()
   const [, params] = useRoute<{ id: string }>("/property/:id");
   const propertyId = params?.id ? parseInt(params.id) : 0;
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -222,7 +224,7 @@ export default function PropertyPage() {
                       <ImageOff className="h-4 w-4" aria-hidden="true" />
                       No 360° tour for this home yet
                     </p>
-                    <p className="mt-1 text-sm text-white/80">Ask the owner for a viewing, or ask Kevin about this home.</p>
+                    <p className="mt-1 text-sm text-white/80">Ask the owner for a viewing, or ask {assistant} about this home.</p>
                     <button
                       type="button"
                       onClick={() => openKevin()}

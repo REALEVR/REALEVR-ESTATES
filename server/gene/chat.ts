@@ -352,7 +352,7 @@ interface ReplyOptions {
     assistantName?: string
 }
 
-/** The assistant's name for this request: the signed-in user's first name, or "Kevin" for visitors. */
+/** The assistant's name for this request: the signed-in user's first name, else the name a visitor gave (pass their lead's name as fullName), else "Kevin". */
 export function assistantNameFor(user: { fullName?: string | null; username?: string | null } | null | undefined): string {
     const raw = (user?.fullName || '').trim().split(/\s+/)[0] || ''
     // Letters (any script), apostrophes and hyphens only, so a name can never carry instructions into the prompt.
@@ -394,7 +394,7 @@ async function getReply(
     const name = options.persona === 'kevin' && options.assistantName && options.assistantName !== 'Kevin' ? options.assistantName : null
     const finalPrompt = name
         ? systemPrompt.replace(/\bKevin\b/g, name) +
-          `\nThe person you are talking to is signed in and is also called ${name}: you are their own personal assistant and carry their name. If they ask, say so warmly.`
+          `\nThe person you are talking to is also called ${name}: you are their own personal property broker and carry their name, so asking you feels like asking a trusted broker of their own. Look after their interests: point out costs, catches and better value as you would for yourself. If they ask about the name, say so warmly. You are an AI assistant from RealEVR: never claim to be them, or to be a human, and say so plainly if asked.`
         : systemPrompt
     const finalMessage = name ? message.replace(/\bKevin\b/g, name) : message
 
@@ -752,7 +752,7 @@ export function registerGeneChatRoutes(app: Express, _adminMiddleware: RequestHa
             const replyOptions: ReplyOptions = {
                 persona,
                 chosenLanguage,
-                assistantName: assistantNameFor(req.isAuthenticated?.() ? (req.user as User) : null),
+                assistantName: assistantNameFor(signedIn ?? { fullName: knownLead?.name }),
                 voice: persona === 'kevin' && body.voice === true,
                 shown: persona === 'kevin' ? parseShown(body.shown) : undefined,
                 intake: intaking ? describeLead(knownLead, signedIn) : undefined,

@@ -25,6 +25,10 @@ export interface CaptureOptions {
   onClip: (wav: Blob) => void
   /** Called when speech starts, so the screen can show it is listening. */
   onSpeechStart?: () => void
+  /** Called when that speech ends; `kept` is false when it was too short to be a sentence (no clip follows). */
+  onSpeechEnd?: (kept: boolean) => void
+  /** How easily speech is noticed right now: 'strict' while Kevin himself is talking, 'closed' to ignore everything. */
+  guard?: () => 'open' | 'strict' | 'closed'
   /** The microphone could not be opened. */
   onError: (reason: 'blocked' | 'unavailable') => void
   /** Called when a tap-to-talk session ends with nothing said. */
@@ -169,13 +173,14 @@ export function startCapture(opts: CaptureOptions): CaptureSession {
         const frame = downsample(new Float32Array(raw), inRate, carry)
         // The room's own hum sets the floor; speech has to stand clearly above it.
         if (!speaking && rms < floor * 2) floor = floor * 0.97 + rms * 0.03
-        const isLoud = rms > Math.max(0.02, floor * 4)
+        const mode = speaking ? 'open' : opts.guard?.() ?? 'open'
+        const isLoud = mode !== 'closed' && rms > (mode === 'strict' ? Math.max(0.04, floor * 7) : Math.max(0.02, floor * 4))
 
         if (!speaking) {
           ring.push(frame)
-          if (ring.length > preFrames + 3) ring.shift()
+          if (ring.length > preFrames + 4) ring.shift()
           loud = isLoud ? loud + 1 : Math.max(0, loud - 1)
-          if (loud >= 2) {
+          if (loud >= (mode === 'strict' ? 4 : 2)) {
             speaking = true
             clearTimeout(noSpeechTimer)
             clip = ring.slice()
@@ -203,6 +208,7 @@ export function startCapture(opts: CaptureOptions): CaptureSession {
           quiet = 0
           voiced = 0
           if (enough) opts.onClip(encodeWav(done))
+          opts.onSpeechEnd?.(enough)
           if (!opts.continuous) {
             stop()
             if (!enough) opts.onNothing?.()

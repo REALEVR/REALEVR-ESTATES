@@ -18,9 +18,9 @@ if [ "$CODE" != "200" ]; then echo "Anthropic did not accept that key (answer: $
 umask 077
 NEW="$(mktemp "$ENV_FILE.new.XXXXXX")"
 trap 'rm -f "$NEW"' EXIT
-grep -v '^ANTHROPIC_API_KEY=' "$ENV_FILE" > "$NEW" || true
+grep -vE '^[[:space:]]*(export[[:space:]]+)?ANTHROPIC_API_KEY=' "$ENV_FILE" > "$NEW" || true
 [ -z "$(tail -c1 "$NEW")" ] || echo >> "$NEW"
-printf "ANTHROPIC_API_KEY='%s'\n" "$KEY" >> "$NEW"
+printf "export ANTHROPIC_API_KEY='%s'\n" "$KEY" >> "$NEW"
 cp -p "$ENV_FILE" "$ENV_FILE.before-claude-key"
 cat "$NEW" > "$ENV_FILE" # keeps the file's owner and permissions
 systemctl restart "$SERVICE"

@@ -31,7 +31,7 @@ export type AiProvider = 'anthropic' | 'openai' | 'gemini'
 // A provider that says "bad key", "no credits" or "that model is gone" will say the same thing on the next request, so it is
 // left alone for a while instead of being tried (and waited for) on every message. Other failures are tried again at once.
 const RESTING = new Map<AiProvider, number>()
-const REST_MS: Record<'bad' | 'limit', number> = { bad: 10 * 60_000, limit: 60_000 }
+const REST_MS: Record<'bad' | 'limit', number> = { bad: 60 * 60_000, limit: 60_000 } // a new key restarts the site, which clears this
 
 export function isProviderResting(provider: AiProvider, now = Date.now()): boolean {
     const until = RESTING.get(provider)
@@ -65,7 +65,7 @@ const isTimeout = (err: unknown) => /^(TimeoutError|AbortError)$/.test(String((e
 
 async function callAnthropic(systemPrompt: string, history: AiChatMessage[], message: string, maxTokens = 500): Promise<string | null> {
     const apiKey = process.env.ANTHROPIC_API_KEY
-    if (!apiKey) return null
+    if (!apiKey?.startsWith('sk-ant-')) return null // unset, or a placeholder: nothing to ask
 
     try {
         const messages = [

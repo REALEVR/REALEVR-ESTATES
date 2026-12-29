@@ -1,10 +1,10 @@
-import { Keyboard } from 'lucide-react'
+import { Keyboard, Mic, MicOff, PhoneOff } from 'lucide-react'
 import Orb from './Orb'
 import FeaturedWallpaper from './FeaturedWallpaper'
 import ResultCards from './ResultCards'
 import type { KevinCard } from './kevinTypes'
 import { MessageCircle } from 'lucide-react'
-import type { KevinStrings } from './kevinLanguages'
+import { getAssistantName, type KevinStrings } from './kevinLanguages'
 
 export type VoicePhase = 'idle' | 'listening' | 'thinking' | 'speaking'
 
@@ -30,6 +30,9 @@ interface VoiceStageProps {
   cardWhatsapp?: Parameters<typeof ResultCards>[0]['whatsapp']
   /** A general "message us on WhatsApp" button, shown when Kevin offers it. */
   offer?: { label: string; href: string; onTap: () => void } | null
+  micMuted: boolean
+  onToggleMic: () => void
+  onEnd: () => void
 }
 
 /**
@@ -37,10 +40,10 @@ interface VoiceStageProps {
  * answer, and the homes he found. The orb is the only control that matters:
  * tap to speak, tap while he talks to interrupt, just like a phone assistant.
  */
-export default function VoiceStage({ phase, heard, reply, cards, strings, hint, notice, dir, onOrbTap, onOpenCard, onType, idleLabel, cardWhatsapp, offer }: VoiceStageProps) {
+export default function VoiceStage({ phase, heard, reply, cards, strings, hint, notice, dir, onOrbTap, onOpenCard, onType, idleLabel, cardWhatsapp, offer, micMuted, onToggleMic, onEnd }: VoiceStageProps) {
   const status =
     phase === 'listening' ? strings.listening : phase === 'thinking' ? strings.thinking : phase === 'idle' ? idleLabel ?? strings.tapToSpeak : ''
-  const label = phase === 'speaking' ? 'Interrupt Kevin and speak' : phase === 'listening' ? 'Stop listening' : strings.talkToKevin
+  const label = phase === 'speaking' ? `Interrupt ${getAssistantName()} and speak` : phase === 'listening' ? 'Stop listening' : strings.talkToKevin
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -98,14 +101,34 @@ export default function VoiceStage({ phase, heard, reply, cards, strings, hint, 
         </div>
       </div>
 
-      <div className="relative z-10 flex justify-center border-t border-white/10 bg-[#0b0d1c]/60 p-3 backdrop-blur">
+      <div className="relative z-10 flex justify-center gap-5 border-t border-white/10 bg-[#0b0d1c]/60 p-3 backdrop-blur">
+        <button
+          type="button"
+          onClick={onToggleMic}
+          aria-pressed={micMuted}
+          aria-label={micMuted ? 'Turn your microphone on' : 'Mute your microphone'}
+          title={micMuted ? 'Turn your microphone on' : 'Mute your microphone'}
+          className={`grid h-12 w-12 place-items-center rounded-full transition ${micMuted ? 'bg-white text-[#0b0d1c]' : 'bg-white/10 text-white hover:bg-white/20'}`}
+        >
+          {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
+        </button>
         <button
           type="button"
           onClick={onType}
-          className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm text-white/80 transition hover:border-[#f5c469]/70 hover:text-white"
+          aria-label={strings.typeInstead}
+          title={strings.typeInstead}
+          className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
         >
-          <Keyboard size={16} />
-          {strings.typeInstead}
+          <Keyboard size={20} />
+        </button>
+        <button
+          type="button"
+          onClick={onEnd}
+          aria-label="End the conversation"
+          title="End the conversation"
+          className="grid h-12 w-12 place-items-center rounded-full bg-red-500 text-white transition hover:bg-red-400"
+        >
+          <PhoneOff size={20} />
         </button>
       </div>
     </div>
