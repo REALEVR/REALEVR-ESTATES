@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { geminiPcm, geminiTtsModels } from '../kevin-voice'
+import { searchFromMessage } from '../kevin-brain'
 import { sttOrder } from '../speech-providers'
 import { assistantNameFor } from '../chat'
 import { cleanAssistantName, setAssistantName, stringsFor } from '../../../client/src/components/kevin/kevinLanguages'
@@ -81,4 +82,12 @@ test('the assistant goes by the name of the person using it', () => {
     assert.ok(!isWakePhrase('Sarah dinner is ready'))
     setAssistantName(null)
     assert.ok(!isWakePhrase('Hey Sarah'))
+})
+
+test('asking for a kind of stay in an area is a search, a question about renting there is not', () => {
+    const places = ['Buwate', 'Kisaasi']
+    assert.deepEqual(searchFromMessage('Any BnB in Buwate?', places), { location: 'Buwate', category: 'furnished_houses' })
+    assert.deepEqual(searchFromMessage('Do you have BnBs in Buwate', places), { location: 'Buwate', category: 'furnished_houses' })
+    assert.equal(searchFromMessage('Is it safe to rent in Kisaasi?', places), null)
+    assert.equal(searchFromMessage('What fees do I pay to rent?', places), null)
 })

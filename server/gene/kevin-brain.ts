@@ -168,7 +168,7 @@ export function knowledgeContext(snap: PlatformSnapshot, currency = 'UGX', place
     if (soon.length) lines.push(`Coming up: ${soon.map((u) => `${u.title} in ${u.location} (${u.kind === 'auction' ? 'auction' : 'available'} ${u.when})`).join('; ')}.`)
     const taken = snap.upcoming.filter((u) => u.kind === 'taken').length
     if (taken) lines.push(`${taken} more are taken for now and may free up; the team can tell the visitor if one does.`)
-    lines.push('Only recommend what is listed here or what a search returns; never invent a property, price or date.')
+    lines.push('Only recommend what is listed here or what a search returns; never invent a property, price or date. Never say there is nothing in an area, or of a kind, unless a search just found nothing: search instead.')
     return lines.join('\n')
 }
 
@@ -381,7 +381,7 @@ export function parseBudget(text: string, plainNumber = false): { min?: number; 
 
 function parseCategory(t: string): SearchCategory | undefined {
     if (/\b(bank ?sales?|auctions?|foreclos\w+|repossess\w+)\b/i.test(t)) return 'bank_sales'
-    if (/\b(bnb|airbnb|short ?stay|holiday|per night|a night|vacation|furnished)\b/i.test(t)) return 'furnished_houses'
+    if (/\b(bnbs?|airbnbs?|b&bs?|short ?stays?|holiday|per night|a night|vacation|furnished)\b/i.test(t)) return 'furnished_houses'
     if (/\b(buy|buying|purchase|purchasing|for sale|to own)\b/i.test(t)) return 'for_sale'
     if (/\b(rent|renting|rental|rentals|lease|tenant|to let)\b/i.test(t)) return 'rental_units'
     // "I may invest too" next to "rent" is still a rental; investing alone points at buying.
@@ -541,7 +541,9 @@ export function searchFromMessage(message: string, knownPlaces: string[]): Searc
     const s = parseSignals(message, knownPlaces)
     if (s.page || s.wantsHuman || s.wantsUpcoming || s.usdBudget) return null
     if (/\b(my|our) (?:\S+ ){0,3}(?:property|house|home|apartment|flat|land|plot|building|bnb|listing)\b|\b(?:to|i) list\b|\blisting\b/i.test(message)) return null
-    if ([s.location, s.bedrooms, s.propertyType, s.minPrice || s.maxPrice].filter(Boolean).length < 2) return null
+    // "Any BnB in Buwate?": the kind of stay counts too, but only when they are asking for one ("is it safe to rent in Kisaasi" is not).
+    const asking = /\b(any|show|find|have|got|want|need|looking|search|available|are there|is there)\b/i.test(message) && !/\b(safe|fees?|commission|how do|how does|why)\b/i.test(message)
+    if ([s.location, s.bedrooms, s.propertyType, s.minPrice || s.maxPrice, asking && s.category].filter(Boolean).length < 2) return null
     const q: SearchQuery = {}
     if (s.location) q.location = s.location
     if (s.bedrooms) q.bedrooms = s.bedrooms
