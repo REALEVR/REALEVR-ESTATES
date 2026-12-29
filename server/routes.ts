@@ -113,6 +113,8 @@ import { registerCountrySpotRoutes, startCountrySpotService } from './gene/count
 import { registerSuccessFeeRoutes } from './gene/success-fee'
 import { registerTourProductionBookingRoutes } from './gene/tour-production-booking'
 import { registerLeadMeteringRoutes } from './gene/lead-metering'
+import { registerTourInquiryRoutes } from './tour-inquiry'
+import { sendEmail } from './email-service'
 import { registerTenantConsentRoutes } from './gene/tenant-consent'
 import { registerGoogleAuthRoutes } from './gene/google-auth'
 import { registerUserAnalyticsRoutes } from './gene/user-analytics'
@@ -2973,6 +2975,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     registerSuccessFeeRoutes(app, requireStrictAdmin)
     registerTourProductionBookingRoutes(app, requireStrictAdmin)
     registerLeadMeteringRoutes(app, requireStrictAdmin)
+    registerTourInquiryRoutes(app, { getProperty: (id) => storage.getProperty(id), sendEmail })
     registerTenantConsentRoutes(app)
 
     // Popup Google sign-in, admin user-analytics dashboard, web push
