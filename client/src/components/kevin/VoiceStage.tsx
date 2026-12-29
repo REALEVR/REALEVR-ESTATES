@@ -53,32 +53,32 @@ export default function VoiceStage({ phase, heard, reply, cards, strings, hint, 
           type="button"
           onClick={onOrbTap}
           aria-label={label}
-          className="relative block h-28 w-28 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5c469] md:h-32 md:w-32 [@media(max-height:520px)]:h-16 [@media(max-height:520px)]:w-16"
+          className="relative block h-28 w-28 shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8a5a0b] md:h-32 md:w-32 [@media(max-height:520px)]:h-16 [@media(max-height:520px)]:w-16"
         >
           <Orb speaking={phase === 'speaking'} listening={phase === 'listening'} thinking={phase === 'thinking'} />
         </button>
 
-        <p className="h-5 text-xs uppercase tracking-[0.22em] text-[#f5c469]" role="status">
+        <p className="h-5 text-xs uppercase tracking-[0.22em] text-[#8a5a0b]" role="status">
           {status}
         </p>
 
         {/* Live transcript: shown while listening, then until the answer replaces it. */}
         <p
           dir="auto"
-          className="min-h-[2.5rem] max-w-[22rem] text-lg font-medium leading-snug text-white"
+          className="min-h-[2.5rem] max-w-[22rem] text-lg font-medium leading-snug text-slate-900"
           aria-live="polite"
         >
           {heard}
         </p>
 
         {phase === 'idle' && !heard && !reply && hint && (
-          <p className="max-w-[20rem] text-sm italic text-white/55">Try: “{hint}”</p>
+          <p className="max-w-[20rem] text-sm italic text-slate-600">Try: “{hint}”</p>
         )}
 
-        {notice && <p className="max-w-[20rem] text-xs italic text-white/50">{notice}</p>}
+        {notice && <p className="max-w-[20rem] text-xs italic text-slate-600">{notice}</p>}
 
         {reply && !heard && (
-          <p dir={dir} className="kevin-rise max-w-[22rem] text-sm leading-relaxed text-white/75">
+          <p dir={dir} className="kevin-rise max-w-[22rem] text-sm leading-relaxed text-slate-800">
             {reply}
           </p>
         )}
@@ -101,14 +101,14 @@ export default function VoiceStage({ phase, heard, reply, cards, strings, hint, 
         </div>
       </div>
 
-      <div className="relative z-10 flex justify-center gap-5 border-t border-white/10 bg-[#0b0d1c]/60 p-3 backdrop-blur">
+      <div className="relative z-10 flex justify-center gap-5 border-t border-slate-300 bg-white/80 p-3 backdrop-blur">
         <button
           type="button"
           onClick={onToggleMic}
           aria-pressed={micMuted}
           aria-label={micMuted ? 'Turn your microphone on' : 'Mute your microphone'}
           title={micMuted ? 'Turn your microphone on' : 'Mute your microphone'}
-          className={`grid h-12 w-12 place-items-center rounded-full transition ${micMuted ? 'bg-white text-[#0b0d1c]' : 'bg-white/10 text-white hover:bg-white/20'}`}
+          className={`grid h-12 w-12 place-items-center rounded-full transition ${micMuted ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-900 hover:bg-slate-200'}`}
         >
           {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
         </button>
@@ -117,7 +117,7 @@ export default function VoiceStage({ phase, heard, reply, cards, strings, hint, 
           onClick={onType}
           aria-label={strings.typeInstead}
           title={strings.typeInstead}
-          className="grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+          className="grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-900 transition hover:bg-slate-200"
         >
           <Keyboard size={20} />
         </button>
@@ -126,7 +126,7 @@ export default function VoiceStage({ phase, heard, reply, cards, strings, hint, 
           onClick={onEnd}
           aria-label="End the conversation"
           title="End the conversation"
-          className="grid h-12 w-12 place-items-center rounded-full bg-red-500 text-white transition hover:bg-red-400"
+          className="grid h-12 w-12 place-items-center rounded-full bg-red-600 text-white transition hover:bg-red-500"
         >
           <PhoneOff size={20} />
         </button>

@@ -154,7 +154,7 @@ function LanguagePicker({ onPick, compact = false }: { onPick: (lang: KevinLangu
             type="button"
             lang={l.code ?? undefined}
             onClick={() => onPick(l)}
-            className={`rounded-full border border-white/10 px-3.5 py-1.5 text-[13px] text-white/80 transition hover:border-white/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5c469] ${!expanded && i > 2 ? 'hidden md:block' : ''}`}
+            className={`rounded-full border border-slate-300 px-3.5 py-1.5 text-[13px] text-slate-800 transition hover:border-slate-500 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8a5a0b] ${!expanded && i > 2 ? 'hidden md:block' : ''}`}
           >
             {l.native}
           </button>
@@ -164,7 +164,7 @@ function LanguagePicker({ onPick, compact = false }: { onPick: (lang: KevinLangu
             type="button"
             aria-label="More languages"
             onClick={() => setExpanded(true)}
-            className="rounded-full px-2.5 py-1.5 text-[13px] text-[#f5c469] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f5c469] md:hidden"
+            className="rounded-full px-2.5 py-1.5 text-[13px] text-[#8a5a0b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8a5a0b] md:hidden"
           >
             More
           </button>
@@ -179,29 +179,29 @@ function LanguagePicker({ onPick, compact = false }: { onPick: (lang: KevinLangu
           }}
           placeholder="Another language… (e.g. Runyankole)"
           aria-label="Type another language"
-          className="min-w-0 flex-1 rounded-full border border-white/10 bg-transparent px-4 py-2 text-base text-white placeholder:text-white/35 focus:border-white/30 focus:outline-none"
+          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-transparent px-4 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:border-slate-500 focus:outline-none"
         />
         <button
           type="submit"
           disabled={!custom.trim()}
-          className="rounded-full bg-white/90 px-4 py-1.5 text-sm font-medium text-black transition enabled:hover:bg-white disabled:opacity-30"
+          className="rounded-full bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition enabled:hover:bg-slate-700 disabled:opacity-30"
         >
           Go
         </button>
       </form>
-      {problem && <p className="mt-1.5 text-xs text-[#ffb4a8]">Just type the name of the language, like “Runyankole”.</p>}
+      {problem && <p className="mt-1.5 text-xs text-red-700">Just type the name of the language, like “Runyankole”.</p>}
     </div>
   )
 }
 
 /** One quiet row in Kevin's menu: an icon, a label, and (for switches) whether it is on. */
 function MenuRow({ icon: Icon, label, state, onClick, href, onTap, tone }: { icon: LucideIcon; label: string; state?: string; onClick?: () => void; href?: string; onTap?: () => void; tone?: 'green' }) {
-  const cls = `flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] transition hover:bg-white/[0.07] ${tone === 'green' ? 'text-[#7ae6a0]' : 'text-white/90'}`
+  const cls = `flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] transition hover:bg-slate-100 ${tone === 'green' ? 'text-green-800' : 'text-slate-800'}`
   const inner = (
     <>
       <Icon size={18} className="shrink-0 opacity-80" aria-hidden="true" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {state && <span className="text-xs text-white/45">{state}</span>}
+      {state && <span className="text-xs text-slate-600">{state}</span>}
     </>
   )
   return href ? (
@@ -1165,13 +1165,13 @@ export default function KevinOrb() {
         <div
           role="group"
           aria-label={`Conversation with ${myName}`}
-          className="kevin-pop kevin-talkbar fixed bottom-[var(--fab-row-1)] right-3 z-[61] flex items-center gap-1.5 rounded-full border border-white/10 bg-[#0d1024]/95 p-1.5 pr-2 text-white shadow-2xl backdrop-blur-xl md:bottom-5 md:right-4"
+          className="kevin-pop kevin-talkbar fixed bottom-[var(--fab-row-1)] right-3 z-[61] flex items-center gap-1.5 rounded-full border border-slate-300 bg-white/95 p-1.5 pr-2 text-slate-900 shadow-2xl backdrop-blur-xl md:bottom-5 md:right-4"
         >
           <button type="button" onClick={() => setOpen(true)} aria-label="Open the conversation" className="flex items-center gap-2 rounded-full py-0.5 pl-1 pr-2 text-left">
             <span className="relative block h-9 w-9 shrink-0">
               <Orb mini speaking={talkPhase === 'speaking'} listening={talkPhase === 'listening'} thinking={talkPhase === 'thinking'} />
             </span>
-            <span className="text-[13px] text-white/80" role="status">
+            <span className="text-[13px] text-slate-800" role="status">
               {talkPhase === 'speaking' ? getAssistantName() : talkPhase === 'thinking' ? strings.thinking : talkPhase === 'listening' ? strings.listening : micMuted ? 'Muted' : strings.tapToSpeak}
             </span>
           </button>
@@ -1180,7 +1180,7 @@ export default function KevinOrb() {
             onClick={() => setMicMuted((v) => !v)}
             aria-pressed={micMuted}
             aria-label={micMuted ? 'Turn your microphone on' : 'Mute your microphone'}
-            className={`grid h-10 w-10 place-items-center rounded-full transition ${micMuted ? 'bg-white text-[#0b0d1c]' : 'bg-white/10 hover:bg-white/20'}`}
+            className={`grid h-10 w-10 place-items-center rounded-full transition ${micMuted ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}
           >
             {micMuted ? <MicOff size={17} /> : <Mic size={17} />}
           </button>
@@ -1191,7 +1191,7 @@ export default function KevinOrb() {
               setPeek(null)
             }}
             aria-label="End the conversation"
-            className="grid h-10 w-10 place-items-center rounded-full bg-red-500 transition hover:bg-red-400"
+            className="grid h-10 w-10 place-items-center rounded-full bg-red-600 text-white transition hover:bg-red-500"
           >
             <PhoneOff size={17} />
           </button>
@@ -1222,13 +1222,13 @@ export default function KevinOrb() {
           onContextMenu={(e) => e.preventDefault()}
           onPointerLeave={() => clearTimeout(pressTimer.current)}
           aria-label={`Chat with ${myName}, your RealEVR concierge. Press and hold to talk.`}
-          className="kevin-fab group fixed select-none [-webkit-touch-callout:none] bottom-[var(--fab-row-1)] right-3 z-40 flex w-16 flex-col items-center gap-1.5 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5c469] md:bottom-5 md:right-4"
+          className="kevin-fab group fixed select-none [-webkit-touch-callout:none] bottom-[var(--fab-row-1)] right-3 z-40 flex w-16 flex-col items-center gap-1.5 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8a5a0b] md:bottom-5 md:right-4"
         >
           <span className="relative block h-11 w-11 md:h-12 md:w-12">
             <Orb speaking={voice.speaking || phase === 'speaking'} listening={voice.listening || ambient.hearing} thinking={busy} />
           </span>
           {/* His name floats under the dot. The dark pill keeps it readable over light and dark pages alike. */}
-          <span className="rounded-full bg-[#0d1024]/85 px-2.5 py-0.5 font-display text-[11px] font-semibold tracking-wide text-white shadow-md backdrop-blur">
+          <span className="rounded-full bg-[#f5c469] px-2.5 py-0.5 font-display text-[11px] font-semibold tracking-wide text-slate-900 shadow-md backdrop-blur">
             {myName}
           </span>
           {ambient.active && (
@@ -1240,7 +1240,7 @@ export default function KevinOrb() {
               <span className="sr-only">{strings.handsFreeActive}</span>
             </span>
           )}
-          <span className="pointer-events-none absolute right-full top-5 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-white/10 bg-[#0d1024]/90 px-3 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg backdrop-blur transition group-hover:opacity-100 md:block">
+          <span className="pointer-events-none absolute right-full top-5 mr-3 hidden -translate-y-1/2 whitespace-nowrap rounded-full border border-slate-300 bg-white/95 px-3 py-1.5 text-xs font-medium text-slate-900 opacity-0 shadow-lg backdrop-blur transition group-hover:opacity-100 md:block">
             {voice.canListen && lang ? `Ask ${myName} · hold to talk` : `Ask ${myName}`}
           </span>
         </button>
@@ -1251,9 +1251,9 @@ export default function KevinOrb() {
         <div
           role="status"
           aria-live="polite"
-          className="kevin-pop fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-white/10 bg-[#0d1024]/95 p-3 text-white shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:right-4"
+          className="kevin-pop kevin-peek fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-300 bg-white/95 p-3 text-slate-900 shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:right-4"
         >
-          <button type="button" onClick={() => setPeek(null)} aria-label="Dismiss" className="absolute right-1.5 top-1.5 rounded-full p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white">
+          <button type="button" onClick={() => setPeek(null)} aria-label="Dismiss" className="absolute right-1.5 top-1.5 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
             <X size={14} />
           </button>
           <button
@@ -1264,11 +1264,11 @@ export default function KevinOrb() {
             }}
             className="block w-full pr-5 text-left"
           >
-            <span className="block truncate text-[12px] text-white/50">{peek.heard}</span>
+            <span className="block truncate text-[12px] text-slate-600">{peek.heard}</span>
             {peek.said ? (
-              <span className="mt-1 block line-clamp-4 text-sm leading-relaxed text-white/90">{peek.said}</span>
+              <span className="mt-1 block line-clamp-4 text-sm leading-relaxed text-slate-800">{peek.said}</span>
             ) : (
-              <span className="mt-1 block text-sm text-white/60">{busy ? strings.thinking : strings.listening}</span>
+              <span className="mt-1 block text-sm text-slate-700">{busy ? strings.thinking : strings.listening}</span>
             )}
           </button>
         </div>
@@ -1278,9 +1278,9 @@ export default function KevinOrb() {
       {nudge && !open && (
         <div
           role="status"
-          className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-white/10 bg-[#0d1024]/95 p-4 text-white shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:right-4"
+          className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-slate-300 bg-white/95 p-4 text-slate-900 shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:right-4"
         >
-          <button type="button" onClick={() => setNudge(null)} aria-label="Dismiss" className="absolute right-2.5 top-2.5 rounded-full p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white">
+          <button type="button" onClick={() => setNudge(null)} aria-label="Dismiss" className="absolute right-2.5 top-2.5 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900">
             <X size={15} />
           </button>
           <button
@@ -1294,7 +1294,7 @@ export default function KevinOrb() {
             <span className="mt-0.5 block h-9 w-9 shrink-0">
               <Orb mini />
             </span>
-            <span className="text-sm leading-relaxed text-white/90">{nudge}</span>
+            <span className="text-sm leading-relaxed text-slate-800">{nudge}</span>
           </button>
         </div>
       )}
@@ -1304,13 +1304,13 @@ export default function KevinOrb() {
         <div
           role="dialog"
           aria-label={`${myName} says hello`}
-          className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-white/10 bg-[#0d1024]/95 p-3 text-white shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:p-4 md:right-4"
+          className="kevin-pop kevin-bubble fixed bottom-[calc(var(--fab-row-1)+4.25rem)] right-3 z-[60] w-[min(22rem,calc(100vw-1.5rem))] rounded-3xl border border-slate-300 bg-white/95 p-3 text-slate-900 shadow-2xl backdrop-blur-xl md:bottom-[6.25rem] md:p-4 md:right-4"
         >
           <button
             type="button"
             onClick={() => setBubble(false)}
             aria-label="Dismiss"
-            className="absolute right-2.5 top-2.5 rounded-full p-1.5 text-white/50 transition hover:bg-white/10 hover:text-white"
+            className="absolute right-2.5 top-2.5 rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
           >
             <X size={15} />
           </button>
@@ -1318,8 +1318,8 @@ export default function KevinOrb() {
             <span className="mt-0.5 hidden h-9 w-9 shrink-0 md:block">
               <Orb mini />
             </span>
-            <p className="text-sm leading-relaxed text-white/90">
-              <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>
+            <p className="text-sm leading-relaxed text-slate-800">
+              <span className="font-display font-semibold text-slate-900">Hello, I’m {getAssistantName()}</span>
               <span className="hidden md:inline">, {personal ? 'your own property broker' : 'your guide to RealEVR Estates'}. Which language would you like to speak?</span>
               <span className="md:hidden">. Choose your language:</span>
             </p>
@@ -1335,7 +1335,7 @@ export default function KevinOrb() {
         <div
           role="dialog"
           aria-label={`${myName}, your RealEVR concierge`}
-          className="kevin-panel kevin-pop kevin-calm text-white"
+          className="kevin-panel kevin-pop kevin-calm text-slate-900"
         >
           <header className="kevin-head flex items-center gap-3 px-5 pb-3 pt-4">
             <span className="relative block h-9 w-9 shrink-0">
@@ -1343,7 +1343,7 @@ export default function KevinOrb() {
             </span>
             <div className="min-w-0 flex-1">
               <div className="font-display text-[17px] font-semibold leading-tight tracking-tight">{getAssistantName()}</div>
-              <p className="kevin-sub flex items-center gap-1.5 truncate text-[12px] text-white/45" aria-live="polite">
+              <p className="kevin-sub flex items-center gap-1.5 truncate text-[12px] text-slate-600" aria-live="polite">
                 {handsFreeOn && ambient.active && <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#f5c469]" aria-hidden="true" />}
                 {voice.speaking ? '…' : busy ? strings.thinking : voice.listening ? strings.listening : handsFreeOn && ambient.active ? strings.handsFreeActive : personal ? 'Your property broker' : 'Your RealEVR concierge'}
               </p>
@@ -1354,7 +1354,7 @@ export default function KevinOrb() {
                 onClick={startVoiceMode}
                 title={strings.talkToKevin}
                 aria-label={strings.talkToKevin}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#f5c469] transition hover:bg-white/10"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#8a5a0b] transition hover:bg-slate-100"
               >
                 <AudioLines size={20} />
               </button>
@@ -1365,7 +1365,7 @@ export default function KevinOrb() {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               aria-label="More"
-              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <MoreHorizontal size={20} />
             </button>
@@ -1373,7 +1373,7 @@ export default function KevinOrb() {
               type="button"
               onClick={closePanel}
               aria-label="Close"
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <X size={20} />
             </button>
@@ -1382,7 +1382,7 @@ export default function KevinOrb() {
           {menuOpen && (
             <>
               <button type="button" aria-hidden="true" tabIndex={-1} className="absolute inset-0 z-[1] cursor-default" onClick={() => setMenuOpen(false)} />
-              <div role="menu" className="kevin-rise absolute right-4 top-[68px] z-[2] w-[17rem] rounded-2xl border border-white/10 bg-[#15161d]/95 p-1.5 shadow-[0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl">
+              <div role="menu" className="kevin-rise absolute right-4 top-[68px] z-[2] w-[17rem] rounded-2xl border border-slate-300 bg-white/95 p-1.5 shadow-[0_20px_60px_rgba(15,23,42,0.18)] backdrop-blur-2xl">
                 <MenuRow
                   icon={Globe}
                   label={lang?.native ?? 'Language'}
@@ -1441,7 +1441,7 @@ export default function KevinOrb() {
             <button
               type="button"
               onClick={() => setTouched(true)}
-              className="kevin-rise mx-5 mb-2 flex min-h-10 items-center justify-center gap-2 rounded-full bg-white/[0.06] px-4 text-[13px] text-white/80"
+              className="kevin-rise mx-5 mb-2 flex min-h-10 items-center justify-center gap-2 rounded-full bg-slate-100 px-4 text-[13px] text-slate-800"
             >
               <Volume2 size={15} aria-hidden="true" />
               {strings.tapToHear}
@@ -1449,8 +1449,8 @@ export default function KevinOrb() {
           )}
 
           {consentOpen && !handsFreeOn && (
-            <div className="kevin-rise mx-5 mb-2 rounded-2xl bg-white/[0.05] p-4">
-              <p className="text-[13px] leading-relaxed text-white/70">{strings.handsFreeOffer}</p>
+            <div className="kevin-rise mx-5 mb-2 rounded-2xl bg-slate-100 p-4">
+              <p className="text-[13px] leading-relaxed text-slate-700">{strings.handsFreeOffer}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -1462,7 +1462,7 @@ export default function KevinOrb() {
                 <button
                   type="button"
                   onClick={() => setConsentOpen(false)}
-                  className="min-h-10 rounded-full px-4 text-[13px] text-white/60 transition hover:text-white"
+                  className="min-h-10 rounded-full px-4 text-[13px] text-slate-700 transition hover:text-slate-900"
                 >
                   {strings.handsFreeNotNow}
                 </button>
@@ -1471,7 +1471,7 @@ export default function KevinOrb() {
           )}
 
           {showPicker && (
-            <div className="kevin-rise mx-5 mb-2 rounded-2xl bg-white/[0.05] p-4">
+            <div className="kevin-rise mx-5 mb-2 rounded-2xl bg-slate-100 p-4">
               <LanguagePicker onPick={chooseLanguage} />
             </div>
           )}
@@ -1505,7 +1505,7 @@ export default function KevinOrb() {
             {messages.map((m) => {
               if (m.kind === 'note') {
                 return (
-                  <p key={m.id} className="text-center text-[12px] text-white/40">
+                  <p key={m.id} className="text-center text-[12px] text-slate-600">
                     {m.text}
                   </p>
                 )
@@ -1525,7 +1525,7 @@ export default function KevinOrb() {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={tapGeneralWhatsapp}
-                      className="kevin-rise inline-flex min-h-11 items-center gap-2 rounded-full border border-[#25D366]/35 bg-[#25D366]/12 px-5 text-sm font-medium text-[#7ae6a0] transition hover:bg-[#25D366]/20"
+                      className="kevin-rise inline-flex min-h-11 items-center gap-2 rounded-full border border-[#25D366]/35 bg-[#25D366]/12 px-5 text-sm font-medium text-green-800 transition hover:bg-[#25D366]/20"
                     >
                       <MessageCircle size={16} aria-hidden="true" />
                       {strings.whatsapp}
@@ -1537,7 +1537,7 @@ export default function KevinOrb() {
                 const words = assistantFor(lang)
                 return (
                   <div key={m.id} className="kevin-rise">
-                    <p className="mb-3 text-[15.5px] leading-[1.6] text-white/90">{words.audienceQuestion}</p>
+                    <p className="mb-3 text-[15.5px] leading-[1.6] text-slate-800">{words.audienceQuestion}</p>
                     <div className="flex flex-wrap gap-2">
                       {AUDIENCES.map((a) => (
                         <button
@@ -1545,7 +1545,7 @@ export default function KevinOrb() {
                           type="button"
                           disabled={busy}
                           onClick={() => void send(audienceLabel(a, lang), { choice: a })}
-                          className="min-h-10 rounded-full border border-white/12 px-4 text-sm text-white/85 transition hover:border-[#f5c469]/70 hover:text-[#f5c469] disabled:opacity-40"
+                          className="min-h-10 rounded-full border border-slate-300 px-4 text-sm text-slate-800 transition hover:border-[#8a5a0b] hover:text-[#8a5a0b] disabled:opacity-40"
                         >
                           {audienceLabel(a, lang)}
                         </button>
@@ -1563,7 +1563,7 @@ export default function KevinOrb() {
                         href={l.path}
                         onClick={() => setOpen(false)}
                         className={`kevin-rise inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition ${
-                          i === 0 ? 'bg-[#f5c469] text-[#1b1305] hover:brightness-110' : 'border border-white/12 text-white/85 hover:border-white/30'
+                          i === 0 ? 'bg-[#f5c469] text-[#1b1305] hover:brightness-110' : 'border border-slate-300 text-slate-800 hover:border-slate-500'
                         }`}
                       >
                         {l.label}
@@ -1578,8 +1578,8 @@ export default function KevinOrb() {
                 const href = waNumber ? whatsappHref(waNumber, `URGENT${m.level === 'emergency' ? ' (emergency)' : ''}: ${m.text}\n${who}Sent through Kevin on RealEVR Estates.`) : null
                 return (
                   <div key={m.id} className="kevin-rise rounded-2xl border border-red-400/30 bg-red-500/[0.07] p-4 text-sm" role="alert">
-                    <p className="font-medium text-red-100">{words.urgentBanner}</p>
-                    {m.level === 'emergency' && <p className="mt-1.5 leading-relaxed text-white/75">{words.callFirst}</p>}
+                    <p className="font-medium text-red-800">{words.urgentBanner}</p>
+                    {m.level === 'emergency' && <p className="mt-1.5 leading-relaxed text-slate-800">{words.callFirst}</p>}
                     {href && (
                       <a
                         href={href}
@@ -1597,20 +1597,20 @@ export default function KevinOrb() {
               if (m.kind === 'picker') {
                 return (
                   <div key={m.id} className="kevin-rise">
-                    <p className="mb-3 text-[15.5px] leading-[1.6] text-white/90">
-                      <span className="font-display font-semibold text-white">Hello, I’m {getAssistantName()}</span>, {personal ? 'your own property broker' : 'your guide to RealEVR Estates'}. Which language would you like to speak?
+                    <p className="mb-3 text-[15.5px] leading-[1.6] text-slate-800">
+                      <span className="font-display font-semibold text-slate-900">Hello, I’m {getAssistantName()}</span>, {personal ? 'your own property broker' : 'your guide to RealEVR Estates'}. Which language would you like to speak?
                     </p>
                     <LanguagePicker onPick={chooseLanguage} />
                   </div>
                 )
               }
               return m.role === 'kevin' ? (
-                <p key={m.id} dir="auto" className="kevin-rise max-w-[94%] text-[15.5px] leading-[1.65] text-white/90">
+                <p key={m.id} dir="auto" className="kevin-rise max-w-[94%] text-[15.5px] leading-[1.65] text-slate-800">
                   {m.text}
                 </p>
               ) : (
                 <div key={m.id} className="kevin-rise flex justify-end">
-                  <p dir="auto" className="max-w-[82%] rounded-[20px] bg-white/[0.09] px-4 py-2.5 text-[15px] leading-relaxed text-white">
+                  <p dir="auto" className="max-w-[82%] rounded-[20px] bg-[#fdebc4] px-4 py-2.5 text-[15px] leading-relaxed text-slate-900">
                     {m.text}
                   </p>
                 </div>
@@ -1626,9 +1626,9 @@ export default function KevinOrb() {
 
           <div className="px-4 pb-4 pt-1">
             {!intakeDone && (
-              <p className="mb-2 text-center text-[11px] leading-snug text-white/35">
+              <p className="mb-2 text-center text-[11px] leading-snug text-slate-600">
                 {strings.shareNote}{' '}
-                <Link href="/privacy" className="underline underline-offset-2 hover:text-white/70" onClick={() => setOpen(false)}>
+                <Link href="/privacy" className="underline underline-offset-2 hover:text-slate-700" onClick={() => setOpen(false)}>
                   {strings.privacy}
                 </Link>
               </p>
@@ -1638,7 +1638,7 @@ export default function KevinOrb() {
                 e.preventDefault()
                 send(input)
               }}
-              className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] p-1.5 transition focus-within:border-white/25"
+              className="flex items-center gap-1 rounded-full border border-slate-300 bg-slate-100 p-1.5 transition focus-within:border-slate-500"
             >
               {voice.canListen && (
                 <button
@@ -1647,7 +1647,7 @@ export default function KevinOrb() {
                   aria-pressed={voice.listening}
                   aria-label={voice.listening ? 'Stop listening' : `Speak to ${myName}`}
                   title={`Speak to ${myName}`}
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${voice.listening ? 'bg-[#f5c469] text-[#1b1305]' : 'text-white/60 hover:bg-white/10 hover:text-white'}`}
+                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition ${voice.listening ? 'bg-[#f5c469] text-[#1b1305]' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`}
                 >
                   <Mic size={19} />
                 </button>
@@ -1658,7 +1658,7 @@ export default function KevinOrb() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={voice.listening ? strings.listening : strings.placeholder}
                 dir={rtl ? 'rtl' : 'auto'}
-                className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-white placeholder:text-white/35 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent px-2 py-2 text-base text-slate-900 placeholder:text-slate-500 focus:outline-none"
               />
               {voice.canListen && !input.trim() ? (
                 <button
@@ -1675,7 +1675,7 @@ export default function KevinOrb() {
                 type="submit"
                 disabled={busy || !input.trim()}
                 aria-label="Send"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f5c469] text-[#1b1305] transition enabled:hover:brightness-110 disabled:bg-white/10 disabled:text-white/30"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f5c469] text-[#1b1305] transition enabled:hover:brightness-110 disabled:bg-slate-200 disabled:text-slate-500"
               >
                 <ArrowUp size={19} strokeWidth={2.25} />
               </button>

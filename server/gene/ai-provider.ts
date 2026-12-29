@@ -149,8 +149,9 @@ async function callOpenAi(systemPrompt: string, history: AiChatMessage[], messag
 // Google retires Gemini models without much warning ("no longer available to new users"). GEMINI_MODEL picks one; otherwise these
 // are tried in order, then whatever flash models Google lists as current, and the first that works is kept until the server restarts.
 const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash']
-// For conversation: the light models answer in 1 to 3 seconds; the full flash models took 20 or more (measured December 2026).
-export const GEMINI_CHAT_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite']
+// For conversation: 3.1 light answers in about a second every time; 3.5 light sometimes stalls for five; the full flash models took 20 or more
+// (measured December 2026).
+export const GEMINI_CHAT_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
 let geminiWorking: string | null = null
 let discovered: { at: number; names: string[] } | null = null
 
