@@ -19,6 +19,7 @@
 import { elevenLabsConfigured, hasCredits, noteSpent, transcribe as elevenLabsTranscribe } from './elevenlabs'
 import { nextId, nowIso, readCollection, writeCollection } from './store'
 import { getGeminiClient } from '../lib/gemini'
+import { firstToAnswer } from './ai-provider'
 
 export type SttProvider = 'elevenlabs' | 'groq' | 'azure' | 'gemini'
 export type TtsProvider = 'elevenlabs' | 'azure' | 'gemini' | 'openai'
@@ -219,7 +220,7 @@ async function geminiTranscribe(audio: Buffer, contentType: string, hint?: strin
     if (!ai) throw new Error('Gemini is not configured')
     const lang = primary(hint)
     let last: unknown
-    for (const model of GEMINI_STT_MODELS) {
+    const answer = await firstToAnswer(GEMINI_STT_MODELS, async (model, cancelled) => {
         try {
             const r = await ai.models.generateContent({
                 model,
@@ -241,17 +242,19 @@ async function geminiTranscribe(audio: Buffer, contentType: string, hint?: strin
                     temperature: 0,
                     maxOutputTokens: 200,
                     ...(model.includes('3.1') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-                    abortSignal: AbortSignal.timeout(8_000),
+                    abortSignal: AbortSignal.any([cancelled, AbortSignal.timeout(8_000)]),
                 },
             })
             const text = (r.text || '').replace(/\s+/g, ' ').trim()
             const nothing = !text || /\[none\]/i.test(text) || PHANTOM.test(text.replace(/[.!?,]+$/g, '').trim())
-            return { text: nothing ? '' : text, language: lang || null }
+            return { value: nothing ? '' : text }
         } catch (err) {
             last = err
+            return {}
         }
-    }
-    throw last
+    })
+    if (answer.value === undefined) throw last
+    return { text: answer.value, language: lang || null }
 }
 
 /**

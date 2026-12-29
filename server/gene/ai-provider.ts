@@ -152,7 +152,9 @@ const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash
 // For conversation: 3.1 light answers in about a second every time; 3.5 light sometimes stalls for five; the full flash models took 20 or more
 // (measured December 2026).
 export const GEMINI_CHAT_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
-let geminiWorking: string | null = null
+// A model that stalled, was busy or is gone goes to the back of the line for a while; then the quickest one is asked first again.
+const modelRest = new Map<string, number>()
+const restModel = (model: string, ms: number) => void modelRest.set(model, Date.now() + ms)
 let discovered: { at: number; names: string[] } | null = null
 
 /** The Gemini models the photo check tries, best first. */
@@ -163,7 +165,9 @@ export function geminiModelCandidates(): string[] {
 
 /** The Gemini models a chat reply tries, quickest first. */
 export function geminiChatModels(): string[] {
-    return Array.from(new Set([...(geminiWorking ? [geminiWorking] : []), ...GEMINI_CHAT_MODELS, ...geminiModelCandidates()]))
+    const all = Array.from(new Set([...GEMINI_CHAT_MODELS, ...geminiModelCandidates()]))
+    const resting = (m: string) => (modelRest.get(m) ?? 0) > Date.now()
+    return [...all.filter((m) => !resting(m)), ...all.filter(resting)]
 }
 
 const versionOf = (name: string) => parseFloat(name.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? '0')
@@ -187,8 +191,49 @@ export async function discoverGeminiModels(ai: { models: { list: (params?: objec
     }
 }
 
+/** How long one model may keep a person waiting before a second is asked as well. */
+const HEDGE_MS = 1_800
+
+/**
+ * Ask the models in order, but never sit waiting for one that has stalled: after a moment the next is asked too and the
+ * first good answer wins (the other is cancelled). `stop` means no other model would do better.
+ */
+export async function firstToAnswer<T>(
+    models: string[],
+    attempt: (model: string, cancelled: AbortSignal) => Promise<{ value?: T; stop?: boolean }>,
+    hedgeMs = HEDGE_MS
+): Promise<{ value?: T; stop?: boolean }> {
+    const running = new Map<string, { answer: Promise<{ model: string; value?: T; stop?: boolean }>; cancel: AbortController }>()
+    const queue = [...models]
+    let stopped = false
+    const start = () => {
+        const model = queue.shift()!
+        const cancel = new AbortController()
+        running.set(model, { cancel, answer: attempt(model, cancel.signal).then((r) => ({ model, ...r })) })
+    }
+    while (running.size > 0 || (queue.length > 0 && !stopped)) {
+        if (running.size === 0) start()
+        const mayAsk = queue.length > 0 && !stopped && running.size < 2
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const answers: Promise<{ model: string; value?: T; stop?: boolean } | null>[] = Array.from(running.values(), (r) => r.answer)
+        const got = await Promise.race(mayAsk ? [...answers, new Promise<null>((done) => (timer = setTimeout(() => done(null), hedgeMs)))] : answers)
+        clearTimeout(timer)
+        if (!got) {
+            start()
+            continue
+        }
+        running.delete(got.model)
+        if (got.value !== undefined) {
+            running.forEach((r) => r.cancel.abort())
+            return { value: got.value }
+        }
+        if (got.stop) stopped = true
+    }
+    return { stop: stopped }
+}
+
 export function resetGeminiState(): void {
-    geminiWorking = null
+    modelRest.clear()
     discovered = null
 }
 
@@ -204,7 +249,7 @@ export async function callGeminiWith(ai: GeminiClient, systemPrompt: string, his
     let busy = false
     let gone = false
 
-    const attemptModel = async (model: string): Promise<{ reply?: string; stop?: boolean }> => {
+    const attemptModel = async (model: string, cancelled?: AbortSignal): Promise<{ value?: string; stop?: boolean }> => {
         tried.add(model)
         const left = Math.min(timeoutMs, deadline - Date.now())
         if (left < 500) return { stop: true }
@@ -212,26 +257,23 @@ export async function callGeminiWith(ai: GeminiClient, systemPrompt: string, his
             const response = await ai.models.generateContent({
                 model,
                 contents: prompt,
-                config: { systemInstruction: systemPrompt, maxOutputTokens: Math.max(maxTokens, 256), abortSignal: AbortSignal.timeout(left) },
+                config: { systemInstruction: systemPrompt, maxOutputTokens: Math.max(maxTokens, 256), abortSignal: cancelled ? AbortSignal.any([cancelled, AbortSignal.timeout(left)]) : AbortSignal.timeout(left) },
             })
             const reply = (response.text || '').trim()
-            if (reply.length > 0) {
-                geminiWorking = model
-                return { reply }
-            }
-            return { stop: true }
+            return reply.length > 0 ? { value: reply } : { stop: true }
         } catch (err) {
+            if (cancelled?.aborted) return {} // another model answered first
             const status = Number((err as { status?: number })?.status) || undefined
             // Busy, slow or at its own limit (Google counts each model separately): try another model, not the same one again.
             if (status === 429 || status === 500 || status === 503 || (!status && isTimeout(err))) {
                 busy = true
-                if (geminiWorking === model) geminiWorking = null
+                restModel(model, 60_000)
                 console.error(`[gene/ai-provider] Gemini ${model} is ${status ? `busy (${status})` : 'too slow'}; trying the next one`)
                 return {}
             }
             if (status === 404) {
                 gone = true
-                if (geminiWorking === model) geminiWorking = null
+                restModel(model, 6 * 60 * 60_000)
                 console.error(`[gene/ai-provider] Gemini model ${model} is not available; trying the next one`)
                 return {}
             }
@@ -242,19 +284,16 @@ export async function callGeminiWith(ai: GeminiClient, systemPrompt: string, his
         }
     }
 
-    for (const model of geminiChatModels()) {
-        const r = await attemptModel(model)
-        if (r.reply) return r.reply
-        if (r.stop && !busy) return null
-        if (r.stop) break
-    }
+    const r = await firstToAnswer(geminiChatModels(), attemptModel)
+    if (r.value) return r.value
+    if (r.stop && !busy) return null
     // None of the models we know worked. If any was simply gone, ask Google what exists now.
     if (gone && !busy && !isProviderResting('gemini')) {
         for (const model of await discoverGeminiModels(ai as never)) {
             if (tried.has(model)) continue
-            const r = await attemptModel(model)
-            if (r.reply) return r.reply
-            if (r.stop) return null
+            const found = await attemptModel(model)
+            if (found.value) return found.value
+            if (found.stop) return null
         }
     }
     // Busy is not broken: leave it alone for a minute, not ten.

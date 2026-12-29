@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { GoogleGenAI } from '@google/genai'
-import { GEMINI_CHAT_MODELS, callGeminiWith, isProviderResting, resetGeminiState, resetProviderRest } from '../ai-provider'
+import { GEMINI_CHAT_MODELS, callGeminiWith, firstToAnswer, geminiChatModels, isProviderResting, resetGeminiState, resetProviderRest } from '../ai-provider'
 
 type Step = { status: number } | { text: string }
 function fake(steps: Record<string, Step>, fallback: Step) {
@@ -71,5 +71,36 @@ test('a service that never answers is given up on, then rested for a minute (rea
     } finally {
         server.closeAllConnections()
         server.close()
+    }
+})
+
+test('a stalled model does not hold the answer up: the next is asked too and the stalled one is cancelled', async () => {
+    let cancelledFirst = false
+    const start = Date.now()
+    const r = await firstToAnswer<string>(['stalled', 'quick', 'spare'], (model, cancelled) => {
+        if (model === 'quick') return Promise.resolve({ value: 'Hello' })
+        assert.equal(model, 'stalled')
+        return new Promise((done) => cancelled.addEventListener('abort', () => { cancelledFirst = true; done({}) }))
+    }, 50)
+    assert.equal(r.value, 'Hello')
+    assert.ok(cancelledFirst)
+    assert.ok(Date.now() - start < 1_000)
+})
+
+test('a slow first model that still answers first wins, and an empty text counts as an answer', async () => {
+    const r = await firstToAnswer<string>(['slow', 'slower'], (model) => new Promise((done) => setTimeout(() => done({ value: model === 'slow' ? '' : 'late' }), model === 'slow' ? 80 : 300)), 20)
+    assert.equal(r.value, '')
+})
+
+test('after a stall the quickest model is asked first again', async () => {
+    const { ai } = fake({ [GEMINI_CHAT_MODELS[0]]: { status: 503 } }, { text: 'Hello' })
+    await callGeminiWith(ai, 'sys', [], 'hi')
+    assert.notEqual(geminiChatModels()[0], GEMINI_CHAT_MODELS[0])
+    const now = Date.now
+    Date.now = () => now() + 61_000
+    try {
+        assert.equal(geminiChatModels()[0], GEMINI_CHAT_MODELS[0])
+    } finally {
+        Date.now = now
     }
 })

@@ -50,7 +50,7 @@ import { toCard } from './kevin-actions'
 import { kevinRecommend } from '../aries/kevin'
 import { alertsAddress, alertsConfirmation, stopsAlerts, wantsAlerts } from './kevin-alerts'
 import { userHasPush } from './web-push'
-import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseName, parseSignals, searchFromMessage, wantsFrom, type BrainResult } from './kevin-brain'
+import { converse, describeNeed, getSnapshot, knowledgeContext, marketFacts, parseName, parseSignals, perMonth, priceOf, searchFromMessage, wantsFrom, type BrainResult } from './kevin-brain'
 import { getAdminWhatsappNumbers, notifyAdminsEverywhere } from './admin-notify'
 import { detectUrgent, urgentReply } from '../../shared/urgent'
 import { audienceReply, AUDIENCES } from '../../shared/kevin-audience'
@@ -450,7 +450,7 @@ async function runKevinAction(
     const found = await kevinRecommend(query, { limit: 3, near: options.place, fallback: () => searchListings(query, 3, options.place) })
     const { cards, total } = found
     const lines = cards.map(
-        (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${c.currency} ${c.price}${c.why ? ` (${c.why})` : ''}`
+        (c, i) => `${i + 1}. ${c.title}, ${c.location}, ${c.bedrooms} bedrooms, ${priceOf(c)}${perMonth(c)}${c.why ? ` (${c.why})` : ''}`
     )
     const facts = !total
         ? 'A search for the visitor just ran and found no matching homes. Say so in one short sentence and suggest widening the search (another area, a higher budget or fewer bedrooms), or offer to let them know when a match is listed (they only need to say "alert me").'
