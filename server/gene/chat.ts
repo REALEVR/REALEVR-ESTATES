@@ -373,7 +373,8 @@ async function getReply(
         ...(options.persona === 'kevin' ? KEVIN_FEES_PROMPT : []),
         ...(options.persona === 'kevin' ? KEVIN_MANNER_PROMPT : []),
         ...(options.persona === 'kevin' && options.ambient ? KEVIN_AMBIENT_PROMPT : []),
-        ...(options.persona === 'kevin' ? ACTION_PROMPT : []),
+        // Once a search has run he only describes it: with these instructions still there he asked for the search again.
+        ...(options.persona === 'kevin' && !options.facts ? ACTION_PROMPT : []),
         ...(options.persona === 'kevin' && options.voice ? KEVIN_VOICE_PROMPT : []),
         options.persona === 'kevin' && options.shown?.length
             ? `Homes on the visitor's screen right now: ${options.shown.map((s, i) => `${i + 1}. id ${s.id}, ${s.title}`).join('; ')}.`
@@ -387,6 +388,9 @@ async function getReply(
         // Not while he is describing a search that has already run.
         options.persona === 'kevin' && !options.facts ? KEVIN_SEARCH_CHECK : '',
         options.persona === 'kevin' && !options.facts && options.intake ? KEVIN_INTAKE_CHECK : '',
+        options.persona === 'kevin' && options.facts
+            ? `FINAL CHECK before you answer: the search is finished and the homes are already on the visitor's screen. Its result, which overrides anything said above:\n${options.facts}\nNever say you will search, look or check, never offer to show them, and never write a [[SEARCH]] marker.`
+            : '',
     ]
         .filter(Boolean)
         .join('\n')
@@ -416,6 +420,25 @@ function extractHandoffToken(reply: string): { text: string; requested: boolean 
 function cannedReply(intent: GeneIntent, persona: GenePersona): string {
     const text = CANNED_REPLIES[intent]
     return persona === 'kevin' ? text.replace('Thanks for reaching out to GENE.', "Thanks for stopping by, I'm Kevin.") : text
+}
+
+/**
+ * What to say once a search has run. The model now and then answers as if it had not ("let me search") or says nothing
+ * was found while homes are on the screen; then the plain result is stated instead.
+ */
+export function searchReply(written: string, found: { total: number; exact: boolean; cards: KevinCard[] }, english: boolean, firstText = ''): string {
+    const text = written.trim()
+    const stillSearching = /^(?:[^.!?]{0,40}\b)?(?:let me|i'?ll|i will|i'm going to)\s+(?:just\s+)?(?:search|look|check|find|pull)\b/i.test(text)
+    const deniesResults =
+        found.total > 0 && found.exact &&
+        /\b(?:did(?:n['’]t| not)|could(?:n['’]t| not)|can(?:['’]t|not)) (?:find|see|locate)\b|\b(?:found|have|there (?:are|is)) (?:no|nothing|none)\b|\b(?:do(?:n['’]t| not)|does(?:n['’]t| not)) have any\b/i.test(text)
+    if (text && !stillSearching && !deniesResults) return text
+    const first = found.cards[0]
+    if (!english && firstText && found.exact) return firstText
+    if (!found.total || !first) return "I couldn't find a match, but I can look again if you widen the search."
+    const home = `${first.title} in ${first.location} at ${priceOf(first)}${perMonth(first)}`
+    if (!found.exact) return `Nothing matched exactly, so here are the closest alternatives, starting with ${home}.`
+    return found.total === 1 ? `I found one: ${home}.` : `I found ${found.total}, starting with ${home}.`
 }
 
 /**
@@ -461,9 +484,8 @@ async function runKevinAction(
             'In one or two short sentences, say clearly that nothing matched exactly, then offer the first alternative (name, area, price) and say how it differs, using only the reason given in brackets. Never call these exact matches. You may add that they can say "alert me" to hear when an exact match is listed.'
     const second = await getReply(history, message, acceptLanguage, { ...options, facts, shown: undefined })
     const secondText = second ? extractKevinAction(extractHandoffToken(second).text).text : ''
-    const fallback = !total ? "I couldn't find a match, but I can look again if you widen the search." : found.exact ? "Here's what I found." : 'Nothing matched exactly, so here are the closest alternatives.'
     return {
-        text: secondText || (found.exact ? firstText : '') || fallback,
+        text: searchReply(secondText, found, !options.chosenLanguage || /^en\b/i.test(options.chosenLanguage.code ?? 'en'), firstText),
         // Alternatives carry the looser query, so the full results page shows the same homes as the cards.
         action: { type: 'results', query: found.exact || !total ? raw.query : found.used, total },
         results: cards,
