@@ -20,3 +20,7 @@ test('a good answer is kept, and an honest "nothing found" too', () => {
     assert.equal(searchReply(none, { total: 0, exact: true, cards: [] }, true), none)
     assert.equal(searchReply(none, { ...found, exact: false }, true), none)
 })
+
+test('someone speaking another language keeps the reply written in their language', () => {
+    assert.equal(searchReply('', found, false, 'Nzudde amaka abiri.'), 'Nzudde amaka abiri.')
+})

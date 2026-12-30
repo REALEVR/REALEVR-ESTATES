@@ -485,7 +485,7 @@ async function runKevinAction(
     const second = await getReply(history, message, acceptLanguage, { ...options, facts, shown: undefined })
     const secondText = second ? extractKevinAction(extractHandoffToken(second).text).text : ''
     return {
-        text: searchReply(secondText, found, !options.chosenLanguage || /^en\b/i.test(options.chosenLanguage.code ?? 'en'), firstText),
+        text: searchReply(secondText, found, !options.chosenLanguage || /^en(?:\b|glish)/i.test(options.chosenLanguage.code ?? options.chosenLanguage.name), firstText),
         // Alternatives carry the looser query, so the full results page shows the same homes as the cards.
         action: { type: 'results', query: found.exact || !total ? raw.query : found.used, total },
         results: cards,
