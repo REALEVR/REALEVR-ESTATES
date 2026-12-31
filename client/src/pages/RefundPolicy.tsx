@@ -5,9 +5,9 @@ export default function RefundPolicy() {
   return (
     <div className="container mx-auto px-4 py-12">
       <div className="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-sm">
-        <PageSeo title="Refund Policy | RealEVR Estates" description="When fees on RealEVR Estates (viewing fees, booking deposits and others) are refundable, and how to ask for a refund." canonicalPath="/refund-policy" />
+        <PageSeo title="Refund Policy | RealEVR Estates" description="When fees on RealEVR Estates (visit booking fees, booking deposits and others) are refundable, and how to ask for a refund." canonicalPath="/refund-policy" />
         <h1 className="text-3xl font-bold mb-6">Refund Policy</h1>
-        <p className="text-gray-500 mb-8">Last Updated: September 7, 2026</p>
+        <p className="text-gray-500 mb-8">Last Updated: December 27, 2026</p>
 
         <div className="prose max-w-none">
           <p>
@@ -16,18 +16,17 @@ export default function RefundPolicy() {
             if a payment type below doesn't apply to what you paid for, its section doesn't apply to you.
           </p>
 
-          <h2 className="text-xl font-bold mt-8 mb-4">1. Rental Property Viewing Fee (UGX 15,000)</h2>
+          <h2 className="text-xl font-bold mt-8 mb-4">1. Rental Visit Booking Fee (UGX 15,000)</h2>
           <p>
-            A rental unit's virtual tour is free to preview for the first few seconds. Continuing to view it, or
-            viewing any other rental unit's tour, requires a one-time UGX 15,000 payment, which then unlocks
-            unrestricted tour viewing across the platform for 24 hours.
+            Virtual tours of rentals are free. Booking an in-person visit to a rental through the site costs
+            UGX 15,000 for each visit you book.
           </p>
           <p>
-            <strong>This fee is non-refundable</strong> once the payment succeeds and access is granted — it pays
-            for the access itself, which is delivered immediately, not for any specific outcome (e.g. deciding not
-            to rent the property, or a landlord being unresponsive, are not grounds for a refund). The one exception
-            is a failed or duplicate charge: if you were charged but access was never granted due to a technical
-            error on our side, contact us and we will investigate and refund the failed charge.
+            <strong>This fee is non-refundable</strong> once the payment succeeds and the visit is booked. It pays for
+            booking the visit, not for any specific outcome (e.g. deciding not to rent the property is not grounds
+            for a refund). The one exception is a failed or duplicate charge: if you were charged but no visit was
+            booked due to a technical error on our side, contact us and we will investigate and refund the failed
+            charge.
           </p>
 
           <h2 className="text-xl font-bold mt-8 mb-4">2. BnB Booking Deposit (20% of stay total)</h2>
@@ -109,8 +108,8 @@ export default function RefundPolicy() {
 
           <h2 className="text-xl font-bold mt-8 mb-4">6. Why These Payments Are Structured This Way</h2>
           <p>
-            Every payment on this platform pays for something delivered immediately and irreversibly — tour access
-            that's already granted, a booking slot that's already held, a subscription period that's already active,
+            Every payment on this platform pays for something delivered immediately and irreversibly — a visit
+            that's already booked, a booking slot that's already held, a subscription period that's already active,
             a rent payment that's already been sent on. None of them are pre-payment for a future service we might
             fail to deliver, which is the usual basis for a refund. That's why the default across all of these is
             non-refundable rather than case-by-case.

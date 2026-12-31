@@ -57,7 +57,7 @@ export const PAGE_FAQS: Record<FaqPage, Faq[]> = {
         },
         {
             q: 'Do I pay to view a rental?',
-            a: 'Rental tours can be previewed for a few seconds for free. Viewing the full tour and details needs a small viewing fee, explained on our Refund Policy page.',
+            a: 'The 360° tour of a rental is free. Booking an in-person visit to a rental through the site costs UGX 15,000, explained on our Refund Policy page.',
         },
         {
             q: 'How much deposit should a landlord ask for?',

@@ -35,10 +35,6 @@ export default function CookiePolicy() {
               cannot be turned off without signing out.
             </li>
             <li>
-              <strong>Local storage — property viewing pass:</strong> remembers that you've paid the rental-property
-              viewing fee, so you're not asked to pay again for 24 hours.
-            </li>
-            <li>
               <strong>Local storage — cookie/consent preferences:</strong> remembers the choice you make on this
               site's cookie banner, so it doesn't ask again every visit.
             </li>
