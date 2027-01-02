@@ -14,10 +14,15 @@ import os from 'os'
 import path from 'path'
 import sharp from 'sharp'
 
-export const IMAGE_WIDTHS = [240, 360, 480, 720, 960, 1280] as const
+export const IMAGE_WIDTHS = [240, 360, 480, 720, 960, 1280, 1600, 1920] as const
 const MAX_SOURCE_BYTES = 30 * 1024 * 1024
 const FETCH_TIMEOUT_MS = 8000
 const QUALITY = 74
+// Big copies fill a whole screen (the home page's background), so they get more detail and a light sharpen.
+const LARGE_QUALITY = 84
+const LARGE_FROM = 1280
+// Bump when the way copies are made changes, so old copies on disk are not reused.
+const RECIPE = 'v2'
 
 const CACHE_DIR = path.join(os.tmpdir(), 'realevr-img-cache')
 const LOCAL_IMAGES = path.join(process.cwd(), 'uploads', 'images')
@@ -81,7 +86,7 @@ export function registerImageResizeRoute(app: Express): void {
         const source = src ? resolveSource(src) : null
         if (!source) return res.status(400).json({ message: 'That picture cannot be resized here.' })
 
-        const key = createHash('sha1').update(`${src}|${width}`).digest('hex')
+        const key = createHash('sha1').update(`${src}|${width}|${RECIPE}`).digest('hex')
         const cached = path.join(CACHE_DIR, `${key}.webp`)
         try {
             if (!fs.existsSync(cached)) {
@@ -89,7 +94,13 @@ export function registerImageResizeRoute(app: Express): void {
                 if (!job) {
                     job = (async () => {
                         const bytes = await loadBytes(source)
-                        const out = await sharp(bytes).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: QUALITY }).toBuffer()
+                        const large = width >= LARGE_FROM
+                        const out = await sharp(bytes)
+                            .rotate()
+                            .resize({ width, withoutEnlargement: true })
+                            .sharpen(large ? { sigma: 0.6 } : { sigma: 0.4 })
+                            .webp({ quality: large ? LARGE_QUALITY : QUALITY, smartSubsample: large })
+                            .toBuffer()
                         await fs.promises.writeFile(`${cached}.tmp`, out)
                         await fs.promises.rename(`${cached}.tmp`, cached)
                     })().finally(() => inflight.delete(key))
