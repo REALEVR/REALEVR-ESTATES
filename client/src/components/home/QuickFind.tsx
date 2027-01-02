@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'wouter'
 import { LocateFixed, Map as MapIcon, Search } from 'lucide-react'
 import { useNearMe } from '@/hooks/useNearMe'
+import LiquidGlass from '@/components/fx/LiquidGlass'
 
 /**
  * The first thing a phone visitor can use: pick Rent, Short stay or Buy, type a place, press
@@ -42,7 +43,10 @@ export default function QuickFind({ className = '' }: { className?: string }) {
     }
 
     return (
-        <form
+        <LiquidGlass
+            as="form"
+            radius={24}
+            distortion={-80}
             onSubmit={submit}
             role="search"
             aria-label="Find a home"
@@ -114,6 +118,6 @@ export default function QuickFind({ className = '' }: { className?: string }) {
                         : "We couldn't find your location just now. Type your area above instead."}
                 </p>
             )}
-        </form>
+        </LiquidGlass>
     )
 }
