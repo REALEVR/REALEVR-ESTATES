@@ -1,5 +1,6 @@
 import { Type } from '@google/genai'
 import { getGeminiClient } from '../lib/gemini'
+import { geminiModelCandidates } from '../gene/ai-provider'
 import type { Property } from '@shared/schema'
 import type { PlatformCaptions } from './types'
 
@@ -46,11 +47,22 @@ Category: ${property.propertyType} (${property.category})
 ${property.amenities?.length ? `Amenities: ${property.amenities.join(', ')}` : ''}`
 
     try {
-        const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
-            contents: prompt,
-            config: { systemInstruction: SYSTEM_INSTRUCTION, responseMimeType: 'application/json', responseSchema },
-        })
+        // Google retires models without much warning (gemini-2.5-flash stopped on 2 Jan 2027), so try the current list in order.
+        let response: { text?: string } | null = null
+        let lastErr: unknown = null
+        for (const model of geminiModelCandidates()) {
+            try {
+                response = await ai.models.generateContent({
+                    model,
+                    contents: prompt,
+                    config: { systemInstruction: SYSTEM_INSTRUCTION, responseMimeType: 'application/json', responseSchema },
+                })
+                break
+            } catch (err) {
+                lastErr = err
+            }
+        }
+        if (!response) throw lastErr
         const parsed = JSON.parse(response.text || '{}')
         if (parsed.facebook && parsed.instagram && parsed.twitter && parsed.linkedin) {
             return parsed as PlatformCaptions

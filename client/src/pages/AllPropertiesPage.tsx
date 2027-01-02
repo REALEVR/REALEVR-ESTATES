@@ -114,7 +114,11 @@ export default function AllPropertiesPage() {
                 jsonLd={allJsonLd}
             />
             <h1 className="section-title mb-2 text-3xl md:text-4xl">
-                {filtered ? describeFilters(filters).replace(/^./, (c) => c.toUpperCase()) : query ? `Homes matching “${query}”` : 'All Properties'}
+                {filtered
+                    ? `${describeFilters(filters).replace(/^./, (c) => c.toUpperCase())}${query ? ` matching “${query}”` : ''}`
+                    : query
+                      ? `Homes matching “${query}”`
+                      : 'All Properties'}
             </h1>
             {(query || filtered) && (
                 <p className="mb-5 text-sm text-muted-foreground">
@@ -132,7 +136,8 @@ export default function AllPropertiesPage() {
                     Search and filters{filtered ? ' (on)' : ''}
                 </summary>
                 <div className="mt-4">
-                    <PropertySearchForm key={searchParams.toString()} initial={filters} />
+                    {/* A search from the home page or the header arrives as ?q=; show that place in the Where box so people see what they searched. */}
+                    <PropertySearchForm key={searchParams.toString()} initial={filters.location || !query ? filters : { ...filters, location: query }} />
                 </div>
             </details>
 

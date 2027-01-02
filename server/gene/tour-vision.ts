@@ -27,6 +27,7 @@ import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
 import { getGeminiClient } from '../lib/gemini'
+import { geminiModelCandidates } from './ai-provider'
 
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp'])
 // 3D Vista exports are full of small hotspot/nav-icon PNGs alongside the
@@ -102,7 +103,18 @@ export async function describeTourVisualHighlights(extractDir: string): Promise<
     if (parts.length <= 1) return null // no images actually made it through preparation
 
     try {
-        const response = await ai.models.generateContent({ model: 'gemini-2.5-flash', contents: parts })
+        // Try the current Gemini models in order; Google retires old ones without much warning.
+        let response: { text?: string } | null = null
+        let lastErr: unknown = null
+        for (const model of geminiModelCandidates()) {
+            try {
+                response = await ai.models.generateContent({ model, contents: parts })
+                break
+            } catch (err) {
+                lastErr = err
+            }
+        }
+        if (!response) throw lastErr
         const text = (response.text || '').trim()
         return text || null
     } catch (err) {

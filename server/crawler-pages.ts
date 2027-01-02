@@ -38,6 +38,7 @@ import { cityBySlug, countryBySlug, inferListingCountry, listingCity } from '../
 import { getCanonicalBaseUrl } from './sitemap'
 import { buildAreas, listingArea, listingsInArea, summarizeArea } from '../shared/areas'
 import { getPublicAgentPortfolio } from './gene/agent-portfolio'
+import { resolveSource } from './image-resize'
 
 /** Search engines, AI crawlers and link-preview bots. Real people and unknown clients never match. */
 export const CRAWLER_UA =
@@ -142,9 +143,18 @@ export function organizationJsonLd(base: string) {
     }
 }
 
+/**
+ * WhatsApp drops a preview picture over about 300 KB, and many listing photos are camera originals of 1-4 MB. For our
+ * own photos the preview uses a 1280 px JPEG copy from /api/img instead (about 150-250 KB).
+ */
+export function previewImageUrl(base: string, image: string): string {
+    return resolveSource(image) ? `${base}/api/img?src=${encodeURIComponent(image)}&w=1280&fmt=jpg` : image
+}
+
 export function renderCrawlerHtml(page: CrawlerPage, base: string): string {
     const url = `${base}${page.path === '/' ? '/' : page.path}`
-    const image = page.image || defaultOgImageUrl(base)
+    const image = page.image ? previewImageUrl(base, page.image) : defaultOgImageUrl(base)
+    const sized = !page.image
     const t = esc(page.title)
     const d = esc(page.description)
     const ld = [organizationJsonLd(base), ...(page.jsonLd ?? [])].map(jsonLdScript).join('\n')
@@ -165,8 +175,8 @@ ${verificationTags()}
 <meta property="og:description" content="${d}" />
 <meta property="og:url" content="${esc(url)}" />
 <meta property="og:image" content="${esc(image)}" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
+${sized ? `<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />` : ''}
 ${page.video ? `<meta property="og:video" content="${esc(page.video.url)}" />
 <meta property="og:video:secure_url" content="${esc(page.video.url)}" />
 <meta property="og:video:type" content="video/mp4" />
@@ -503,6 +513,17 @@ export function registerCrawlerRoutes(app: Express, storage: typeof storageType)
         try {
             const base = getCanonicalBaseUrl()
             const page = await buildCrawlerPage(req.path, storage, base)
+            if (!page && /^\/property\/\d+\/?$/.test(req.path)) {
+                // A listing that was removed: say so, so search engines drop it instead of keeping an empty page.
+                const gone: CrawlerPage = {
+                    title: 'Home not found | RealEVR Estates',
+                    description: 'This home is no longer listed on RealEVR Estates.',
+                    path: req.path,
+                    noindex: true,
+                    body: '<h1>This home is no longer listed</h1><p><a href="/properties">See all homes</a></p>',
+                }
+                return res.status(404).set('Cache-Control', 'public, max-age=300').set('Vary', 'User-Agent').type('html').send(renderCrawlerHtml(gone, base))
+            }
             if (!page) return next()
             res.set('Cache-Control', 'public, max-age=300').set('Vary', 'User-Agent').type('html').send(renderCrawlerHtml(page, base))
         } catch (err) {
