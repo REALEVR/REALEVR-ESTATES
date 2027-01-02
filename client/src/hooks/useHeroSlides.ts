@@ -8,8 +8,8 @@ import type { Property } from '@shared/schema'
  * The home page's background: it starts on the built-in house photo (it paints first, so the page is quick), then
  * turns through the cover photos of our own live listings. Only photos the server can shrink are used (our S3
  * bucket), so a phone downloads a 720 px copy, not the 2-3 MB original. Each next photo is loaded before it is shown,
- * and nothing turns while the tab is hidden. Lite devices turn more slowly; with Animations off it still changes, with
- * no fade, every 15 seconds.
+ * and nothing turns while the tab is hidden. It turns every 6 seconds on phones and computers alike; with Animations off it
+ * still changes, with no fade, every 9 seconds.
  */
 export interface HeroSlide {
     property: Property
@@ -17,7 +17,9 @@ export interface HeroSlide {
 }
 
 const MAX_SLIDES = 8
-const FIRST_DELAY_MS = 3500
+const FIRST_DELAY_MS = 2000
+// A photo that has not arrived by then is skipped, so one slow or broken photo can never stop the turning.
+const LOAD_TIMEOUT_MS = 8000
 
 export function useHeroSlides(width: number) {
     const { data } = useProperties()
@@ -36,7 +38,8 @@ export function useHeroSlides(width: number) {
 
     // -1 = the built-in photo, before the first listing photo has loaded.
     const [index, setIndex] = useState(-1)
-    const interval = mode === 'full' ? 7000 : mode === 'lite' ? 12000 : 15000
+    // Same pace on every device (computers often run in "light" animations), a little slower with Animations off.
+    const interval = mode === 'off' ? 9000 : 6000
 
     useEffect(() => {
         if (slides.length === 0) return
@@ -46,15 +49,21 @@ export function useHeroSlides(width: number) {
             timer = window.setTimeout(() => {
                 const next = slides[i % slides.length]
                 const img = new Image()
-                const go = () => {
-                    if (cancelled) return
+                let settled = false
+                const settle = (ok: boolean) => {
+                    if (settled || cancelled) return
+                    settled = true
+                    window.clearTimeout(guard)
+                    if (!ok) return show(i + 1, 500)
                     if (document.hidden) return show(i, 2000)
                     setIndex(i % slides.length)
                     show(i + 1, interval)
                 }
-                img.onload = go
-                img.onerror = () => !cancelled && show(i + 1, 500)
+                const guard = window.setTimeout(() => settle(false), LOAD_TIMEOUT_MS)
+                img.onload = () => settle(true)
+                img.onerror = () => settle(false)
                 img.src = next.src
+                if (img.complete && img.naturalWidth > 0) settle(true)
             }, delay)
         }
         show(index < 0 ? 0 : index + 1, index < 0 ? FIRST_DELAY_MS : interval)
