@@ -37,3 +37,15 @@ minutes (the viewer's cache lifetime).
 ## Not covered
 Uploaded 3D Vista exports use 3D Vista's own player and are untouched. AI-generated walk-through *videos* made from photos (the
 Google Flow / Kling style) are a separate, paid, per-clip feature and are not part of this.
+
+# Walk controls (joystick, tools, W A S D)
+
+`server/templates/tour-viewer/tour-controls.js`, loaded by `tour-app.js`, so published phone-captured tours get it on the next
+deploy with no re-publishing. If it fails to load, the tour still works by dragging and tapping rooms.
+
+- **Stick or W/S:** move closer or back. Keep pushing to go through the door in view (within 45 degrees), or into the next room
+  in walking order when no door is connected there. Left/right or A/D turns.
+- **Tools:** phone motion (touch devices), VR headset, help, full screen. They replace the viewer's own bar.
+- Not shown in the door editor or on photo-set rooms.
+- A 360 photo has one standing point, so this is not free walking. That needs a 3D scan (Gaussian splat) of the property.
+- 3D Vista exports use their own player and are untouched; only the tour window around them (`virtual-tour-modal.css`) changes.

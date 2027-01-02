@@ -107,7 +107,7 @@ export default function VirtualTour({ tourUrl, isFullscreen = false, showVrButto
           onClick={() => enterTourVr(containerRef.current, iframeRef.current)}
           aria-label="Enter VR"
           title="View in VR - slot your phone into a headset once fullscreen"
-          className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-full bg-black/60 backdrop-blur-sm px-3 py-2 text-xs font-medium text-white shadow-lg hover:bg-black/75 transition-colors"
+          className="absolute bottom-4 left-4 z-10 flex items-center gap-1.5 rounded-[10px] bg-[#262524]/70 backdrop-blur-md px-3 py-2 text-xs font-medium text-white shadow-lg hover:bg-black/75 transition-colors"
         >
           <Headset className="h-4 w-4" />
           Enter VR

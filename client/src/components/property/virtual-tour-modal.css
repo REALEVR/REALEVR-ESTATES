@@ -1,20 +1,20 @@
 /*
  * The window a virtual tour opens in. Kept deliberately dark and quiet so the
- * tour is the brightest thing on screen: near-black stage, a serif title, one
- * warm gold accent. The tours themselves (server/templates/tour-viewer) use the
+ * tour is the brightest thing on screen: near-black stage, a plain title, square
+ * smoked-glass buttons, one warm sand accent. The tours themselves (server/templates/tour-viewer) use the
  * same palette so the frame and the picture read as one product.
  */
 .vt-modal {
-  --vt-gold: #d8b46a;
+  --vt-gold: #dcae82;
   --vt-ink: #0b0b0f;
   border-radius: 1rem;
-  box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(216, 180, 106, 0.22);
+  box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(220, 174, 130, 0.22);
 }
 .vt-shell { background: var(--vt-ink); border-radius: 1rem; overflow: hidden; }
 .vt-header {
   height: 4rem;
-  background: linear-gradient(180deg, #16151d, #0f0f14);
-  border-bottom: 1px solid rgba(216, 180, 106, 0.22);
+  background: #1b1a19;
+  border-bottom: 1px solid rgba(220, 174, 130, 0.22);
 }
 .vt-eyebrow {
   font-size: 0.625rem;
@@ -24,9 +24,8 @@
   color: var(--vt-gold);
 }
 .vt-title {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  font-size: 1.125rem;
-  font-weight: 500;
+  font-size: 1.0625rem;
+  font-weight: 600;
   line-height: 1.25;
   color: #fff;
 }
@@ -35,14 +34,14 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--vt-gold);
-  border: 1px solid rgba(216, 180, 106, 0.5);
-  border-radius: 999px;
+  border: 1px solid rgba(220, 174, 130, 0.5);
+  border-radius: 8px;
   padding: 0.3rem 0.75rem;
   margin-right: 0.25rem;
 }
 /* The shared Button "ghost" variant hovers to solid charcoal; here it should
    stay a quiet glass icon on the dark header. */
-.vt-icon-btn { color: #fff; }
+.vt-icon-btn { color: #fff; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
 .vt-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--vt-gold); }
 .vt-icon-btn:focus-visible { outline: 2px solid var(--vt-gold); outline-offset: 2px; }
 .vt-stage { background: var(--vt-ink); }
