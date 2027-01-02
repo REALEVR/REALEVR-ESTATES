@@ -10,7 +10,7 @@ import { directionsUrl, hasPin, openUrl } from "@/lib/googleMaps";
 import PropertyDetails from "@/components/property/PropertyDetails";
 import PhotoGallery from "@/components/property/PhotoGallery";
 import { Button } from "@/components/ui/button";
-import { useProperty, trackPropertyView } from "@/hooks/usePropertyData";
+import { isNotFound, useProperty, trackPropertyView } from "@/hooks/usePropertyData";
 import { queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { logAgentSignal } from "@/hooks/useAgent";
@@ -111,7 +111,7 @@ export default function PropertyPage() {
     }
   }, [propertyId, user]);
   
-  const { data: property, isLoading, error } = useProperty(propertyId);
+  const { data: property, isLoading, isFetching, error, refetch } = useProperty(propertyId);
 
   const propertyPath = `/property/${propertyId}`;
   // A tour is shown only when this home really has one. A home without a tour shows its own photo and says so, never another building's tour.
@@ -164,7 +164,21 @@ export default function PropertyPage() {
     );
   }
 
-  if (error || !property) {
+  // The connection dropped or the server had a fault: the home may well exist, so never say it does not.
+  if (!property && error && !isNotFound(error)) {
+    return (
+      <div className="container mx-auto px-6 py-8 text-center" role="alert">
+        <PageSeo title="Property | RealEVR Estates" canonicalPath={propertyPath} />
+        <h1 className="text-2xl font-display font-medium mb-4">We couldn't load this home</h1>
+        <p className="mb-4">Check your internet connection and try again.</p>
+        <Button onClick={() => refetch()} disabled={isFetching}>
+          {isFetching ? "Trying again..." : "Try again"}
+        </Button>
+      </div>
+    );
+  }
+
+  if (!property) {
     return (
       <div className="container mx-auto px-6 py-8 text-center">
         <PageSeo

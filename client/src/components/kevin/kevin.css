@@ -193,7 +193,8 @@
 
 /* While the sign-up card covers the page, Kevin stays on top of it so he can help with the form. */
 body.kevin-over-auth .kevin-fab { z-index: 112; }
-body.kevin-over-auth .kevin-bubble { z-index: 113; }
+/* The sign-in card and the language greeting never show together: the greeting waits until the card is closed. */
+body.kevin-over-auth .kevin-bubble { display: none; }
 body.kevin-over-auth .kevin-talkbar { z-index: 113; }
 body.kevin-over-auth .kevin-panel { z-index: 120; }
 

@@ -126,7 +126,7 @@ export default function AuthGate({ onDismiss }: { onDismiss?: () => void } = {})
             }`}
             onClick={onDismiss ? (e) => e.target === e.currentTarget && onDismiss() : undefined}
         >
-            <div className="relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-xl">
+            <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto break-words rounded-2xl border border-gray-200 bg-white p-5 shadow-xl sm:p-8">
                 {onDismiss && (
                     <button
                         onClick={onDismiss}

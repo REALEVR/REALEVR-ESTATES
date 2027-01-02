@@ -1,6 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Property } from "@shared/schema";
 
+/** The server answered, but not with what was asked for. Carries the status so a page can tell "gone" from "try again". */
+export class HttpError extends Error {
+  constructor(public readonly status: number) {
+    super(`Network response was not ok: ${status}`);
+    this.name = "HttpError";
+  }
+}
+
+/** True only when the server said this item does not exist. A lost connection or a server fault is never "not found". */
+export const isNotFound = (error: unknown): boolean =>
+  error instanceof HttpError && (error.status === 404 || error.status === 410 || error.status === 400);
+
 // Custom query function that ensures fresh data
 const freshFetch = async (url: string) => {
   try {
@@ -16,7 +28,7 @@ const freshFetch = async (url: string) => {
     
     if (!response.ok) {
       console.error(`Fetch error for ${url}: ${response.status} ${response.statusText}`);
-      throw new Error(`Network response was not ok: ${response.status}`);
+      throw new HttpError(response.status);
     }
     
     const data = await response.json();
