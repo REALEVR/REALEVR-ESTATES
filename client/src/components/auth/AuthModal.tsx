@@ -112,12 +112,15 @@ export default function AuthModal({ open, onOpenChange }: { open: boolean; onOpe
           <TabsContent value="login" className="mt-4">
             <form onSubmit={handleLogin} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="modal-login-username">Username</Label>
+                <Label htmlFor="modal-login-username">Username or email</Label>
                 <Input id="modal-login-username" value={loginUsername} onChange={(e) => setLoginUsername(e.target.value)} required />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="modal-login-password">Password</Label>
                 <Input id="modal-login-password" type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
+                <a href="/reset-password" onClick={() => onOpenChange(false)} className="inline-block pt-1 text-xs font-medium text-accent underline-offset-2 hover:underline">
+                  Forgot password?
+                </a>
               </div>
               <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
                 {loginMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}

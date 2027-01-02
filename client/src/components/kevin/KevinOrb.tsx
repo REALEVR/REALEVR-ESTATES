@@ -62,6 +62,7 @@ import './kevin.css'
 
 const LANG_KEY = 'realevr_kevin_lang'
 const GREETED_KEY = 'realevr_kevin_greeted'
+const AUTO_HELLO = false
 const ASKED_KEY = 'realevr_kevin_asked_language' // per browser session: has he asked which language yet?
 const LANGUAGE_QUESTION = 'Hello, I’m Kevin, your guide to RealEVR Estates. Which language would you like to speak?'
 const languageQuestion = () =>
@@ -396,7 +397,10 @@ export default function KevinOrb() {
   // appear first. (He used to wait for the cookie notice to be answered; the
   // greeting now sits above it instead, so it is never held back.)
   // He asks again at the start of every visit until a language has been chosen; once chosen, never.
+  // Jan 2027: Eugene asked for no pop-ups over the page, so the hello no longer opens by itself. Kevin
+  // waits until someone taps him (he asks for a language then). Set AUTO_HELLO to true to bring it back.
   useEffect(() => {
+    if (!AUTO_HELLO) return
     if (langRef.current) return
     try {
       if (sessionStorage.getItem(ASKED_KEY) === '1') return

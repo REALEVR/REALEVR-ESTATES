@@ -205,6 +205,7 @@ export function buildRobotsTxt(base: string): string {
         'Disallow: /agent/dashboard',
         'Disallow: /test-page',
         'Disallow: /verify-email',
+        'Disallow: /reset-password',
         '',
     ]
 

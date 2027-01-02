@@ -64,6 +64,7 @@ const HelpCenterPage = lazy(() => import('@/pages/HelpCenterPage'))
 const ContactUsPage = lazy(() => import('@/pages/ContactUsPage'))
 const TrustSafetyPage = lazy(() => import('@/pages/TrustSafetyPage'))
 const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'))
+const ResetPasswordPage = lazy(() => import('@/pages/ResetPasswordPage'))
 const WhatsAppNumberPrompt = lazy(() => import('@/components/auth/WhatsAppNumberPrompt'))
 const VirtualTourManager = lazy(() => import('@/components/admin/VirtualTourManager'))
 const AgentLauncher = lazy(() => import('./components/agent/AgentLauncher'))
@@ -196,6 +197,7 @@ function Router() {
             {/* Authentication and User Pages */}
             <Route path="/auth" component={AuthPage} />
             <Route path="/verify-email" component={VerifyEmailPage} />
+            <Route path="/reset-password" component={ResetPasswordPage} />
             <Route path="/profile" component={ProfilePage} />
             <Route path="/promotions" component={PromotionsPage} />
             <Route path="/test-page" component={TestPage} />

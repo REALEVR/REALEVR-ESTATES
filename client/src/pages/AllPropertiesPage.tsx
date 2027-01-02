@@ -29,6 +29,8 @@ export default function AllPropertiesPage() {
     const filters = useMemo(() => filtersFromSearch(searchParams), [searchParams])
     const filtered = hasFilters(filters)
     const [activeTab, setActiveTab] = useState('all')
+    // On phones the filters fold away so the homes are the first thing people see; computers keep them open.
+    const [filtersOpen, setFiltersOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 768px)').matches)
     // The header's search box sends people here as /properties?q=...; every word must appear in the title, place or type.
     const query = (searchParams.get('q') ?? '').trim()
     const [mapLocation, setMapLocation] = useState<string | null>(null)
@@ -131,9 +133,13 @@ export default function AllPropertiesPage() {
 
             {/* The filters the page title promises: place, price, rooms and amenities. Keyed by the address so it
                 follows a new search (from the header, Kevin or a shared link). */}
-            <details open className="group mb-6 rounded-2xl border border-border bg-card p-4 md:p-5">
+            <details
+                open={filtersOpen}
+                onToggle={(e) => setFiltersOpen((e.currentTarget as HTMLDetailsElement).open)}
+                className="group mb-6 rounded-2xl border border-border bg-card p-4 md:p-5"
+            >
                 <summary className="cursor-pointer select-none text-base font-semibold">
-                    Search and filters{filtered ? ' (on)' : ''}
+                    {filtersOpen ? 'Search and filters' : 'Change search and filters'}{filtered ? ' (on)' : ''}
                 </summary>
                 <div className="mt-4">
                     {/* A search from the home page or the header arrives as ?q=; show that place in the Where box so people see what they searched. */}

@@ -2,7 +2,7 @@ import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { Express } from "express";
 import session from "express-session";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
+import { scrypt, randomBytes, timingSafeEqual, createHash } from "crypto";
 import { promisify } from "util";
 import { storage } from "./storage";
 import { User as SelectUser } from "@shared/schema";
@@ -417,7 +417,7 @@ export function setupAuth(app: Express) {
         });
 
         // Return user without password or the email-verification secret
-        const { password, emailVerificationToken, emailVerificationExpires, ...userWithoutPassword } = req.user as SelectUser;
+        const { password, emailVerificationToken, emailVerificationExpires, pwResetHash, pwResetExpires, ...userWithoutPassword } = req.user as SelectUser & { pwResetHash?: string; pwResetExpires?: string };
         res.status(200).json(userWithoutPassword);
       });
     })(req, res, next);
@@ -468,6 +468,71 @@ export function setupAuth(app: Express) {
     res.json({ ok: true })
   })
 
+
+  // ---- Forgot password ----
+  // A person asks with their email; if an account has it, a one-hour, single-use link is emailed to that address only.
+  // The reply is the same whether or not the address has an account, so the form cannot be used to find out who is signed up.
+  // Only a hash of the link's secret is stored. Google-only accounts can use it too, to set a first password.
+  const resetAsks = new Map<string, { n: number; until: number }>()
+  const tooMany = (key: string, max: number) => {
+    const now = Date.now()
+    const e = resetAsks.get(key)
+    if (e && e.until > now) {
+      e.n += 1
+      return e.n > max
+    }
+    resetAsks.set(key, { n: 1, until: now + 60 * 60 * 1000 })
+    return false
+  }
+  const sha = (t: string) => createHash("sha256").update(t).digest("hex")
+
+  app.post("/api/password-reset/request", async (req, res) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase().slice(0, 200) : ""
+    const done = () => res.json({ ok: true, message: "If that email has an account, we've sent a link to reset the password. It works for one hour." })
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Please enter the email you signed up with." })
+    if (tooMany(`ip:${req.ip}`, 10) || tooMany(`email:${email}`, 3)) return done()
+    try {
+      const user = (await storage.getUserByEmail(email)) || (await storage.getUserByEmail(req.body.email.trim()))
+      if (!user?.email) return done()
+      const token = randomBytes(32).toString("hex")
+      const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+      await storage.updateUser(user.id, { pwResetHash: sha(token), pwResetExpires: expires } as any)
+      const base = (process.env.BASE_URL || "https://estates.realevr.com").replace(/\/+$/, "")
+      const link = `${base}/reset-password?u=${user.id}&t=${token}`
+      const name = user.fullName || user.username || "there"
+      await sendEmail({
+        to: user.email,
+        subject: "Reset your RealEVR Estates password",
+        text: `Hi ${name},\n\nSomeone asked to reset the password for your RealEVR Estates account. To choose a new password, open this link within one hour:\n\n${link}\n\nIf you didn't ask for this, you can ignore this email and your password stays the same.\n\nRealEVR Estates`,
+        html: `<p>Hi ${String(name).replace(/[<>&"]/g, "")},</p><p>Someone asked to reset the password for your RealEVR Estates account. To choose a new password, open this link within one hour:</p><p><a href="${link}" style="background:#111;color:#f5c542;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">Choose a new password</a></p><p>If you didn't ask for this, you can ignore this email and your password stays the same.</p><p>RealEVR Estates</p>`,
+      })
+    } catch (err) {
+      console.error("[password-reset] request failed:", err)
+    }
+    done()
+  })
+
+  app.post("/api/password-reset/confirm", async (req, res) => {
+    const id = Number(req.body?.u)
+    const token = typeof req.body?.t === "string" ? req.body.t : ""
+    const next = typeof req.body?.newPassword === "string" ? req.body.newPassword : ""
+    const bad = () => res.status(400).json({ error: "This link has expired or was already used. Ask for a new one from the sign-in box." })
+    if (!Number.isFinite(id) || !/^[a-f0-9]{64}$/.test(token)) return bad()
+    if (tooMany(`confirm:${req.ip}`, 20)) return res.status(429).json({ error: "Too many tries. Wait an hour and try again." })
+    if (next.length < 10 || next.length > 200) return res.status(400).json({ error: "Use at least 10 characters for your new password." })
+    const user = (await storage.getUser(id)) as (SelectUser & { pwResetHash?: string; pwResetExpires?: string }) | undefined
+    if (!user?.pwResetHash || !user.pwResetExpires || Date.parse(user.pwResetExpires) < Date.now()) return bad()
+    const a = Buffer.from(sha(token), "hex")
+    const b = Buffer.from(user.pwResetHash, "hex")
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return bad()
+    const lower = next.toLowerCase()
+    if (["realevr", "password", "12345678", "qwerty"].some((w) => lower.includes(w)) || lower === String(user.username || "").toLowerCase()) {
+      return res.status(400).json({ error: "That password is too easy to guess. Avoid the site name, your username or common words." })
+    }
+    await storage.updateUser(user.id, { password: await hashPassword(next), pwResetHash: "", pwResetExpires: "" } as any)
+    res.json({ ok: true })
+  })
+
   app.get("/api/user", (req, res) => {
     // console.log("=== GET /api/user REQUEST ===");
     // console.log("Request origin:", req.headers.origin);
@@ -482,7 +547,7 @@ export function setupAuth(app: Express) {
     if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
     // Return the account without its password hash or the email-verification secret. (That token used to come back here, which let
     // someone who registered with an address they do not own read it and "verify" the address themselves.)
-    const { password, emailVerificationToken, emailVerificationExpires, ...userWithoutPassword } = req.user as SelectUser;
+    const { password, emailVerificationToken, emailVerificationExpires, pwResetHash, pwResetExpires, ...userWithoutPassword } = req.user as SelectUser & { pwResetHash?: string; pwResetExpires?: string };
     res.json(userWithoutPassword);
   });
 }
