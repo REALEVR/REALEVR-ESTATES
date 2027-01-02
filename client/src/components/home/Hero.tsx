@@ -10,6 +10,7 @@ import houseImgSmall from '../../assets/images/hero-house-720.webp';
 import FilterBar from './FilterBar';
 import QuickFind from './QuickFind';
 import WalkingFigure from './WalkingFigure';
+import Emblem2027 from './Emblem2027';
 import CountUp from '@/components/motion/CountUp';
 import VRBadge from '@/components/property/VRBadge';
 const ExploreFiltersDialog = lazy(() => import('./ExploreFiltersDialog'));
@@ -368,9 +369,12 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
               animate="show"
               variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } } }}
             >
+              <motion.div variants={riseIn} className="mb-3">
+                <Emblem2027 />
+              </motion.div>
               <motion.div variants={riseIn} className="mb-6 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-accent">
                 <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden="true" />
-                360° tours · across Africa
+                360° tours · across Africa · 2027
               </motion.div>
               <motion.h1 variants={riseIn} role={isMobile ? 'presentation' : undefined} className="font-display text-6xl font-bold leading-[1.02] tracking-[-0.035em] text-foreground lg:text-[4.25rem]">
                 Walk in{' '}
@@ -536,6 +540,7 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
         <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/15 to-background/90" />
         <WalkingFigure />
         <HeroTourOrbit labels={false} className="absolute -right-8 -top-3 h-[104px] w-[104px] opacity-80" />
+        <Emblem2027 size="sm" className="relative mb-1" />
         {/* Only one h1 per page: the desktop headline above is the h1 until the phone layout is in use, then this one is. */}
         {isMobile ? (
           <h1 className="relative font-display text-[1.65rem] font-semibold leading-tight tracking-tight text-foreground [text-shadow:0_0_14px_rgba(255,255,255,0.95),0_0_4px_rgba(255,255,255,0.9)]">

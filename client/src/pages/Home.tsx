@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import Hero from '@/components/home/Hero'
 import ListFreeHero from '@/components/home/ListFreeHero'
 import FreeListingBand from '@/components/home/FreeListingBand'
+import AfconStaysBand from '@/components/home/AfconStaysBand'
 import { usePlace } from '@/lib/place'
 import Reveal from '@/components/motion/Reveal'
 import FilterBar from '@/components/home/FilterBar'
@@ -281,6 +282,8 @@ export default function Home() {
                 </div>
             </section></Reveal>
 
+            {/* AFCON 2027 stays, right after the homes: nearest short stays to Namboole, by their map pins. */}
+            <Reveal><AfconStaysBand /></Reveal>
             {/* The long-form featured tour sits after the feed: on a phone the homes come first. */}
             <Reveal className="defer-render"><FeaturedTour /></Reveal>
             {/* Simple mode: one owners' band (free listing, agents, partners) after the homes,

@@ -531,3 +531,99 @@ body {
   content-visibility: auto;
   contain-intrinsic-size: auto 640px;
 }
+
+/* ------------------------------------------------------------------
+   2027 look: the gold year in the hero (Emblem2027.tsx) and the AFCON
+   band's countdown tiles (AfconStaysBand.tsx). Real 3D: stacked layers
+   under perspective, not a flat shadow. Black and gold only. It leans with
+   the hero's --px/--py (mouse) and sways on its own when motion is on;
+   with motion off (data-fx="off") it stands still, still in 3D. */
+.emblem-2027 {
+  perspective: 700px;
+  display: inline-block;
+  line-height: 1;
+}
+.emblem-2027__body {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(14deg + var(--py, 0) * -8deg)) rotateY(calc(-18deg + var(--px, 0) * 14deg));
+  transition: transform 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-fx="full"] .emblem-2027__body,
+html[data-fx="lite"] .emblem-2027__body {
+  animation: emblem-2027-sway 9s ease-in-out infinite alternate;
+}
+@keyframes emblem-2027-sway {
+  from { transform: rotateX(calc(12deg + var(--py, 0) * -8deg)) rotateY(calc(-24deg + var(--px, 0) * 14deg)); }
+  to { transform: rotateX(calc(18deg + var(--py, 0) * -8deg)) rotateY(calc(-8deg + var(--px, 0) * 14deg)); }
+}
+.emblem-2027__layer,
+.emblem-2027__face {
+  font-family: var(--font-display, inherit);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  display: block;
+}
+.emblem-2027__layer {
+  position: absolute;
+  inset: 0;
+  color: hsl(36 80% calc(14% + var(--i) * 1.2%));
+  transform: translateZ(calc(var(--i) * -1.6px));
+}
+.emblem-2027__face {
+  position: relative;
+  transform: translateZ(0.5px);
+  background: linear-gradient(160deg, hsl(45 100% 80%) 0%, hsl(40 92% 62%) 38%, hsl(36 80% 38%) 70%, hsl(42 95% 66%) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.emblem-2027--lg .emblem-2027__layer,
+.emblem-2027--lg .emblem-2027__face { font-size: 4.5rem; }
+.emblem-2027--sm .emblem-2027__layer,
+.emblem-2027--sm .emblem-2027__face { font-size: 2.25rem; }
+.emblem-2027--sm .emblem-2027__layer { transform: translateZ(calc(var(--i) * -0.9px)); }
+
+.afcon-band {
+  background-image: radial-gradient(120% 90% at 100% 0%, hsl(40 92% 62% / 0.16) 0%, transparent 55%);
+}
+.afcon-countdown {
+  display: flex;
+  gap: 0.5rem;
+  perspective: 600px;
+}
+.afcon-countdown__tile {
+  position: relative;
+  display: flex;
+  width: 4.25rem;
+  height: 5.5rem;
+  transform-style: preserve-3d;
+  transform: rotateX(16deg) rotateY(-14deg);
+}
+.afcon-countdown__tile::before {
+  /* the tile's thickness, behind its face */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0.9rem;
+  background: hsl(36 80% 22%);
+  transform: translateZ(-8px);
+}
+.afcon-countdown__face {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.9rem;
+  background: linear-gradient(170deg, hsl(45 100% 74%) 0%, hsl(40 92% 58%) 48%, hsl(36 80% 40%) 52%, hsl(40 92% 56%) 100%);
+  color: #000;
+  font-family: var(--font-display, inherit);
+  font-size: 3rem;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+}
+@media (max-width: 640px) {
+  .afcon-countdown__tile { width: 3.4rem; height: 4.5rem; }
+  .afcon-countdown__face { font-size: 2.4rem; }
+}
