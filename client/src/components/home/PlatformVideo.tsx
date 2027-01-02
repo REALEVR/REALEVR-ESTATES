@@ -7,8 +7,9 @@ import { Play } from 'lucide-react'
  * real tour photos (see scripts in the PR), so it shows nothing the site does not do. The file only downloads when
  * someone presses play, so it costs nothing on a phone that never watches it.
  */
-const SRC = '/videos/how-realevr-estates-works.mp4'
-const POSTER = '/videos/how-realevr-estates-works-poster.jpg'
+// Kept in the site's media bucket with the listings' promo videos (git leaves out .mp4 and .jpg files).
+const SRC = 'https://realevr-tours.s3.eu-north-1.amazonaws.com/promos/site/how-realevr-estates-works.mp4'
+const POSTER = 'https://realevr-tours.s3.eu-north-1.amazonaws.com/promos/site/how-realevr-estates-works-poster.jpg'
 
 export default function PlatformVideo() {
     const ref = useRef<HTMLVideoElement>(null)
