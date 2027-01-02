@@ -65,12 +65,12 @@ export default function LiquidGlass({ children, className = '', style, as: Tag =
 
     useEffect(() => {
         if (!refract || !size.w || !size.h || !map.current) return
-        const edge = Math.min(size.w, size.h) * 0.035
+        const edge = Math.min(size.w, size.h) * 0.05
         const svg = `<svg viewBox="0 0 ${size.w} ${size.h}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="r" x1="100%" y1="0%" x2="0%" y2="0%"><stop offset="0%" stop-color="#0000"/><stop offset="100%" stop-color="red"/></linearGradient><linearGradient id="b" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#0000"/><stop offset="100%" stop-color="blue"/></linearGradient></defs><rect width="${size.w}" height="${size.h}" fill="black"/><rect width="${size.w}" height="${size.h}" rx="${radius}" fill="url(#r)"/><rect width="${size.w}" height="${size.h}" rx="${radius}" fill="url(#b)" style="mix-blend-mode:difference"/><rect x="${edge}" y="${edge}" width="${size.w - edge * 2}" height="${size.h - edge * 2}" rx="${radius}" fill="hsl(0 0% 50% / .93)" style="filter:blur(${frost}px)"/></svg>`
         map.current.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(svg)}`)
     }, [refract, size, radius, frost])
 
-    const refracted: CSSProperties = refract ? { backdropFilter: `url(#${filterId}) saturate(1.5)`, WebkitBackdropFilter: `url(#${filterId}) saturate(1.5)` } : {}
+    const refracted: CSSProperties = refract ? { backdropFilter: `url(#${filterId}) saturate(1.7) brightness(1.04)`, WebkitBackdropFilter: `url(#${filterId}) saturate(1.7) brightness(1.04)` } : {}
 
     return (
         <Tag ref={box} className={`fx-liquid ${refract ? 'fx-liquid--refract' : ''} ${className}`} style={{ ...(mode === 'off' ? {} : { borderRadius: radius }), ...refracted, ...style }} {...rest}>

@@ -11,6 +11,10 @@ import FilterBar from './FilterBar';
 import QuickFind from './QuickFind';
 import WalkingFigure from './WalkingFigure';
 import Emblem2027 from './Emblem2027';
+import HeroBackdrop from './HeroBackdrop';
+import LiquidGlass from '@/components/fx/LiquidGlass';
+import { useHeroSlides } from '@/hooks/useHeroSlides';
+import { displayTitle } from '@shared/listing-display';
 import CountUp from '@/components/motion/CountUp';
 import VRBadge from '@/components/property/VRBadge';
 const ExploreFiltersDialog = lazy(() => import('./ExploreFiltersDialog'));
@@ -65,6 +69,9 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
   const liveListingCount = liveHeroListings.length;
   // The tour card on the hero photo: a real listing that has a tour, never a placeholder.
   const featuredHeroListing = liveHeroListings.find((p) => p.hasTour) ?? liveHeroListings[0];
+  // The background turns through our own listings' photos; the card on it names the home in view.
+  const heroSlides = useHeroSlides(isMobile ? 720 : 1280);
+  const cardListing = heroSlides.current?.property ?? featuredHeroListing;
   // Second stat is a real computed share of live listings that actually
   // have a tour (property.hasTour), not an assumed 100% — falls back to
   // null (stat hidden) rather than a divide-by-zero NaN% when there's no
@@ -342,16 +349,16 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
         aria-label="Search homes"
       >
         {/* Same 720 px copy as the phone layout below at small widths, so a phone that loads both images fetches one file. */}
-        <motion.img
-          src={mansionBg}
-          srcSet={`${mansionBgSmall} 720w, ${mansionBg} 1260w`}
-          sizes="100vw"
-          alt=""
-          aria-hidden="true"
-          fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover object-[72%_78%] parallax-layer"
-          style={{ y: bgY, scale: 1.1, ['--depth' as string]: '-8px' }}
-        />
+        <motion.div className="absolute inset-0 parallax-layer" style={{ y: bgY, scale: 1.1, ['--depth' as string]: '-8px' }}>
+          <HeroBackdrop
+            slides={isMobile ? [] : heroSlides.slides}
+            index={isMobile ? -1 : heroSlides.index}
+            fades={heroSlides.fades}
+            fallback={mansionBg}
+            fallbackSrcSet={`${mansionBgSmall} 720w, ${mansionBg} 1260w`}
+            className="object-[72%_78%]"
+          />
+        </motion.div>
         {/* Paper veil from the left, and a fade into the page at the bottom. Both use the page colour, so it is one scene. */}
         <div className="absolute inset-0 bg-[linear-gradient(90deg,hsl(var(--background)/0.92)_0%,hsl(var(--background)/0.72)_24%,hsl(var(--background)/0.18)_46%,hsl(var(--background)/0)_62%)]" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background via-background/60 to-transparent" />
@@ -420,40 +427,47 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
             </motion.div>
 
             <div className="flex flex-col items-end gap-4 lg:pt-4">
-              <div className="flex items-center gap-2 rounded-full bg-card/95 py-2 pl-3.5 pr-4 text-sm font-semibold text-foreground shadow-sm backdrop-blur">
+              <LiquidGlass radius={999} distortion={-60} className="flex items-center gap-2 rounded-full bg-card/95 py-2 pl-3.5 pr-4 text-sm font-semibold text-foreground shadow-sm backdrop-blur">
                 <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full rounded-full bg-[hsl(var(--accent-light))] opacity-70 motion-safe:animate-ping" />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[hsl(var(--accent-light))]" />
                 </span>
                 Tour live now
-              </div>
+              </LiquidGlass>
             </div>
           </div>
 
           <div className="flex flex-col gap-8">
-            {featuredHeroListing && (
+            {cardListing && (
+              <LiquidGlass radius={28} className="ml-auto w-full max-w-md rounded-[1.75rem] bg-card/95 shadow-[var(--elev-3)] backdrop-blur transition-transform duration-200 ease-out hover:-translate-y-0.5">
               <Link
-                href={`/property/${featuredHeroListing.id}`}
-                className="ml-auto flex w-full max-w-md items-center justify-between gap-4 rounded-[1.75rem] bg-card/95 px-6 py-4 shadow-[var(--elev-3)] backdrop-blur transition-transform duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99]"
-                aria-label={`Open the 360 tour: ${featuredHeroListing.title}`}
+                href={`/property/${cardListing.id}`}
+                className="flex w-full items-center justify-between gap-4 px-6 py-4 active:scale-[0.99]"
+                aria-label={`Open the 360 tour: ${displayTitle(cardListing.title)}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-display text-lg font-medium text-foreground">{featuredHeroListing.title}</span>
+                  {heroSlides.current && (
+                    <span className="block text-[11px] font-bold uppercase tracking-[0.14em] text-foreground/60">In this photo</span>
+                  )}
+                  <span key={cardListing.id} className="hero-card-title block truncate font-display text-lg font-medium text-foreground">{displayTitle(cardListing.title)}</span>
                   <span className="block truncate text-sm font-semibold text-accent">
-                    {featuredHeroListing.price != null
-                      ? `${featuredHeroListing.currency || 'UGX'} ${featuredHeroListing.price.toLocaleString()}`
+                    {cardListing.price != null
+                      ? `${cardListing.currency || 'UGX'} ${cardListing.price.toLocaleString()}`
                       : 'Price on request'}
                   </span>
                 </span>
                 <span className="shrink-0 text-sm font-semibold text-foreground underline decoration-foreground/30 underline-offset-4">Open tour</span>
               </Link>
+              </LiquidGlass>
             )}
 
             {/* Search bar - desktop only (5 inline fields need the width). One seamless pill with thin dividers between
                 segments (Airbnb's search-bar signature) instead of five separately bordered selects. Same fields, same
                 handleSearch. */}
             {!isMobile && (
-              <div
+              <LiquidGlass
+                radius={999}
+                distortion={-70}
                 id="hero-search"
                 className="mx-auto flex w-full max-w-[1120px] scroll-mt-28 flex-wrap items-center rounded-full border border-border bg-card py-2 pl-3 pr-2 shadow-[var(--elev-3)] md:flex-nowrap"
               >
@@ -525,7 +539,7 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
             <Icon name="search" className="mr-2 text-base" />
             Search
           </button>
-              </div>
+              </LiquidGlass>
             )}
           </div>
         </div>
@@ -536,7 +550,13 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           browsing, the way people expect from a home-search app. */}
       <section className="relative -mx-4 overflow-hidden px-4 pb-4 pt-2 sm:-mx-6 sm:px-6 md:hidden">
         {/* Phones get a 720 px copy (about 37 KB instead of 160 KB); this photo is what a phone paints first. */}
-        <img src={mansionBgSmall} alt="" aria-hidden="true" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[60%_30%]" />
+        <HeroBackdrop
+          slides={isMobile ? heroSlides.slides : []}
+          index={isMobile ? heroSlides.index : -1}
+          fades={heroSlides.fades}
+          fallback={mansionBgSmall}
+          className="object-[60%_30%]"
+        />
         <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/15 to-background/90" />
         <WalkingFigure />
         <HeroTourOrbit labels={false} className="absolute -right-8 -top-3 h-[104px] w-[104px] opacity-80" />
@@ -552,6 +572,14 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           </p>
         )}
         <p className="relative mt-1 text-[15px] font-medium text-foreground/80 [text-shadow:0_0_12px_rgba(255,255,255,0.95),0_0_4px_rgba(255,255,255,0.9)]">Tour real homes in 360° first.</p>
+        {isMobile && heroSlides.current && (
+          <LiquidGlass radius={999} distortion={-50} className="relative mt-2 inline-flex max-w-full rounded-full bg-card/90">
+            <Link href={`/property/${heroSlides.current.property.id}`} className="flex min-h-[36px] max-w-full items-center gap-1.5 px-3 text-[13px] font-semibold text-foreground">
+              <span className="shrink-0 text-foreground/60">In this photo:</span>
+              <span key={heroSlides.current.property.id} className="hero-card-title truncate">{displayTitle(heroSlides.current.property.title)}</span>
+            </Link>
+          </LiquidGlass>
+        )}
         {/* Simple mode: one switch and one box, so a first-time visitor can start without reading anything else. */}
         <QuickFind className="relative mt-4" />
       </section>

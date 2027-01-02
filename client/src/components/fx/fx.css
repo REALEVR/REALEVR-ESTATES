@@ -7,10 +7,10 @@
 /* ---------- liquid glass surfaces ------------------------------------------------------------------ */
 html:not([data-fx="off"]) .fx-liquid {
   isolation: isolate;
-  background: linear-gradient(180deg, hsl(0 0% 100% / 0.62), hsl(0 0% 100% / 0.38));
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
-  border: 1px solid hsl(0 0% 100% / 0.7);
+  background: linear-gradient(180deg, hsl(40 40% 99% / 0.66), hsl(40 30% 97% / 0.42));
+  -webkit-backdrop-filter: blur(20px) saturate(1.9) brightness(1.04);
+  backdrop-filter: blur(20px) saturate(1.9) brightness(1.04);
+  border: 1px solid transparent;
   box-shadow:
     inset 0 1px 0 hsl(0 0% 100% / 0.9),
     inset 0 -1px 0 hsl(0 0% 100% / 0.25),
@@ -21,7 +21,22 @@ html:not([data-fx="off"]) .fx-liquid {
 /* Zero specificity, so utilities such as .fixed still win. */
 :where(html:not([data-fx="off"]) .fx-liquid) { position: relative; }
 /* When the browser can refract, the blur lives in the SVG filter. */
-html:not([data-fx="off"]) .fx-liquid--refract { background: linear-gradient(180deg, hsl(0 0% 100% / 0.34), hsl(0 0% 100% / 0.18)); }
+html:not([data-fx="off"]) .fx-liquid--refract { background: linear-gradient(180deg, hsl(40 40% 99% / 0.40), hsl(40 30% 97% / 0.20)); }
+/* A gold-to-white rim of light around the edge: the thin bright line real glass shows where it curves. Drawn as a
+   gradient border through a mask, so it follows any radius. */
+html:not([data-fx="off"]) .fx-liquid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, hsl(45 100% 82% / 0.95) 0%, hsl(0 0% 100% / 0.35) 30%, hsl(0 0% 100% / 0.08) 55%, hsl(40 92% 62% / 0.55) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  z-index: 0;
+}
 /* A specular highlight that drifts with the pointer. */
 html:not([data-fx="off"]) .fx-liquid::before {
   content: "";
@@ -29,8 +44,10 @@ html:not([data-fx="off"]) .fx-liquid::before {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(120px 60px at var(--sx, 30%) -10%, hsl(0 0% 100% / 0.75), transparent 70%);
-  opacity: 0.8;
+  background:
+    radial-gradient(160px 70px at var(--sx, 30%) -12%, hsl(0 0% 100% / 0.85), transparent 70%),
+    linear-gradient(180deg, hsl(0 0% 100% / 0.22) 0%, transparent 38%, transparent 78%, hsl(40 92% 62% / 0.08) 100%);
+  opacity: 0.9;
   z-index: -1;
 }
 
@@ -41,7 +58,7 @@ html[data-fx="lite"] .fx-glass-bar {
   background: linear-gradient(180deg, hsl(var(--background) / 0.78), hsl(var(--background) / 0.58));
   -webkit-backdrop-filter: blur(22px) saturate(1.9);
   backdrop-filter: blur(22px) saturate(1.9);
-  border-bottom: 1px solid hsl(0 0% 100% / 0.55);
+  border-bottom: 1px solid hsl(40 92% 62% / 0.32);
   box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.8), 0 1px 0 hsl(235 28% 12% / 0.04);
   transition: box-shadow 0.4s ease, background 0.4s ease;
 }
