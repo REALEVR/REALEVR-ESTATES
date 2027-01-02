@@ -2,7 +2,7 @@
  * Everything that makes the whole site feel like liquid glass while you move around it, mounted once in App.tsx.
  * Ideas adapted from React Bits (https://github.com/DavidHDev/react-bits, © David Haz, MIT + Commons Clause):
  * FadeContent / AnimatedContent (scroll reveals), ClickSpark (press droplets), Magnet (magnetic buttons),
- * GlareHover (glare on listing photos), BlobCursor (the liquid cursor), GradualBlur (the soft edge above the bottom
+ * GlareHover (glare on listing photos), GradualBlur (the soft edge above the bottom
  * bar). They are re-built here without gsap or WebGL so they stay light on cheap phones, and every one of them
  * switches itself off when data-fx is "off" (reduced motion or the footer switch) and the heavier ones in "lite".
  */
@@ -105,8 +105,8 @@ function useScrollChrome(bar: React.RefObject<HTMLDivElement>, mode: string) {
     }, [bar, mode])
 }
 
-// ---- pointer effects: glare, magnet, liquid cursor, press droplets ---------------------------------
-function usePointerFx(mode: string, beads: React.RefObject<HTMLDivElement>) {
+// ---- pointer effects: glare, magnet, press droplets (the bubble that followed the cursor was removed on 2 Jan 2027) ---------------------------------
+function usePointerFx(mode: string) {
     useEffect(() => {
         if (mode === 'off') return
         const fine = hasFinePointer()
@@ -168,67 +168,21 @@ function usePointerFx(mode: string, beads: React.RefObject<HTMLDivElement>) {
             window.addEventListener('pointermove', onMove, { passive: true })
             cleanups.push(() => window.removeEventListener('pointermove', onMove))
 
-            // The liquid cursor ("full" only): a glass bead that leads, and two droplets that lag behind it.
-            const root = beads.current
-            if (mode === 'full' && root) {
-                const els = Array.from(root.children) as HTMLElement[]
-                const pos = els.map(() => ({ x: -100, y: -100 }))
-                const target = { x: -100, y: -100 }
-                const ease = [0.32, 0.18, 0.1]
-                let raf = 0
-                let shown = false
-                const tick = () => {
-                    for (let i = 0; i < els.length; i++) {
-                        pos[i].x += (target.x - pos[i].x) * ease[i]
-                        pos[i].y += (target.y - pos[i].y) * ease[i]
-                        els[i].style.transform = `translate3d(${pos[i].x}px, ${pos[i].y}px, 0)`
-                    }
-                    raf = requestAnimationFrame(tick)
-                }
-                const move = (e: PointerEvent) => {
-                    target.x = e.clientX
-                    target.y = e.clientY
-                    if (!shown) {
-                        shown = true
-                        pos.forEach((p) => {
-                            p.x = e.clientX
-                            p.y = e.clientY
-                        })
-                        els.forEach((el) => el.classList.add('is-on'))
-                        raf = requestAnimationFrame(tick)
-                    }
-                    els[0].classList.toggle('is-over', !!(e.target as Element | null)?.closest?.(INTERACTIVE))
-                }
-                const leave = () => {
-                    shown = false
-                    cancelAnimationFrame(raf)
-                    els.forEach((el) => el.classList.remove('is-on'))
-                }
-                window.addEventListener('pointermove', move, { passive: true })
-                document.documentElement.addEventListener('mouseleave', leave)
-                cleanups.push(() => {
-                    window.removeEventListener('pointermove', move)
-                    document.documentElement.removeEventListener('mouseleave', leave)
-                    cancelAnimationFrame(raf)
-                    els.forEach((el) => el.classList.remove('is-on'))
-                })
-            }
         }
         return () => cleanups.forEach((c) => c())
-    }, [mode, beads])
+    }, [mode])
 }
 
 export default function FxRoot() {
     const mode = useFxMode()
     const [location] = useLocation()
     const bar = useRef<HTMLDivElement>(null)
-    const beads = useRef<HTMLDivElement>(null)
     const first = useRef(true)
 
     useEffect(() => startFx(), [])
     useReveal(mode)
     useScrollChrome(bar, mode)
-    usePointerFx(mode, beads)
+    usePointerFx(mode)
 
     // Every navigation: the top bar's glass catches the light once.
     useEffect(() => {
@@ -255,11 +209,6 @@ export default function FxRoot() {
             </div>
             <div ref={bar} className="fx-progress" aria-hidden="true" />
             <div className="fx-edge" aria-hidden="true" />
-            <div ref={beads} aria-hidden="true">
-                <span className="fx-bead fx-bead--lead" />
-                <span className="fx-bead fx-bead--t1" />
-                <span className="fx-bead fx-bead--t2" />
-            </div>
         </>
     )
 }

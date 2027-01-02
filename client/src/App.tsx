@@ -64,7 +64,6 @@ const HelpCenterPage = lazy(() => import('@/pages/HelpCenterPage'))
 const ContactUsPage = lazy(() => import('@/pages/ContactUsPage'))
 const TrustSafetyPage = lazy(() => import('@/pages/TrustSafetyPage'))
 const VerifyEmailPage = lazy(() => import('@/pages/VerifyEmailPage'))
-const SignupNudgeGate = lazy(() => import('@/components/auth/SignupNudgeGate'))
 const WhatsAppNumberPrompt = lazy(() => import('@/components/auth/WhatsAppNumberPrompt'))
 const VirtualTourManager = lazy(() => import('@/components/admin/VirtualTourManager'))
 const AgentLauncher = lazy(() => import('./components/agent/AgentLauncher'))
@@ -300,11 +299,8 @@ function Router() {
 
 // Everything that needs to know whether someone is signed in lives here, nested under
 // AuthProvider so useAuth() is available. Browsing itself is NOT gated - visitors
-// land straight on the real site. SignupNudgeGate handles nudging anyone not signed
-// in toward AuthGate on its own schedule (see that file): a dismissible popup after
-// 20s, a handful more dismissible reappearances over the next 10 minutes, then a
-// final one at the 10-minute mark that behaves like the old compulsory gate and
-// stays up until they actually sign in.
+// land straight on the real site, and the sign-in card opens only when someone taps
+// Log in / Sign up or a step needs an account (the timed pop-up was removed on 2 Jan 2027).
 function AppShell() {
     const { isLoading } = useAuth()
     const [gateway, setGateway] = useState<{ accessToken: string; amount: string; source: string } | null>(null)
@@ -385,7 +381,6 @@ function AppShell() {
             <ScrollToTop />
             <WhenIdle>
                 <WhatsAppNumberPrompt />
-                <SignupNudgeGate />
             </WhenIdle>
             <CookieConsentBanner />
             <MobileTabBar />
