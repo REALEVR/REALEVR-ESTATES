@@ -21,6 +21,7 @@
 import { storage } from '../storage'
 import { rankByPlace, type Place } from '../../shared/africa'
 import { normalizeAmenity, TYPE_SYNONYMS as SHARED_TYPE_SYNONYMS } from '../../shared/property-filters'
+import { displayListingLocation, displayListingTitle } from '../../shared/listing-display'
 
 export type SearchCategory = 'rental_units' | 'for_sale' | 'furnished_houses' | 'bank_sales'
 
@@ -184,8 +185,8 @@ export function extractKevinAction(reply: string): { text: string; action: RawAc
 export function toCard(p: any): KevinCard {
     return {
         id: Number(p.id),
-        title: String(p.title ?? '').slice(0, 120),
-        location: String(p.location ?? '').slice(0, 120),
+        title: displayListingTitle(p.title).slice(0, 120),
+        location: displayListingLocation(p.location).slice(0, 120),
         price: Number(p.price) || 0,
         currency: String(p.currency ?? 'UGX'),
         bedrooms: Number(p.bedrooms) || 0,

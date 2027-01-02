@@ -112,3 +112,14 @@ test('API listings and read-only storage come back tidy without touching stored 
     assert.equal((await storage.getAllProperties())[0].title, 'House for Sale')
     assert.equal(stored.title, '🔥 HOUSE FOR SALE 🔥')
 })
+
+import { displayListingLocation, displayListingTitle } from '../listing-display'
+
+test('Kevin shows places and titles the way listing pages do', () => {
+    assert.equal(displayListingLocation('KIWATULE'), 'Kiwatule')
+    assert.equal(displayListingLocation('kyanja- komaboga'), 'Kyanja - Komaboga')
+    assert.equal(displayListingLocation('KUNGU ROAD -'), 'Kungu Road')
+    assert.equal(displayListingTitle('2 BEDROOM APARTMENTS'), '2 Bedroom Apartments')
+    assert.equal(displayListingTitle('"Nice house" |'), 'Nice house')
+    assert.equal(displayListingLocation(undefined), '')
+})
