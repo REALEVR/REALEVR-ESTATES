@@ -86,8 +86,10 @@ export function registerImageResizeRoute(app: Express): void {
         const source = src ? resolveSource(src) : null
         if (!source) return res.status(400).json({ message: 'That picture cannot be resized here.' })
 
-        const key = createHash('sha1').update(`${src}|${width}|${RECIPE}`).digest('hex')
-        const cached = path.join(CACHE_DIR, `${key}.webp`)
+        // Link previews (WhatsApp, Facebook) want a JPEG under ~300 KB; everything else gets WebP.
+        const jpeg = req.query.fmt === 'jpg'
+        const key = createHash('sha1').update(`${src}|${width}|${RECIPE}${jpeg ? '|jpg' : ''}`).digest('hex')
+        const cached = path.join(CACHE_DIR, `${key}.${jpeg ? 'jpg' : 'webp'}`)
         try {
             if (!fs.existsSync(cached)) {
                 let job = inflight.get(key)
@@ -95,12 +97,14 @@ export function registerImageResizeRoute(app: Express): void {
                     job = (async () => {
                         const bytes = await loadBytes(source)
                         const large = width >= LARGE_FROM
-                        const out = await sharp(bytes)
+                        const img = sharp(bytes)
                             .rotate()
                             .resize({ width, withoutEnlargement: true })
                             .sharpen(large ? { sigma: 0.6 } : { sigma: 0.4 })
-                            .webp({ quality: large ? LARGE_QUALITY : QUALITY, smartSubsample: large })
-                            .toBuffer()
+                        const out = await (jpeg
+                            ? img.jpeg({ quality: 78, mozjpeg: true })
+                            : img.webp({ quality: large ? LARGE_QUALITY : QUALITY, smartSubsample: large })
+                        ).toBuffer()
                         await fs.promises.writeFile(`${cached}.tmp`, out)
                         await fs.promises.rename(`${cached}.tmp`, cached)
                     })().finally(() => inflight.delete(key))
@@ -108,7 +112,7 @@ export function registerImageResizeRoute(app: Express): void {
                 }
                 await job
             }
-            res.setHeader('Content-Type', 'image/webp')
+            res.setHeader('Content-Type', jpeg ? 'image/jpeg' : 'image/webp')
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
             res.setHeader('Vary', 'Accept-Encoding')
             fs.createReadStream(cached).pipe(res)
