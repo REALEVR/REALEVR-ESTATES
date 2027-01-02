@@ -16,6 +16,7 @@ import FeaturedProperties from '@/components/home/FeaturedProperties'
 import PropertyCard from '@/components/home/PropertyCard'
 import CountrySpotsStrip from '@/components/home/CountrySpotsStrip'
 import HowItWorks from '@/components/home/HowItWorks'
+import PlatformVideo from '@/components/home/PlatformVideo'
 import DownloadApp from '@/components/home/DownloadApp'
 import { useHasBankSales, useProperties } from '@/hooks/usePropertyData'
 import type { Property } from '@shared/schema'
@@ -291,6 +292,7 @@ export default function Home() {
             {!abroad && <Reveal><FreeListingBand /></Reveal>}
             <Reveal className="defer-render"><HowItWorks /></Reveal>
             <Reveal><FaqSection page="home" className="px-4 sm:px-6" /></Reveal>
+            <Reveal className="defer-render"><PlatformVideo /></Reveal>
             <Reveal className="defer-render"><DownloadApp /></Reveal>
         </>
     )

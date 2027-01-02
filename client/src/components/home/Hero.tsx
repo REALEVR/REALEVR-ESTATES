@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { useLocation, Link } from 'wouter';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import "../Hero.css"
@@ -70,7 +70,16 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
   // The tour card on the hero photo: a real listing that has a tour, never a placeholder.
   const featuredHeroListing = liveHeroListings.find((p) => p.hasTour) ?? liveHeroListings[0];
   // The background turns through our own listings' photos; the card on it names the home in view.
-  const heroSlides = useHeroSlides(isMobile ? 720 : 1280);
+  // Sharp enough for the screen in use: the background is drawn ~10% larger than the screen (parallax), so ask for a
+  // copy that covers that on this screen's pixel density. Phones stay light: 720, or 960 on sharp screens.
+  const heroWidth = useMemo(() => {
+    if (typeof window === 'undefined') return isMobile ? 720 : 1280;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (isMobile) return dpr >= 2 ? 960 : 720;
+    const need = window.innerWidth * dpr * 1.1;
+    return need > 1600 ? 1920 : need > 1280 ? 1600 : 1280;
+  }, [isMobile]);
+  const heroSlides = useHeroSlides(heroWidth, isMobile ? 700 : 1500, !isMobile);
   const cardListing = heroSlides.current?.property ?? featuredHeroListing;
   // Second stat is a real computed share of live listings that actually
   // have a tour (property.hasTour), not an assumed 100% — falls back to
@@ -360,7 +369,7 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           />
         </motion.div>
         {/* Paper veil from the left, and a fade into the page at the bottom. Both use the page colour, so it is one scene. */}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,hsl(var(--background)/0.92)_0%,hsl(var(--background)/0.72)_24%,hsl(var(--background)/0.18)_46%,hsl(var(--background)/0)_62%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,hsl(var(--background)/0.9)_0%,hsl(var(--background)/0.62)_22%,hsl(var(--background)/0.1)_42%,hsl(var(--background)/0)_56%)]" />
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-background via-background/60 to-transparent" />
         {/* The motion graphic: a view-cone sweeping a ring of African cities, like a 360 tour turning. Sits behind the copy and cards. */}
         <div className="parallax-layer pointer-events-none absolute right-[3%] top-[3%] z-[1] hidden w-[min(40vw,470px)] lg:block" style={{ ['--depth' as string]: '12px' }}>
@@ -557,7 +566,7 @@ const Hero: React.FC<HeroProps> = ({ videoUrl }) => {
           fallback={mansionBgSmall}
           className="object-[60%_30%]"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/15 to-background/90" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/5 via-background/10 to-background/90" />
         <WalkingFigure />
         <HeroTourOrbit labels={false} className="absolute -right-8 -top-3 h-[104px] w-[104px] opacity-80" />
         <Emblem2027 size="sm" className="relative mb-1" />
