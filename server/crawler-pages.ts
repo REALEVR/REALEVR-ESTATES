@@ -77,6 +77,7 @@ export interface CrawlerPage {
 
 const NAV: Array<[string, string]> = [
     ['/for-sale', 'Homes for sale'],
+    ['/off-plan', 'Off-plan projects'],
     ['/rental-units', 'Rental units'],
     ['/bnbs', 'BnBs and short stays'],
     ['/bank-sales', 'Bank auctions'],

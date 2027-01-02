@@ -163,6 +163,9 @@ export default function Header() {
                 <DropdownMenuItem asChild>
                   <Link href="/for-sale">Properties For Sale</Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/off-plan">Off-plan Projects</Link>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
               </div>
 

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, Landmark, LayoutGrid, Sparkles, Star, SlidersHorizontal, Sofa, Tag } from "lucide-react";
+import { Building2, Home, Landmark, LayoutGrid, Sparkles, Star, SlidersHorizontal, Sofa, Tag } from "lucide-react";
 import { useHasBankSales } from "@/hooks/usePropertyData";
 // Loaded only when first opened, so it is not part of the first download.
 const ExploreFiltersDialog = lazy(() => import("./ExploreFiltersDialog"));
@@ -16,6 +16,7 @@ const CHIPS = [
   { href: "/rental-units", label: "Rentals", icon: Home },
   { href: "/bnbs", label: "BnBs", icon: Sofa },
   { href: "/for-sale", label: "For sale", icon: Tag },
+  { href: "/off-plan", label: "Off-plan", icon: Building2 },
   { href: "/bank-sales", label: "Bank sales", icon: Landmark },
   { href: "/featured-properties", label: "Featured", icon: Star },
   { href: "/new-listings", label: "New", icon: Sparkles },
