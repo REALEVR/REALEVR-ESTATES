@@ -632,7 +632,9 @@ html[data-fx="lite"] .emblem-2027__body {
    Hero background that turns through our own listings' photos
    (HeroBackdrop.tsx + useHeroSlides.ts). With motion on, photos
    cross-fade and drift very slowly; with Animations off they swap. */
-.hero-backdrop { position: absolute; inset: 0; overflow: hidden; }
+/* z-index 0 makes the backdrop its own layer, so the photo in view (z-index 1 inside it) can never sit above the
+   headline, the search card or anything else in the hero. */
+.hero-backdrop { position: absolute; inset: 0; overflow: hidden; z-index: 0; }
 .hero-slide {
   position: absolute;
   inset: 0;
