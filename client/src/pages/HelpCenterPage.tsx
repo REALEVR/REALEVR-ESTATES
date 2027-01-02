@@ -71,7 +71,7 @@ const FAQS: Array<{ question: string; answer: string }> = [
   {
     question: "How do I reset my password?",
     answer:
-      "If you've forgotten your password, contact support at support@realevr.com and the support team will help you reset it.",
+      "Tap Sign in, then Forgot password?, and enter the email you signed up with. We'll email you a link to choose a new password; it works for one hour. If it doesn't arrive, contact support at support@realevr.com.",
   },
 ];
 

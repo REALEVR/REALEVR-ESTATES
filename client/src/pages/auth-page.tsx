@@ -367,6 +367,9 @@ export default function AuthPage() {
                                                                 {...field}
                                                             />
                                                         </FormControl>
+                                                        <a href="/reset-password" className="inline-block text-xs font-medium text-accent underline-offset-2 hover:underline">
+                                                            Forgot password?
+                                                        </a>
                                                         <FormMessage />
                                                     </FormItem>
                                                 )}
